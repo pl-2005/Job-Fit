@@ -27,8 +27,8 @@ FROM pg_database WHERE datname IN ('jobfit_business','jobfit_agent');
 }
 
 function Initialize-Database {
-    if (Test-Path .local/pgpass.conf) {
-        $env:PGPASSFILE = (Resolve-Path .local/pgpass.conf).Path
+    if (Test-Path -LiteralPath ./.local/pgpass.conf -PathType Leaf) {
+        $env:PGPASSFILE = './.local/pgpass.conf'
     }
     $env:BUSINESS_PASSWORD = $config.BUSINESS_PASSWORD
     $env:AGENT_PASSWORD = $config.AGENT_PASSWORD
@@ -42,7 +42,7 @@ $previous = @{}
 foreach ($name in 'PGPASSFILE','PGPASSWORD','PGHOST','PGPORT','PGUSER','PGDATABASE','BUSINESS_PASSWORD','AGENT_PASSWORD','SPRING_DATASOURCE_PASSWORD') {
     $previous[$name] = [Environment]::GetEnvironmentVariable($name)
 }
-Push-Location $PSScriptRoot
+Push-Location -LiteralPath $PSScriptRoot
 try {
     if ($Task -eq 'setup' -and !(Test-Path .env)) {
         Get-Content .env.example | ForEach-Object {
@@ -58,7 +58,11 @@ try {
         'setup' {
             npm --prefix web ci --no-audit
             Assert-Success
-            uv sync --project agent --locked --default-index https://pypi.org/simple
+            if (!(Test-Path -LiteralPath ./agent/.venv)) {
+                uv venv --relocatable --python 3.13 ./agent/.venv
+                Assert-Success
+            }
+            uv sync --project ./agent --locked --default-index https://pypi.org/simple
             Assert-Success
             Push-Location backend
             try { ./mvnw.cmd package; Assert-Success } finally { Pop-Location }
@@ -75,7 +79,7 @@ try {
             $env:PGPORT = "$port"
             $env:PGUSER = $env:PGDATABASE = 'jobfit_agent'
             $env:PGPASSWORD = $config.AGENT_PASSWORD
-            uv run --directory agent --no-sync uvicorn main:app --reload --host 127.0.0.1 --port 8000
+            uv run --directory ./agent --no-sync python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
             Assert-Success
         }
         'check' {
@@ -89,6 +93,10 @@ try {
 } finally {
     Pop-Location
     foreach ($name in $previous.Keys) {
-        [Environment]::SetEnvironmentVariable($name, $previous[$name])
+        if ($null -eq $previous[$name]) {
+            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $previous[$name])
+        }
     }
 }

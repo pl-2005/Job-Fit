@@ -4,6 +4,8 @@
 
 ## Windows 本机开发
 
+项目文件以仓库根目录为基准。开发脚本自动定位自身目录，可从父目录运行 `./Job-Fit/dev.ps1 check`。前端构建产物使用相对资源路径，API 使用同源地址。新建的 Agent 虚拟环境支持在同一台机器上随目录移动。换机器后请重新运行 `./dev.ps1 setup` 安装依赖。
+
 使用 PowerShell 7.2+，将 Git、Node.js 24（含 npm）、JDK 21、uv 和 PostgreSQL 18 的 `bin` 目录加入 PATH。准备好监听 `127.0.0.1:5432` 的 PostgreSQL 18 服务。Maven Wrapper 固定 Maven 3.9.9，uv 为 Agent 选择 Python 3.13。
 
 在仓库根目录执行以下命令。首次初始化会在本地生成随机密码到 `.env`，随后安装依赖并打包 Java。再次运行 setup 会保留原有 `.env`。请保管该文件，丢失后重新生成的口令与已有数据库不匹配。

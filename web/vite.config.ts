@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  base: './',
   plugins: [react()],
   // Node 24.9 on Windows can crash while Vite clears a non-ASCII output path.
   build: {
