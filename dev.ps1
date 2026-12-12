@@ -1,6 +1,6 @@
 #Requires -Version 7.2
 param(
-    [ValidateSet('setup','db','web','backend','agent','check')]$Task = 'setup',
+    [ValidateSet('setup','db','reconfigure','web','backend','agent','check')]$Task = 'setup',
     [string]$Admin = 'postgres'
 )
 $ErrorActionPreference = 'Stop'
@@ -44,12 +44,25 @@ foreach ($name in 'PGPASSFILE','PGPASSWORD','PGHOST','PGPORT','PGUSER','PGDATABA
 }
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    if ($Task -eq 'setup' -and !(Test-Path .env)) {
-        Get-Content .env.example | ForEach-Object {
-            $_ + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
-        } | Set-Content .env -Encoding ascii
+    if ($Task -eq 'setup') {
+        if (!(Test-Path -LiteralPath ./agent/.venv)) {
+            uv venv --relocatable --python 3.13 ./agent/.venv
+            Assert-Success
+        }
+        uv sync --project ./agent --locked --default-index https://pypi.org/simple
+        Assert-Success
     }
-    $config = Get-Content .env -Raw | ConvertFrom-StringData
+    if ($Task -eq 'reconfigure' -or ($Task -eq 'setup' -and !(Test-Path .env))) {
+        uv run --project ./agent --no-sync python ./db/passwords.py $Task
+        if ($LASTEXITCODE -eq 2) { return }
+        Assert-Success
+    }
+    $config = @{}
+    foreach ($line in Get-Content .env -Encoding utf8) {
+        if ($line -match "^(POSTGRES_PASSWORD|BUSINESS_PASSWORD|AGENT_PASSWORD)=(.*)$") {
+            $config[$Matches[1]] = $Matches[2] -replace "^'(.*)'$", '$1'
+        }
+    }
     foreach ($key in 'POSTGRES_PASSWORD','BUSINESS_PASSWORD','AGENT_PASSWORD') {
         if (!$config[$key]) { throw "Missing $key in .env" }
     }
@@ -58,16 +71,14 @@ try {
         'setup' {
             npm --prefix web ci --no-audit
             Assert-Success
-            if (!(Test-Path -LiteralPath ./agent/.venv)) {
-                uv venv --relocatable --python 3.13 ./agent/.venv
-                Assert-Success
-            }
-            uv sync --project ./agent --locked --default-index https://pypi.org/simple
-            Assert-Success
             Push-Location backend
             try { ./mvnw.cmd package; Assert-Success } finally { Pop-Location }
         }
         'db' { Initialize-Database }
+        'reconfigure' {
+            Test-Database
+            Write-Host '请重启 backend 和 agent，再运行 ./dev.ps1 check。'
+        }
         'web' { npm --prefix web run dev; Assert-Success }
         'backend' {
             $env:SPRING_DATASOURCE_PASSWORD = $config.BUSINESS_PASSWORD
