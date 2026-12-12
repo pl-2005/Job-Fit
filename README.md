@@ -27,6 +27,8 @@
 
 运行 `./dev.ps1 check` 检查两组应用账号的连接权限、Web 到 Java 的代理和 Agent 健康状态。运行 `npm --prefix web run build` 进行 TypeScript 检查和生产构建。前端只通过 Java 访问业务，预留的 `/api/v1`、`/internal/v1` 和工具协议分别见 contracts 下的三份 JSON。
 
+在含中文等非 ASCII 字符的 Windows 路径下，Node.js 24.9 在清理已有构建目录时可能异常退出。此时 Vite 会保留旧的哈希资源。需要分发纯净产物时，可用 `npm --prefix web run build -- --outDir dist/release-1` 指定一个尚不存在的输出目录。
+
 ## 可选 Docker 配置
 
 日常开发无需启动 Docker。准备好 `.env` 后可执行 `docker compose config --quiet` 校验配置。需要完整容器环境时，先停止占用 8080 的本机 Java 服务，再执行 `docker compose up --build`。Java 同源提供前端，唯一宿主机入口为 http://127.0.0.1:8080 。Agent 与 PostgreSQL 仅在 Compose 网络内访问。容器使用独立数据卷，首次启动时执行相同的建库脚本，不会使用本机 5432 的数据。
