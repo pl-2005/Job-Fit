@@ -8,9 +8,13 @@ if (!$Worker) {
 }
 
 Set-Location -LiteralPath "$PSScriptRoot/.."
-$env:PGHOST = '127.0.0.1'
-$env:PGPORT = "$JobFitDbPort"
-$env:PGUSER = $env:PGDATABASE = 'jobfit_agent'
-$env:PGPASSWORD = (Read-JobFitConfig).AGENT_PASSWORD
-uv run --directory ./agent --no-sync python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
-Assert-Success
+$Host.UI.RawUI.WindowTitle = 'Job-Fit | Python Agent'
+try {
+    $port = (Get-JobFitEndpoint agent).Port
+    uv run --directory ./agent --no-sync python -m uvicorn main:app --reload --host 127.0.0.1 --port $port
+    Assert-Success
+} catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    $null = Read-Host '按 Enter 关闭窗口'
+    throw
+}

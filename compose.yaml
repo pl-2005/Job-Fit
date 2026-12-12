@@ -17,21 +17,19 @@ services:
   agent:
     build: ./agent
     environment:
-      PGHOST: postgres
-      PGDATABASE: jobfit_agent
-      PGUSER: jobfit_agent
-      PGPASSWORD: ${AGENT_PASSWORD}
+      DB_HOST: postgres
+      AGENT_PASSWORD: ${AGENT_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
   backend:
     build: .
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     environment:
       SERVER_ADDRESS: 0.0.0.0
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/jobfit_business
-      SPRING_DATASOURCE_PASSWORD: ${BUSINESS_PASSWORD}
+      DB_HOST: postgres
+      BUSINESS_PASSWORD: ${BUSINESS_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy

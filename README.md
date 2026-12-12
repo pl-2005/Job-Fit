@@ -19,17 +19,36 @@
 
 [初始化 SQL](db/init.sql) 创建 jobfit_business 和 jobfit_agent 两个库及各自的同名角色，撤销这两个库的公共连接权限。若发现同名库或角色，初始化会退出。已有工作空间请沿用对应的应用口令，跳过建库。脚本不会启停系统数据库服务。
 
+### 环境变量
+
+根目录的 [`.env.example`](.env.example) 列出本机开发默认值。修改本机 `.env` 后重启相应服务。已有的三密码配置仍可使用，不需要重新建库。
+
+| 设置 | 本机环境变量 |
+| --- | --- |
+| Java 监听地址和端口、Vite 代理目标 | `BACKEND_HOST`、`BACKEND_PORT` |
+| 前端和 Agent 的本机端口 | `WEB_PORT`、`AGENT_PORT` |
+| PostgreSQL 地址和端口 | `DB_HOST`、`DB_PORT` |
+| Java 业务库 | `BUSINESS_DB`、`BUSINESS_USER`、`BUSINESS_PASSWORD` |
+| Python Agent 库 | `AGENT_DB`、`AGENT_USER`、`AGENT_PASSWORD` |
+| 容器数据库管理员 | `POSTGRES_PASSWORD`（仅 Compose 使用） |
+
+Java 的映射见 [application.properties](backend/src/main/resources/application.properties)。直接运行 `agent/main.py` 也会读取根目录 `.env`。进程环境变量优先于文件。前端代理只使用地址和端口，不要把密码放进 `VITE_*` 变量。
+
+更改数据库名或用户名只影响连接目标。建库和改密脚本仅管理本机两个标准库及同名角色。Compose 使用独立的容器网络和标准库名，宿主机入口端口由 `BACKEND_PORT` 指定。
+
 ### 已有数据库改密
 
 保留当前 `.env`，在项目根目录运行 `./scripts/reconfigure.ps1`，按提示选择自定义或随机密码。脚本用已有口令验证两个应用账号，分别修改并验证新密码，再替换 `.env`。失败时会尝试恢复旧密码。若提示恢复失败，请保留 `.env` 和 `.env.pending` 供本机排查，不要上传。
 
-此操作保留所有业务数据，不更改本机或 Docker 的管理员密码。只更新本机 5432 上的应用账号，已有容器数据卷中的角色密码不会随之更新。完成后分别运行 `./scripts/restart-backend.ps1` 和 `./scripts/restart-agent.ps1`，再运行 `./scripts/check.ps1`。无需再次执行建库命令。
+此操作保留所有业务数据，不更改本机或 Docker 的管理员密码。只更新本机 `DB_PORT` 对应实例上的应用账号，已有容器数据卷中的角色密码不会随之更新。完成后分别运行 `./scripts/restart-backend.ps1` 和 `./scripts/restart-agent.ps1`，再运行 `./scripts/check.ps1`。无需再次执行建库命令。
 
 ### 启动、重启和停止
 
+在 IntelliJ IDEA 中可直接运行 `dev.jobfit.JobFitApplication`，工作目录选仓库根目录或 `backend/`。后端 `application.properties` 使用 `BUSINESS_PASSWORD` 配置数据源密码，默认从仓库根目录的 `.env` 读取。环境变量 `SPRING_DATASOURCE_PASSWORD` 优先。无需把密码复制到 IDEA 配置中。IDEA 和脚本启动的后端使用相同端口，同时只运行一个实例。
+
 [`scripts/`](scripts/) 下有 11 个独立入口。各服务的启动命令都在对应的 `start-*.ps1` 中，重启时复用同一个启动入口。`lib/JobFit.psm1` 仅提供公共函数和配置，无需单独执行。
 
-使用 PowerShell 7.2+。以下脚本无需命令行参数，可在项目根目录运行，也可进入 `scripts/` 后直接运行对应的 `.ps1` 文件。服务在后台运行，启动脚本等待本机 HTTP 检查通过后返回。
+使用 PowerShell 7.2+。以下脚本无需命令行参数，可在项目根目录运行，也可进入 `scripts/` 后直接运行对应的 `.ps1` 文件。每个服务在独立的 PowerShell 窗口运行，启动和运行日志实时显示在对应窗口。启动脚本等待本机 HTTP 检查通过后返回。
 
 | 服务 | 启动 | 重启 | 本机地址 |
 | --- | --- | --- | --- |
@@ -37,7 +56,7 @@
 | Python Agent | `./scripts/start-agent.ps1` | `./scripts/restart-agent.ps1` | http://127.0.0.1:8000/health |
 | Web 前端 | `./scripts/start-web.ps1` | `./scripts/restart-web.ps1` | http://127.0.0.1:5173 |
 
-重复启动会复用已运行的服务。重启脚本在服务未运行时会直接启动。运行 `./scripts/stop-all.ps1` 停止本项目脚本启动的三个服务及其子进程，保留 PostgreSQL、Docker 和其他进程。若端口由 IDE 或其他项目占用，请从对应程序停止。最近一次启动的日志位于 `.local/` 下，按服务名分别保存为 `.out` 和 `.err` 文件。
+重复启动会复用已打开的服务窗口。重启会关闭原窗口，再打开新窗口。可在对应窗口按 `Ctrl+C` 停止服务，或运行 `./scripts/stop-all.ps1` 停止本项目脚本启动的三个服务及其子进程。若端口由 IDE 或其他项目占用，请从对应程序停止。
 
 运行 `./scripts/check.ps1` 检查两组应用账号的连接权限、Web 到 Java 的代理和 Agent 健康状态。运行 `npm --prefix web run build` 进行 TypeScript 检查和生产构建。前端只通过 Java 访问业务，预留的 `/api/v1`、`/internal/v1` 和工具协议分别见 contracts 下的三份 JSON。
 

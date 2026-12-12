@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import chdir
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -7,6 +8,17 @@ import passwords
 
 
 class PasswordTests(unittest.TestCase):
+    def test_setup_preserves_template_settings(self):
+        template = "DB_PORT=5432\nPOSTGRES_PASSWORD=\nBUSINESS_PASSWORD=\nAGENT_PASSWORD=\n"
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            Path(".env.example").write_text(template, encoding="utf-8")
+            with patch("sys.argv", ["passwords.py", "setup"]), patch("builtins.input", return_value="2"):
+                passwords.main()
+            values = dict(line.split("=", 1) for line in Path(".env").read_text().splitlines())
+            self.assertEqual(values["DB_PORT"], "5432")
+            for key in (passwords.DOCKER, *passwords.ROLES):
+                self.assertRegex(values[key], "^'[a-f0-9]{48}'$")
+
     def test_random_and_cancel(self):
         with patch("builtins.input", return_value="2"):
             values = passwords.prompt([passwords.DOCKER, *passwords.ROLES])

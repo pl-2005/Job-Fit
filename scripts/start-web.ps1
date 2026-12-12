@@ -8,5 +8,12 @@ if (!$Worker) {
 }
 
 Set-Location -LiteralPath "$PSScriptRoot/.."
-npm --prefix web run dev
-Assert-Success
+$Host.UI.RawUI.WindowTitle = 'Job-Fit | Web'
+try {
+    npm --prefix web run dev
+    Assert-Success
+} catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    $null = Read-Host '按 Enter 关闭窗口'
+    throw
+}

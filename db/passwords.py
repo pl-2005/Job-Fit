@@ -1,5 +1,6 @@
 """Interactive first setup and in-place rotation of the two local application logins."""
 
+import os
 import secrets
 import sys
 from contextlib import ExitStack
@@ -39,7 +40,8 @@ def prompt(keys):
 
 
 def connect(role, password):
-    return psycopg.connect(host="127.0.0.1", port=5432, dbname=role, user=role,
+    return psycopg.connect(host=os.getenv("DB_HOST", "127.0.0.1"), port=os.getenv("DB_PORT", "5432"),
+                           dbname=role, user=role,
                            password=password, connect_timeout=5, autocommit=True)
 
 
@@ -52,7 +54,7 @@ def rotate(env):
             raise SystemExit(f"请先检查 .env 中的 {key}。")
         old[key] = values[0].strip("'")
 
-    print("仅修改本机 5432 的两个应用账号，保留数据库、管理员密码和 Docker 管理员配置。")
+    print("仅修改两个 Job-Fit 应用账号，保留数据库、管理员密码和 Docker 管理员配置。")
     new = prompt(ROLES)
     pending = env.with_name(".env.pending")
     with ExitStack() as stack:
@@ -89,9 +91,11 @@ def main():
     env = Path(".env")
     if sys.argv[1] == "setup":
         values = prompt([DOCKER, *ROLES])
+        template = Path(".env.example").read_text(encoding="utf-8").splitlines()
         with env.open("x", encoding="utf-8") as output:
-            for key, value in values.items():
-                print(f"{key}='{value}'", file=output)
+            for line in template:
+                key = line.partition("=")[0]
+                print(f"{key}='{values[key]}'" if key in values else line, file=output)
     elif sys.argv[1] == "reconfigure":
         rotate(env)
 
@@ -103,6 +107,6 @@ if __name__ == "__main__":
         print("已取消操作。")
         sys.exit(2)
     except psycopg.Error:
-        sys.exit("修改失败，请检查 5432 服务和 .env 中的现有应用密码。")
+        sys.exit("修改失败，请检查 PostgreSQL 连接设置和 .env 中的现有应用密码。")
     except OSError as error:
         sys.exit(f"无法写入或读取配置，请检查 {error.filename} 是否存在及其权限。")

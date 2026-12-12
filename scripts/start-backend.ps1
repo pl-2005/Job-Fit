@@ -7,8 +7,13 @@ if (!$Worker) {
     return
 }
 
-Set-Location -LiteralPath "$PSScriptRoot/.."
-$env:SPRING_DATASOURCE_PASSWORD = (Read-JobFitConfig).BUSINESS_PASSWORD
-Set-Location backend
-./mvnw.cmd spring-boot:run
-Assert-Success
+Set-Location -LiteralPath "$PSScriptRoot/../backend"
+$Host.UI.RawUI.WindowTitle = 'Job-Fit | Java Backend'
+try {
+    ./mvnw.cmd spring-boot:run
+    Assert-Success
+} catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    $null = Read-Host '按 Enter 关闭窗口'
+    throw
+}
