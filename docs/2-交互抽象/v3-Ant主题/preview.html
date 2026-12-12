@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job-Fit · 主题交互原型</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f5f5f5; --panel: #fff; --text: #262626; --secondary: #595959;
+      --border: #d9d9d9; --track: #f0f0f0; --primary: #0958d9; --focus: #1677ff;
+      --shadow: 0 1px 3px #0002;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #141414; --panel: #1f1f1f; --text: #e8e8e8; --secondary: #b5b5b5;
+      --border: #424242; --track: #292929; --primary: #91caff; --focus: #69b1ff;
+      --shadow: 0 1px 3px #0007;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--text); font-family: Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+    #viewport { position: relative; margin: 0 auto; min-width: 650px; }
+    .accessible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .artboard { position: absolute; isolation: isolate; transform-origin: 0 0; }
+    .piece { position: absolute; margin: 0; pointer-events: none; }
+    .copy { white-space: pre; line-height: 1.45; pointer-events: none; }
+    .workspace-content { position: absolute; top: 0; left: calc(0px - var(--workspace-growth, 0px)); width: calc(1440px + var(--workspace-growth, 0px)); height: 960px; }
+    .main-sidebar { position: absolute; top: 0; bottom: 0; left: 0; width: 216px; background: var(--color-eeeee5); border-right: 1px solid var(--track); }
+    .sidebar-collapsed { --workspace-growth: 132px; }
+    .sidebar-collapsed .main-sidebar { width: 84px; }
+    .sidebar-collapsed .sidebar-wordmark, .sidebar-collapsed .sidebar-label { display: none; }
+    .sidebar-toggle, .sidebar-link { display: flex; align-items: center; color: var(--secondary); background: transparent; border: 0; border-radius: 8px; }
+    .sidebar-toggle { position: absolute; top: 118px; left: 25px; width: 34px; height: 34px; justify-content: center; padding: 0; cursor: pointer; }
+    .sidebar-items { position: absolute; top: 163px; left: 16px; right: 16px; display: grid; gap: 9px; }
+    .sidebar-link { position: relative; min-height: 44px; gap: 10px; padding: 0 14px; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .sidebar-collapsed .sidebar-link { justify-content: center; padding: 0; }
+    .sidebar-settings { position: absolute; bottom: var(--sidebar-settings-inset, 24px); left: 16px; width: 46px; }
+    .sidebar-collapsed .sidebar-settings { width: 52px; }
+    .sidebar-toggle:hover, .sidebar-link:hover { background: var(--track); color: var(--primary); }
+    .sidebar-link.active { color: var(--primary); background: var(--color-e1ecde); }
+    .sidebar-link.active::before { content: ""; position: absolute; left: 0; width: 3px; height: 30px; border-radius: 2px; background: var(--primary); }
+    .sidebar-link:focus-visible, .sidebar-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .breadcrumbs { position: absolute; top: 0; left: 252px; height: 64px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+    .breadcrumbs > svg { color: var(--secondary); }
+    .breadcrumbs ol { display: flex; align-items: center; gap: 9px; list-style: none; margin: 0; padding: 0; }
+    .breadcrumbs li { display: flex; align-items: center; gap: 9px; }
+    .breadcrumbs .separator { color: var(--secondary); }
+    .breadcrumbs a { color: var(--primary); text-decoration: none; border-radius: 3px; }
+    .breadcrumbs a:hover { text-decoration: underline; }
+    .breadcrumbs a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .breadcrumbs [aria-current="page"] { font-weight: 600; }
+    .page-back { position: absolute; left: 252px; top: 105px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); }
+    .page-back:hover, .page-back:focus-visible { color: var(--primary); border-color: var(--focus); }
+    .page-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .hit { display: block; appearance: none; padding: 0; cursor: pointer; pointer-events: auto; }
+    .hit:hover { outline: 1px solid var(--focus); outline-offset: 0; }
+    .hit:focus-visible, .theme-switcher button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .hit:focus-visible { z-index: 2; }
+    .theme-switcher { position: absolute; top: 15px; right: 32px; z-index: 5; }
+    .theme-switcher button { border: 0; background: transparent; color: var(--text); border-radius: 6px; cursor: pointer; font: inherit; }
+    .theme-switcher button:hover, .theme-switcher button[aria-expanded="true"] { background: var(--track); }
+    .theme-trigger { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; }
+    .theme-menu { position: absolute; top: 39px; right: 0; width: 154px; padding: 5px; border: 1px solid var(--track); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); }
+    .theme-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 6px; }
+    .theme-menu button { display: grid; grid-template-columns: 16px 1fr 6px; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 10px 0 8px; text-align: left; white-space: nowrap; font-size: 13px; }
+    .theme-menu button[aria-checked="true"] { background: var(--track); }
+    .theme-menu button[aria-checked="true"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #1677ff; }
+    dialog { padding: 0; margin: auto; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel); box-shadow: 0 16px 48px #0004; }
+    dialog::backdrop { background: rgb(0 0 0 / 45%); }
+    dialog.nested::backdrop { background: transparent; }
+    .fallback { max-width: 540px; margin: 34px auto; padding: 20px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+    .profile-label { line-height: 1.5; white-space: nowrap; }
+    .profile-button, .profile-modal button {
+      border: 1px solid var(--border); border-radius: 6px; color: var(--primary);
+      background: var(--panel); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .profile-button { pointer-events: auto; }
+    .profile-button.link { border-color: transparent; }
+    .profile-button.primary, .profile-modal .primary {
+      color: white; border-color: var(--primary-bg); background: var(--primary-bg);
+    }
+    .profile-button:hover, .profile-modal button:hover { border-color: var(--focus); }
+    .profile-button:focus-visible, .profile-modal :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .icon-action:is(button, a) {
+      display: inline-grid; place-items: center; width: 36px; min-width: 36px;
+      min-height: 36px; padding: 0; vertical-align: middle;
+    }
+    .profile-card-row {
+      display: flex; align-items: center; justify-content: end; padding: 0 19px;
+      border-radius: 8px; color: var(--secondary);
+    }
+    .profile-card-row:hover { background: var(--track); color: var(--primary); }
+    .profile-modal { width: min(544px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; color: var(--text); }
+    .profile-modal.catalog { width: min(760px, calc(100vw - 32px)); }
+    .profile-modal h2 { margin: 0 0 8px; font-size: 21px; }
+    .profile-modal h3 { margin: 24px 0 12px; font-size: 15px; }
+    .profile-modal p { color: var(--secondary); margin: 0 0 16px; font-size: 14px; }
+    .profile-modal button { min-height: 36px; padding: 6px 14px; }
+    .profile-choices, .profile-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); }
+    .profile-fields { grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); margin-top: 20px; }
+    .profile-fields label { display: grid; align-content: start; gap: 7px; font-size: 14px; font-weight: 550; }
+    .profile-fields :is(input, textarea) {
+      width: 100%; min-width: 0; padding: 9px 10px; color: var(--text); background: var(--panel);
+      border: 1px solid var(--border); border-radius: 6px; font: inherit; font-weight: 400;
+    }
+    .profile-fields textarea { min-height: 80px; resize: vertical; }
+    .profile-actions { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); margin-top: 24px; padding-top: 16px; }
+    .profile-rows { margin: 0; padding: 0; list-style: none; }
+    .profile-rows li { padding: 4px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .profile-rows button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; text-align: left; border-color: transparent; }
+    .profile-feedback { z-index: 3; top: 70px; right: 48px; padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; color: var(--profile-success); background: var(--profile-successBg); box-shadow: var(--shadow); font-size: 14px; }
+    .import-workspace { position: absolute; top: 206px; left: 252px; right: 48px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; font-size: 14px; }
+    .import-stack { display: grid; gap: 16px; }
+    .import-panel { min-width: 0; padding: 20px 22px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+    .import-panel h2 { margin: 0 0 12px; font-size: 18px; }
+    .import-panel p { margin: 0 0 12px; color: var(--secondary); }
+    .import-panel .import-sub { padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); }
+    .import-panel .import-drop { border-style: dashed; }
+    .import-drop[data-active] { border-color: var(--focus); background: var(--track); }
+    .import-drop strong { display: block; margin-bottom: 5px; }
+    .import-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .import-panel button { min-height: 36px; padding: 6px 12px; }
+    .import-panel button:disabled { color: var(--secondary); background: var(--track); border-color: var(--border); cursor: default; }
+    .import-panel textarea { display: block; width: 100%; min-height: 140px; resize: vertical; max-height: 225px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); color: var(--text); font: inherit; }
+    .import-panel :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .import-list { margin: 0; padding: 0; list-style: none; }
+    .import-files { max-height: 172px; overflow: auto; }
+    .import-files li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .import-files li:last-child { border-bottom: 0; }
+    .import-summary { display: grid; gap: 10px; max-height: 325px; overflow: auto; }
+    .import-summary p { margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; text-align: center; color: var(--secondary); font-size: 14px; }
+    .empty-state svg { flex: none; opacity: 0.75; }
+    .empty-state p { margin: 0; }
+    .import-summary > .empty-state { min-height: 116px; padding: 16px; }
+    .import-drop[data-empty] { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .import-drop .empty-state { display: none; }
+    .import-drop[data-empty] .empty-state { display: flex; margin-bottom: 6px; }
+    .import-drop[data-empty] > strong { display: none; }
+    .profile-empty { pointer-events: none; }
+    .profile-empty svg { width: 24px; height: 24px; }
+    .import-review-list { max-height: 545px; overflow: auto; }
+    .import-review-list .import-sub { display: block; margin-top: 10px; }
+    .import-review-list p { margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .import-hint { display: block; color: var(--secondary); font-size: 13px; margin-top: 8px; }
+    [data-avatar-target] img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-dialog { width: min(360px, calc(100vw - 32px)); }
+    .photo-dialog.photo-wide { width: min(540px, calc(100vw - 32px)); }
+    .photo-dialog .photo-close { position: absolute; top: 15px; right: 15px; padding: 0; min-width: 34px; display: grid; place-items: center; border-color: transparent; }
+    .photo-dialog-body { padding-top: 16px; }
+    .photo-avatar-control { width: 106px; margin: 0 auto; position: relative; }
+    .photo-dialog .photo-avatar-preview, .photo-dialog .photo-zoom { padding: 0; display: grid; border: 0; margin: 0 auto; border-radius: 50%; }
+    .photo-portrait { display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: 50%; background: var(--primary-bg); color: white; font-size: 27px; }
+    .photo-portrait img, .photo-draft-thumbnail { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-dialog .photo-avatar-edit { position: absolute; right: 0; bottom: -3px; border-radius: 50%; width: 34px; min-height: 34px; padding: 0; display: grid; place-items: center; }
+    .photo-zoom .photo-portrait { width: min(248px, 63vw); height: min(248px, 63vw); font-size: 60px; }
+    .photo-format { display: block; margin: 14px auto 4px; text-align: center; color: var(--secondary); font-size: 12px; }
+    .photo-pair { display: flex; justify-content: center; align-items: start; gap: clamp(6px, 4vw, 24px); }
+    .photo-slot { display: grid; gap: 10px; justify-items: center; min-width: 96px; color: var(--secondary); text-align: center; }
+    .photo-arrow { color: var(--secondary); padding-top: 38px; }
+    .photo-dialog .photo-drop { width: 96px; height: 96px; border: 1px dashed var(--border); border-radius: 50%; display: grid; place-items: center; overflow: hidden; padding: 0; }
+    .photo-dialog .photo-drop[data-active] { border-color: var(--focus); background: var(--track); }
+    .photo-actions { margin-top: 20px; display: flex; justify-content: flex-end; gap: 14px; align-items: center; }
+    .photo-avatar-actions { justify-content: space-between; }
+    .photo-text-link { color: var(--primary); font-size: 12px; text-decoration: none; }
+    .photo-text-link:hover { text-decoration: underline; }
+    .photo-avatar-actions .photo-text-link { color: #737373; }
+    :root[data-theme="dark"] .photo-avatar-actions .photo-text-link { color: #bfbfbf; }
+    .photo-avatar-actions .photo-text-link:hover {
+      text-decoration-color: currentColor;
+      text-decoration-style: dashed;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+    .photo-library { position: absolute; top: 206px; left: 252px; right: 48px; min-height: 260px; padding: 20px 22px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+    .photo-library-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 16px; color: var(--secondary); }
+    .photo-library button { min-height: 34px; padding: 6px 12px; }
+    .photo-grid, .photo-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; max-height: 600px; overflow: auto; }
+    .photo-choice { margin-top: 18px; max-height: 50vh; }
+    .photo-grid > .empty-state { grid-column: 1 / -1; min-height: 185px; padding: 24px; }
+    .photo-dialog > .empty-state { min-height: 120px; padding: 12px; }
+    .photo-card { display: flex; flex-direction: column; align-items: start; min-width: 0; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; font-size: 13px; }
+    .photo-card img { width: 72px; height: 96px; object-fit: cover; border-radius: 5px; }
+    .photo-card small { color: var(--primary); }
+    .photo-card:has(.photo-card-action) { padding: 0; }
+    .photo-card .photo-card-action {
+      display: grid; align-content: start; justify-items: start; gap: 8px;
+      width: 100%; height: 100%; padding: 12px; text-align: left; color: var(--text); border-color: transparent;
+    }
+    .photo-card .photo-card-action:hover { background: var(--track); color: var(--primary); }
+    .photo-resume { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; color: var(--text); text-align: left; font-size: 13px; }
+    .photo-resume > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); }
+    .photo-draft-thumbnail { position: absolute; height: 64px; border-radius: 4px; }
+  </style>
+  <script>
+    const preferenceKey = 'jobfit-v3-appearance';
+    const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+    let preference = 'system';
+    try {
+      const saved = localStorage.getItem(preferenceKey);
+      if (['system', 'light', 'dark'].includes(saved)) preference = saved;
+    } catch {}
+    function applyAppearance() {
+      document.documentElement.dataset.preference = preference;
+      document.documentElement.dataset.theme = preference === 'system' ? (systemAppearance.matches ? 'dark' : 'light') : preference;
+    }
+    applyAppearance();
+  </script>
+  <script src="screens.js"></script>
+  <script src="routes.js"></script>
+  <script src="navigation-icons.js"></script>
+  <script src="profile-layout.js"></script>
+  <script src="empty-state.js"></script>
+  <script src="profile.js"></script>
+  <script src="import.js"></script>
+  <script src="photos.js"></script>
+  <link rel="stylesheet" href="applications.css">
+  <script src="applications.js"></script>
+  <link rel="stylesheet" href="resumes.css">
+  <script src="resumes.js"></script>
+  <link rel="stylesheet" href="model-settings.css">
+  <script src="model-settings.js"></script>
+</head>
+<body>
+  <main id="viewport">
+    <h1 class="accessible" id="view-title">Job-Fit</h1>
+  </main>
+  <div id="theme-status" class="accessible" role="status"></div>
+  <noscript><p class="fallback">请启用 JavaScript 以体验 Job-Fit 主题切换。</p></noscript>
+  <script>
+    const viewport = document.querySelector('#viewport');
+    const viewTitle = document.querySelector('#view-title');
+    const status = document.querySelector('#theme-status');
+    const screens = window.jobFitScreens;
+    const preferences = [['system', '跟随系统'], ['light', '浅色主题'], ['dark', '暗黑主题']];
+    const themeIcons = {
+      system: '<path d="M20 7v4h-4M4 17v-4h4M5.5 8a7 7 0 0 1 11.8-2.5L20 11M4 13l2.7 5.5A7 7 0 0 0 18.5 16"/>',
+      light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+      dark: '<path d="M20 15A8 8 0 0 1 9 4a8.2 8.2 0 1 0 11 11Z"/>',
+    };
+    const dialogs = [];
+    let currentBoard;
+    let sidebarCollapsed = false;
+    try { sidebarCollapsed = localStorage.getItem('jobfit-v3-sidebar') === 'collapsed'; } catch {}
+
+    if (!screens || !window.jobFitRouteParents || !window.jobFitNavigationIcons || !window.jobFitProfile || !window.jobFitImport || !window.jobFitPhotos || !window.jobFitApplications || !window.jobFitResumes || !window.jobFitModelSettings) {
+      const help = document.createElement('p');
+      help.className = 'fallback';
+      help.textContent = '请保留此目录中的 HTML 和 JavaScript 文件，再打开原型。';
+      viewport.append(help);
+    } else {
+      screens.S39 = {
+        ...screens.S01,
+        title: '个人照片',
+        items: screens.S01.items.filter(i => i[2] < 216 || i[3] < 64 || i[1] === '工作区分隔线')
+          .concat([[1, '个人照片', 252, 98, 140, 49, '#1f3027', ['个人照片', 34, 700, 'Noto Sans SC'], null]]),
+      };
+      screens.S90 = {
+        ...screens.S01,
+        title: '模型服务',
+        items: screens.S01.items.filter(i => i[2] < 216 || i[3] < 64),
+      };
+      addPalette();
+      systemAppearance.addEventListener('change', () => {
+        if (preference === 'system') {
+          applyAppearance();
+          announceAppearance();
+        }
+      });
+      addEventListener('hashchange', showScreen);
+      addEventListener('resize', fitBoard);
+      window.jobFitPhotos.ready.then(showScreen);
+    }
+
+    function addPalette() {
+      const entries = Object.entries(window.jobFitColors);
+      const palette = document.createElement('style');
+      palette.textContent = ['light', 'dark'].map((mode, i) => {
+        const colors = entries.map(([key, value]) => '--color-' + key.slice(1) + ':' + value[i]);
+        colors.push('--primary-bg:' + (mode === 'dark' ? '#1668dc' : '#0958d9'));
+        colors.push('--editor-paper:' + (mode === 'dark' ? '#171717' : '#ffffff'));
+        return ':root[data-theme="' + mode + '"]{' + colors.join(';') + '}';
+      }).join('\n');
+      document.head.append(palette);
+    }
+
+    function color(value, fixedLight) {
+      const token = value.toLowerCase();
+      const pair = window.jobFitColors[token];
+      return pair ? (fixedLight ? pair[0] : 'var(--color-' + token.slice(1) + ')') : value;
+    }
+
+    function announceAppearance() {
+      const chosen = preferences.find(([value]) => value === preference)[1];
+      const applied = document.documentElement.dataset.theme === 'dark' ? '暗黑' : '浅色';
+      status.textContent = preference === 'system' ? chosen + '，当前为' + applied : chosen;
+    }
+
+    function themeSwitcher() {
+      const chooser = document.createElement('div');
+      chooser.className = 'theme-switcher';
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'theme-trigger';
+      trigger.setAttribute('aria-haspopup', 'menu');
+      trigger.setAttribute('aria-controls', 'theme-menu');
+      const menu = document.createElement('div');
+      menu.id = 'theme-menu';
+      menu.className = 'theme-menu';
+      menu.setAttribute('role', 'menu');
+      menu.ariaLabel = '外观主题';
+      chooser.append(trigger, menu);
+      let closeDelay;
+
+      function icon(value, size) {
+        return '<svg aria-hidden="true" width="' + size + '" height="' + size +
+          '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
+          themeIcons[value] + '</svg>';
+      }
+
+      const items = preferences.map(([value, title]) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.value = value;
+        option.tabIndex = -1;
+        option.setAttribute('role', 'menuitemradio');
+        option.innerHTML = icon(value, 16);
+        const caption = document.createElement('span');
+        caption.textContent = title;
+        option.append(caption);
+        option.addEventListener('click', () => {
+          preference = value;
+          try { localStorage.setItem(preferenceKey, value); } catch {}
+          applyAppearance();
+          announceAppearance();
+          reflectPreference();
+          setOpen(false);
+          trigger.focus();
+        });
+        menu.append(option);
+        return option;
+      });
+
+      function reflectPreference() {
+        const choice = preferences.find(([value]) => value === preference);
+        trigger.innerHTML = icon(choice[0], 18);
+        trigger.ariaLabel = '外观主题，当前为' + choice[1];
+        trigger.title = choice[1];
+        items.forEach(item => item.setAttribute('aria-checked', String(item.value === preference)));
+      }
+
+      function setOpen(open, index = items.findIndex(item => item.value === preference)) {
+        clearTimeout(closeDelay);
+        menu.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open && index >= 0) items[index].focus();
+        document.removeEventListener('pointerdown', dismissOutside);
+        if (open) document.addEventListener('pointerdown', dismissOutside);
+      }
+
+      function dismissOutside(event) {
+        if (!chooser.contains(event.target)) setOpen(false);
+      }
+
+      chooser.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') setOpen(true, -1);
+      });
+      chooser.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse' && !menu.hidden && !menu.contains(document.activeElement)) {
+          closeDelay = setTimeout(() => setOpen(false), 150);
+        }
+      });
+      trigger.addEventListener('click', event => {
+        setOpen(menu.hidden || event.pointerType === 'mouse');
+      });
+      chooser.addEventListener('focusout', event => {
+        if (!menu.hidden && !chooser.contains(event.relatedTarget)) setOpen(false);
+      });
+      chooser.addEventListener('keydown', event => {
+        const index = items.indexOf(document.activeElement);
+        const last = items.length - 1;
+        if (event.key === 'Escape' && !menu.hidden) {
+          event.preventDefault();
+          setOpen(false);
+          trigger.focus();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const direction = event.key === 'ArrowDown' ? 1 : -1;
+          const next = index === -1 ? (direction === 1 ? 0 : last) :
+            (index + direction + items.length) % items.length;
+          setOpen(true, next);
+        } else if (!menu.hidden && (event.key === 'Home' || event.key === 'End')) {
+          event.preventDefault();
+          setOpen(true, event.key === 'Home' ? 0 : last);
+        }
+      });
+      reflectPreference();
+      setOpen(false);
+      return chooser;
+    }
+
+    function positionInWorkspace(piece, x, width, fixedAt) {
+      const fraction = pos => Math.max(0, Math.min(1, (pos - 252) / 1140));
+      const offset = (px, portion) => 'calc(' + px + 'px + var(--workspace-growth, 0px) * ' + portion + ')';
+      const start = fraction(fixedAt ?? x);
+      piece.style.left = offset(x, start);
+      if (width !== undefined) {
+        piece.style.width = offset(width, fixedAt === undefined ? fraction(x + width) - start : 0);
+      }
+    }
+
+    function draw(board, main, screen) {
+      const applicationsView = main && window.jobFitApplications.handles(screen);
+      const resumeView = main && window.jobFitResumes.handles(screen);
+      const profileKey = ['S01', 'S38'].includes(screen) ? screen : null;
+      const importView = screen === 'S02' || (screen === 'S03' && window.jobFitImport.hasBatch());
+      const stage = document.createElement('div');
+      stage.className = 'artboard';
+      stage.style.width = board.size[0] + 'px';
+      stage.style.height = board.size[1] + 'px';
+      stage.style.background = color(board.bg, false);
+      const content = document.createElement('div');
+      content.className = 'workspace-content';
+      const sidebar = main ? sidebarNavigation(stage, screen) : null;
+      if (main) stage.append(content, sidebar);
+      const paper = board.items.find(item => item[1] === 'A4 页面');
+      const iconControls = board.items.filter(([isText, name, , , , , , , link]) =>
+        !isText && link && Object.hasOwn(window.jobFitStaticActionIcon, name.replace(/^按钮 /u, '')));
+      for (const [isText, name, left, y, width, h, ink, details, link] of board.items) {
+        const caption = name.replace(/^按钮 /u, '');
+        const icon = !isText && iconControls.some(item => item[1] === name && item[2] === left && item[3] === y)
+          ? window.jobFitStaticActionIcon[caption] : undefined;
+        if (isText && iconControls.some(item => item[1] === '按钮 ' + name &&
+          left >= item[2] && left < item[2] + item[4] && y >= item[3] && y < item[3] + item[5])) continue;
+        const w = icon ? Math.min(width, Math.max(36, h)) : width;
+        const x = icon ? left + width - w : left;
+        if ((applicationsView || resumeView) && x >= 216 && y >= 64) continue;
+        const sidebarPiece = main && x < 216;
+        if (main && isText && x >= 245 && x < 900 && y < 60 &&
+          ['我的资料', '简历工作台', '投递与复盘'].includes(name)) continue;
+        if (profileKey && x > 240 && (y >= 195 ||
+          (y >= 97 && y < 165 && x > 1100))) continue;
+        if (importView && x > 240 && y >= 195) continue;
+        const duplicateHit = name === '导航图标' || name === '头像编辑提示' || name === '编辑笔画';
+        const isAction = !isText && link && !duplicateHit;
+        const piece = document.createElement(isAction ? 'button' : 'div');
+        piece.className = 'piece' + (isText ? ' copy' : isAction ? ' hit' : '');
+        const inPaper = paper && x >= paper[2] - 0.2 && y >= paper[3] - 0.2 &&
+          x + w <= paper[2] + paper[4] + 0.2 && y + h <= paper[3] + paper[5] + 0.2 &&
+          !['溢出区域', '技能区  /  超出模板底部 2 行'].includes(name);
+        const intro = main && isText && Math.abs(x - 252) < 1 && y >= 96 && y <= 160;
+        piece.style.left = (intro ? 300 : x) + 'px';
+        piece.style.top = y + 'px';
+        if (isText) {
+          const [words, size, weight, family] = details;
+          piece.textContent = words;
+          piece.style.fontSize = (size === 34 ? 32 : size) + 'px';
+          piece.style.fontWeight = weight;
+          piece.style.fontFamily = family === 'Inter' ? 'Inter, Arial, sans-serif' : '"Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif';
+          piece.style.color = ink === '#fffefa' ? '#fff' : color(ink, inPaper || (ink === '#183b2e' && main));
+        } else {
+          const [radius, stroke, strokeStyle, rotation] = details;
+          piece.style.width = w + 'px';
+          piece.style.height = h + 'px';
+          const isPrimary = ink === '#245641' && (name.startsWith('按钮 ') || name.includes('头像按钮') ||
+            name === '当前头像' || name === '选择状态 / 已选');
+          piece.style.background = name === '可编辑简历文档' ? 'var(--editor-paper)' :
+            isPrimary ? 'var(--primary-bg)' : color(ink, inPaper || name === 'A4 页面');
+          const compactRadius = name === '按钮 编辑头像' ? radius : name.startsWith('按钮 ') ||
+            name.startsWith('字段 ') || name.startsWith('选项 ') ? 6 :
+              radius > 12 && radius < 20 && !name.startsWith('状态 ') ? 8 : radius;
+          piece.style.borderRadius = compactRadius + 'px';
+          piece.style.border = stroke ? '1px ' + (strokeStyle === 'dashed' ? 'dashed' : 'solid') + ' ' + color(stroke, inPaper) : '0';
+          if (rotation) piece.style.transform = 'rotate(' + rotation + 'deg)';
+          if (isAction) {
+            piece.type = 'button';
+            piece.ariaLabel = name.includes('更换头像') ? '我的头像' : name.replace(/^(按钮|选项|导航) /u, '');
+            piece.addEventListener('click', () => follow(link));
+            if (icon) {
+              window.jobFitIconControl(piece, icon, caption);
+              piece.style.color = isPrimary ? '#fff' : 'var(--primary)';
+            }
+          }
+        }
+        if (main && !sidebarPiece && !intro) {
+          positionInWorkspace(piece, x, isText ? undefined : w, inPaper ? paper[2] : icon ? x : undefined);
+        }
+        if (sidebarPiece && name === 'Job-Fit') piece.classList.add('sidebar-wordmark');
+        if (sidebarPiece && name === '头像文字 / 更换头像') piece.dataset.avatarInitials = '';
+        if (sidebarPiece && name === '头像按钮 / 更换头像') piece.dataset.avatarTarget = '';
+        (sidebarPiece ? sidebar : main ? content : stage).append(piece);
+      }
+      if (profileKey) {
+        window.jobFitProfile.mount(content, profileKey === 'S38', follow, (message) => {
+          status.textContent = message;
+        }, positionInWorkspace);
+      }
+      if (importView) window.jobFitImport.mount(content, screen, follow);
+      if (applicationsView) window.jobFitApplications.mount(content, screen);
+      if (resumeView) window.jobFitResumes.mount(content, screen, navigationIcon);
+      if (screen === 'S90') window.jobFitModelSettings.mount(content);
+      if (screen === 'S39') window.jobFitPhotos.mountLibrary(content);
+      if (main) {
+        const initials = sidebar.querySelector('[data-avatar-initials]')?.textContent || 'JF';
+        window.jobFitPhotos.renderAvatar(sidebar.querySelector('[data-avatar-target]'), initials);
+        if (!resumeView) window.jobFitPhotos.mountDraft(content, screen, positionInWorkspace);
+      }
+      if (main) {
+        const back = pageBack(screen);
+        if (back) content.append(back);
+        content.append(breadcrumbs(screen), themeSwitcher());
+      }
+      return stage;
+    }
+
+    function navigationIcon(name, size = 18) {
+      return '<svg aria-hidden="true" width="' + size + '" height="' + size +
+        '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        window.jobFitNavigationIcons[name] + '</svg>';
+    }
+
+    function sidebarNavigation(stage, screen) {
+      const sidebar = document.createElement('aside');
+      sidebar.className = 'main-sidebar';
+      const toggle = document.createElement('button');
+      toggle.className = 'sidebar-toggle';
+      toggle.type = 'button';
+      toggle.setAttribute('aria-controls', 'main-navigation');
+      const links = document.createElement('nav');
+      links.className = 'sidebar-items';
+      links.id = 'main-navigation';
+      links.ariaLabel = '主导航';
+      const root = routePath(screen)[0];
+      for (const [key, name] of [['S01', 'profile'], ['S04', 'resume'], ['S14', 'applications']]) {
+        const link = document.createElement('a');
+        link.className = 'sidebar-link';
+        link.href = '#' + key;
+        link.ariaLabel = screens[key].title;
+        link.title = screens[key].title;
+        if (key === root) {
+          link.classList.add('active');
+          link.setAttribute('aria-current', screen === key ? 'page' : 'location');
+        }
+        link.innerHTML = navigationIcon(name);
+        const label = document.createElement('span');
+        label.className = 'sidebar-label';
+        label.textContent = screens[key].title;
+        link.append(label);
+        links.append(link);
+      }
+      function reflect() {
+        const label = sidebarCollapsed ? '展开侧栏' : '收起侧栏';
+        stage.classList.toggle('sidebar-collapsed', sidebarCollapsed);
+        toggle.ariaLabel = label;
+        toggle.title = label;
+        toggle.setAttribute('aria-expanded', String(!sidebarCollapsed));
+        toggle.innerHTML = navigationIcon(sidebarCollapsed ? 'expand' : 'collapse');
+      }
+      toggle.addEventListener('click', () => {
+        sidebarCollapsed = !sidebarCollapsed;
+        try { localStorage.setItem('jobfit-v3-sidebar', sidebarCollapsed ? 'collapsed' : 'expanded'); } catch {}
+        reflect();
+      });
+      reflect();
+      const settings = document.createElement('a');
+      settings.className = 'sidebar-link sidebar-settings';
+      settings.href = '#S90';
+      settings.title = settings.ariaLabel = '设置 · 模型服务';
+      settings.innerHTML = navigationIcon('settings');
+      if (screen === 'S90') {
+        settings.classList.add('active');
+        settings.setAttribute('aria-current', 'page');
+      }
+      sidebar.append(toggle, links, settings);
+      return sidebar;
+    }
+
+    function pageBack(screen) {
+      const destination = window.jobFitResumes.parent(screen) || window.jobFitApplications.parent(screen) || window.jobFitBackDestinations[screen];
+      if (!destination) return null;
+      const link = document.createElement('a');
+      link.className = 'page-back';
+      link.href = window.jobFitResumes.href(destination) || window.jobFitApplications.hrefFor(screen, destination);
+      link.ariaLabel = '返回' + pageTitle(destination);
+      link.title = link.ariaLabel;
+      link.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M5 12h14"/></svg>';
+      return link;
+    }
+
+    function routePath(screen) {
+      const path = [];
+      for (let key = screen === 'S38' ? 'S01' : screen; key; key = window.jobFitResumes.parent(key) || window.jobFitApplications.parent(key) || window.jobFitRouteParents[key]) {
+        path.unshift(key);
+      }
+      return path;
+    }
+
+    function pageTitle(key) {
+      return window.jobFitResumes.title(key) || window.jobFitApplications.title(key) || screens[key].title;
+    }
+
+    function breadcrumbs(screen) {
+      const path = routePath(screen);
+      const segments = path.map(key => ({ key, label: pageTitle(key) }));
+      if (screen === 'S90') segments.unshift({ label: '设置' });
+      const nav = document.createElement('nav');
+      nav.className = 'breadcrumbs';
+      nav.ariaLabel = '页面路径';
+      nav.innerHTML = navigationIcon('location', 16);
+      const list = document.createElement('ol');
+      segments.forEach(({ key, label }, index) => {
+        const item = document.createElement('li');
+        if (index) {
+          const separator = document.createElement('span');
+          separator.className = 'separator';
+          separator.textContent = '/';
+          separator.setAttribute('aria-hidden', 'true');
+          item.append(separator);
+        }
+        const current = index === segments.length - 1;
+        const segment = document.createElement(current || !key ? 'span' : 'a');
+        segment.textContent = label;
+        if (current) segment.setAttribute('aria-current', 'page');
+        else if (key) segment.href = window.jobFitResumes.href(key) || window.jobFitApplications.hrefFor(screen, key);
+        item.append(segment);
+        list.append(item);
+      });
+      nav.append(list);
+      return nav;
+    }
+
+    function follow([kind, target]) {
+      if (kind === 'close-overlay') {
+        dialogs.findLast(dialog => dialog.open)?.close();
+      } else if (kind === 'open-overlay' && target === 'A01') {
+        window.jobFitPhotos.openAvatar(currentBoard.querySelector('[data-avatar-target]')?.dataset.initials || 'JF');
+      } else if (kind === 'open-overlay' && screens[target]) {
+        openOverlay(screens[target]);
+      } else if (kind === 'navigate-to' && screens[target]) {
+        while (dialogs.length) dialogs.pop().close();
+        location.hash = window.jobFitResumes.href(target) || target;
+      }
+    }
+
+    function openOverlay(board) {
+      const dialog = document.createElement('dialog');
+      dialog.ariaLabel = board.title;
+      if (dialogs.some(openDialog => openDialog.open)) dialog.className = 'nested';
+      const stage = draw(board, false);
+      const scale = Math.min(1, (innerWidth - 24) / board.size[0], (innerHeight - 24) / board.size[1]);
+      dialog.style.width = board.size[0] * scale + 'px';
+      dialog.style.height = board.size[1] * scale + 'px';
+      stage.style.transform = 'scale(' + scale + ')';
+      dialog.append(stage);
+      dialogs.push(dialog);
+      dialog.addEventListener('close', () => {
+        const index = dialogs.indexOf(dialog);
+        if (index >= 0) dialogs.splice(index, 1);
+        dialog.remove();
+      }, {once: true});
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
+    function showScreen() {
+      const requested = location.hash.slice(1);
+      const canonical = requested === 'S21' ? 'S02' : requested.split('?')[0] === 'S22' ? 'S05' :
+        window.jobFitResumes.canonical(window.jobFitApplications.canonical(requested));
+      if (canonical !== requested) history.replaceState(null, '', '#' + canonical);
+      const key = canonical.split('?')[0];
+      const screen = /^S[0-9]{2}$/u.test(key) && screens[key] ? key : 'S01';
+      const board = screens[screen];
+      while (dialogs.length) dialogs.pop().close();
+      viewTitle.textContent = board.title;
+      document.title = pageTitle(screen) + ' · Job-Fit';
+      currentBoard?.querySelector('.theme-trigger[aria-expanded="true"]')?.click();
+      currentBoard?.remove();
+      currentBoard = draw(board, true, screen);
+      viewport.append(currentBoard);
+      fitBoard();
+    }
+
+    function fitBoard() {
+      if (!currentBoard) return;
+      const width = 1440;
+      const scale = Math.min(1, Math.max(650, innerWidth) / width);
+      viewport.style.width = width * scale + 'px';
+      viewport.style.height = 960 * scale + 'px';
+      currentBoard.style.transform = 'scale(' + scale + ')';
+      const visibleHeight = Math.max(390, Math.min(960, innerHeight / scale));
+      currentBoard.style.setProperty('--sidebar-settings-inset', (960 - visibleHeight + 24) + 'px');
+    }
+  </script>
+</body>
+</html>

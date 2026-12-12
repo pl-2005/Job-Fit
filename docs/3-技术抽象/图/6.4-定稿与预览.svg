@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 435" role="img" aria-labelledby="title description">
+<title id="title">定稿与预览</title>
+<desc id="description">草稿修订可确认成 Word 定稿。Word 派生独立 PDF 草稿，每个可交付预览至多确认成一份 PDF 定稿。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}.label{text-anchor:middle;dominant-baseline:central}.entity{font-weight:600}.key{text-decoration:underline}</style>
+<rect x="0" y="0" width="1090" height="100%" fill="#f8fafc"/>
+<line x1="210.0" y1="130.0" x2="229.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="130.0" x2="321.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="130.0" x2="499.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="130.0" x2="591.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="130.0" x2="769.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="880.0" y1="130.0" x2="861.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="950.0" y1="158.0" x2="950.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="950.0" y1="297.0" x2="950.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="880.0" y1="325.0" x2="861.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="325.0" x2="769.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="102.0" x2="410.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="950.0" y1="353.0" x2="950.0" y2="375.0" stroke="#506377" stroke-width="1.7"/>
+<rect x="70.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="130.0" fill="#142d43" font-size="21">草稿修订</text>
+<rect x="340.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="130.0" fill="#142d43" font-size="21">Word 定稿</text>
+<rect x="610.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="130.0" fill="#142d43" font-size="21">PDF 草稿</text>
+<rect x="880.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="130.0" fill="#142d43" font-size="21">PDF 修订</text>
+<rect x="880.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="325.0" fill="#142d43" font-size="21">PDF 预览</text>
+<rect x="610.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="325.0" fill="#142d43" font-size="21">PDF 定稿</text>
+<polygon points="229.0,130.0 275.0,99.0 321.0,130.0 275.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="130.0" fill="#142d43" font-size="17">确认</text>
+<polygon points="499.0,130.0 545.0,99.0 591.0,130.0 545.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="130.0" fill="#142d43" font-size="17">派生</text>
+<polygon points="769.0,130.0 815.0,99.0 861.0,130.0 815.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="130.0" fill="#142d43" font-size="17">保留</text>
+<polygon points="904.0,227.5 950.0,196.5 996.0,227.5 950.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="950.0" y="227.5" fill="#142d43" font-size="17">渲染</text>
+<polygon points="769.0,325.0 815.0,294.0 861.0,325.0 815.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="325.0" fill="#142d43" font-size="17">确认</text>
+<ellipse cx="410.0" cy="47.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label key" x="410.0" y="47.0" fill="#142d43" font-size="17">定稿编号</text>
+<ellipse cx="950.0" cy="398.0" rx="81" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="950.0" y="398.0" fill="#142d43" font-size="17">版式检查结果</text>
+<text class="label" x="221.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="329.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="761.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="869.0" y="91.0" fill="#18456a" font-size="16">1..n</text>
+<text class="label" x="928.0" y="172.6" fill="#18456a" font-size="16">1</text>
+<text class="label" x="972.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="869.0" y="286.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="761.0" y="364.0" fill="#18456a" font-size="16">0..1</text>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 435" role="img" aria-labelledby="title description">
+<title id="title">语言草稿与会话</title>
+<desc id="description">简历拥有语言稿与草稿修订。语言稿和独立 PDF 草稿分别可拥有会话。会话的对话轮次产生建议。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}.label{text-anchor:middle;dominant-baseline:central}.entity{font-weight:600}.key{text-decoration:underline}</style>
+<rect x="0" y="0" width="1090" height="100%" fill="#f8fafc"/>
+<line x1="210.0" y1="130.0" x2="229.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="130.0" x2="321.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="130.0" x2="499.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="130.0" x2="591.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="130.0" x2="769.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="880.0" y1="130.0" x2="861.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="158.0" x2="410.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="297.0" x2="410.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="210.0" y1="325.0" x2="229.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="325.0" x2="321.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="325.0" x2="499.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="325.0" x2="591.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="325.0" x2="769.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="880.0" y1="325.0" x2="861.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="102.0" x2="410.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="102.0" x2="680.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="950.0" y1="353.0" x2="950.0" y2="377.0" stroke="#506377" stroke-width="1.7"/>
+<rect x="70.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="130.0" fill="#142d43" font-size="21">简历</text>
+<rect x="340.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="130.0" fill="#142d43" font-size="21">语言稿</text>
+<rect x="610.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="130.0" fill="#142d43" font-size="21">草稿修订</text>
+<rect x="880.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="130.0" fill="#142d43" font-size="21">资料项修订</text>
+<rect x="70.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="325.0" fill="#142d43" font-size="21">PDF 草稿</text>
+<rect x="340.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="325.0" fill="#142d43" font-size="21">改稿会话</text>
+<rect x="610.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="325.0" fill="#142d43" font-size="21">对话轮次</text>
+<rect x="880.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="325.0" fill="#142d43" font-size="21">改稿建议</text>
+<polygon points="229.0,130.0 275.0,99.0 321.0,130.0 275.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="130.0" fill="#142d43" font-size="17">区分</text>
+<polygon points="499.0,130.0 545.0,99.0 591.0,130.0 545.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="130.0" fill="#142d43" font-size="17">保存</text>
+<polygon points="769.0,130.0 815.0,99.0 861.0,130.0 815.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="130.0" fill="#142d43" font-size="17">引用</text>
+<polygon points="364.0,227.5 410.0,196.5 456.0,227.5 410.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="410.0" y="227.5" fill="#142d43" font-size="17">开设</text>
+<polygon points="229.0,325.0 275.0,294.0 321.0,325.0 275.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="325.0" fill="#142d43" font-size="17">开设</text>
+<polygon points="499.0,325.0 545.0,294.0 591.0,325.0 545.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="325.0" fill="#142d43" font-size="17">发起</text>
+<polygon points="769.0,325.0 815.0,294.0 861.0,325.0 815.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="325.0" fill="#142d43" font-size="17">产生</text>
+<ellipse cx="410.0" cy="47.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="410.0" y="47.0" fill="#142d43" font-size="17">语言</text>
+<ellipse cx="680.0" cy="47.0" rx="81" ry="23" fill="white" stroke="#506377" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="label" x="680.0" y="47.0" fill="#142d43" font-size="17">来源是否变更</text>
+<ellipse cx="950.0" cy="400.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="950.0" y="400.0" fill="#142d43" font-size="17">处理决定</text>
+<text class="label" x="221.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="329.0" y="91.0" fill="#18456a" font-size="16">1..2</text>
+<text class="label" x="491.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="761.0" y="169.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="869.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="388.0" y="172.6" fill="#18456a" font-size="16">0..1</text>
+<text class="label" x="432.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="221.0" y="364.0" fill="#18456a" font-size="16">0..1</text>
+<text class="label" x="329.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="364.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="761.0" y="364.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="869.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+</svg>

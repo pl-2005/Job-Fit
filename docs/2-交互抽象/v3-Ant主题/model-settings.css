@@ -1,0 +1,37 @@
+.model-content { display: grid; gap: 20px; }
+.model-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.model-feedback { margin: 0 0 14px; color: var(--secondary); font-size: 13px; min-height: 20px; }
+.model-feedback:empty { display: none; }
+.model-panel .job-head { margin-bottom: 12px; }
+.model-field { display: grid; gap: 6px; min-width: 0; font-size: 14px; font-weight: 550; }
+.model-field > :is(input:not([type="checkbox"]), select) {
+  min-height: 38px; width: 100%; min-width: 0; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 6px; font: inherit;
+  color: var(--text); background: var(--panel);
+}
+.model-workspace :is(button, input, select, summary):focus-visible, .model-dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.model-panel > small, .model-row-copy small, .model-task small { color: var(--secondary); display: block; overflow-wrap: anywhere; }
+.model-panel > small { margin: 6px 0 16px; }
+.model-panel > small:last-child { margin-bottom: 0; }
+.model-empty { min-height: 142px; display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--secondary); }
+.model-empty svg { width: 26px; height: 26px; }
+.model-provider + .model-provider { border-top: 1px solid var(--border); }
+.model-row { display: flex; align-items: center; gap: 8px; min-height: 54px; padding-block: 10px; }
+.model-row-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.model-row-copy small { margin-top: 4px; }
+.model-item { margin-left: 16px; border-top: 1px solid var(--track); }
+.model-tasks > summary { cursor: pointer; font-size: 17px; font-weight: 650; }
+.model-task { display: grid; grid-template-columns: minmax(190px, 1fr) repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; padding: 14px 0; border-bottom: 1px solid var(--track); }
+.model-task small { padding-bottom: 8px; }
+.model-task:last-child { border-bottom: 0; padding-bottom: 0; }
+.model-dialog { width: min(540px, calc(100vw - 30px)); max-height: calc(100vh - 32px); padding: 22px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--panel); box-shadow: var(--shadow); }
+.model-dialog::backdrop { background: #0007; }
+.model-dialog .job-head h2 { font-size: 22px; }
+.model-form { display: grid; gap: 12px; margin-block: 16px; }
+.model-form > button { justify-self: start; }
+.model-dialog-actions { display: flex; justify-content: end; gap: 8px; }
+.model-checks { display: grid; gap: 8px; margin: 0; border: 1px solid var(--border); border-radius: 6px; }
+.model-checks .model-field { grid-template-columns: auto 1fr; align-items: center; }
+.model-checks input { order: -1; margin: 0; accent-color: var(--primary-bg); }

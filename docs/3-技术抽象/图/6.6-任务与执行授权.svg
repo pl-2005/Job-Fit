@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 455" role="img" aria-labelledby="title description">
+<title id="title">任务与执行授权</title>
+<desc id="description">任务拆分为任务单元并保存证据补查轮次。任务单元记录确认和尝试。在线尝试须关联一次发送确认。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}.label{text-anchor:middle;dominant-baseline:central}.entity{font-weight:600}.key{text-decoration:underline}</style>
+<rect x="0" y="0" width="1090" height="100%" fill="#f8fafc"/>
+<line x1="210.0" y1="130.0" x2="229.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="130.0" x2="321.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="130.0" x2="499.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="130.0" x2="591.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="140.0" y1="158.0" x2="140.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="140.0" y1="297.0" x2="140.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="448.8" y1="158.0" x2="522.8" y2="211.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="641.2" y1="297.0" x2="567.2" y2="243.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="297.0" x2="680.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="158.0" x2="680.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="140.0" y1="102.0" x2="140.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="140.0" y1="353.0" x2="140.0" y2="384.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="353.0" x2="680.0" y2="384.0" stroke="#506377" stroke-width="1.7"/>
+<rect x="70.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="130.0" fill="#142d43" font-size="21">业务任务</text>
+<rect x="340.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="130.0" fill="#142d43" font-size="21">任务单元</text>
+<rect x="610.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="130.0" fill="#142d43" font-size="21">执行尝试</text>
+<rect x="70.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="325.0" fill="#142d43" font-size="21">补查轮次</text>
+<rect x="610.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="325.0" fill="#142d43" font-size="21">发送确认</text>
+<polygon points="229.0,130.0 275.0,99.0 321.0,130.0 275.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="130.0" fill="#142d43" font-size="17">拆分</text>
+<polygon points="499.0,130.0 545.0,99.0 591.0,130.0 545.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="130.0" fill="#142d43" font-size="17">执行</text>
+<polygon points="94.0,227.5 140.0,196.5 186.0,227.5 140.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="140.0" y="227.5" fill="#142d43" font-size="17">记录</text>
+<polygon points="499.0,227.5 545.0,196.5 591.0,227.5 545.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="227.5" fill="#142d43" font-size="17">发起</text>
+<polygon points="634.0,227.5 680.0,196.5 726.0,227.5 680.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="680.0" y="227.5" fill="#142d43" font-size="17">授权</text>
+<ellipse cx="140.0" cy="47.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label key" x="140.0" y="47.0" fill="#142d43" font-size="17">任务编号</text>
+<ellipse cx="140.0" cy="407.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="140.0" y="407.0" fill="#142d43" font-size="17">补查次数</text>
+<ellipse cx="680.0" cy="407.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="680.0" y="407.0" fill="#142d43" font-size="17">发送范围</text>
+<text class="label" x="221.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="329.0" y="91.0" fill="#18456a" font-size="16">1..n</text>
+<text class="label" x="491.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="118.0" y="172.6" fill="#18456a" font-size="16">1</text>
+<text class="label" x="162.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="464.0" y="196.2" fill="#18456a" font-size="16">1</text>
+<text class="label" x="626.0" y="258.8" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="702.0" y="282.4" fill="#18456a" font-size="16">0..1</text>
+<text class="label" x="658.0" y="172.6" fill="#18456a" font-size="16">0..n</text>
+</svg>

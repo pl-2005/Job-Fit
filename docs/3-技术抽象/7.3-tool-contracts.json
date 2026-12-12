@@ -1,0 +1,654 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "tools 中的 parameters 和 result 各自是完整 schema，可单独编译。executionEnvelope 与 responseEnvelope 用于内部 RPC 对接。",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "name": "search_confirmed_experiences",
+      "description": "当某项岗位要求缺少证据时，用 1 到 5 个简短关键词检索本次授权的已确认经历。返回经历 ID、修订 ID 和命中片段。标题或片段不足时，再用返回的 ID 读取详情。证据足够时可结束补查。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5
+          }
+        },
+        "required": [
+          "keywords",
+          "requirementId"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "experienceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "work",
+                    "education",
+                    "project",
+                    "skill",
+                    "portfolio",
+                    "certification",
+                    "volunteer",
+                    "organization",
+                    "course",
+                    "award",
+                    "test",
+                    "publication",
+                    "patent",
+                    "language",
+                    "career_break",
+                    "reference"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "snippet": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                }
+              },
+              "required": [
+                "experienceId",
+                "revisionId",
+                "kind",
+                "title",
+                "snippet"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "matches"
+        ]
+      }
+    },
+    {
+      "name": "read_confirmed_experience",
+      "description": "用本次任务提供的经历 ID 和修订 ID 读取已确认经历的详情，核对它能否支持某条岗位要求。指定字段时仅返回这些已授权字段。省略字段时返回该修订在本次确认范围内的详情。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "experienceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldPaths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "experienceId",
+          "revisionId"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "experienceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "work",
+              "education",
+              "project",
+              "skill",
+              "portfolio",
+              "certification",
+              "volunteer",
+              "organization",
+              "course",
+              "award",
+              "test",
+              "publication",
+              "patent",
+              "language",
+              "career_break",
+              "reference"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "value"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "experienceId",
+          "revisionId",
+          "kind",
+          "title",
+          "fields"
+        ]
+      }
+    }
+  ],
+  "executionEnvelope": {
+    "oneOf": [
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "search_confirmed_experiences"
+            ]
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "maxItems": 5,
+                "uniqueItems": true
+              },
+              "requirementId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "default": 5
+              }
+            },
+            "required": [
+              "keywords",
+              "requirementId"
+            ]
+          }
+        },
+        "required": [
+          "taskId",
+          "unitId",
+          "roundId",
+          "confirmationId",
+          "callId",
+          "name",
+          "arguments"
+        ]
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roundId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirmationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "read_confirmed_experience"
+            ]
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "experienceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "fieldPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                },
+                "minItems": 1,
+                "maxItems": 10,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "experienceId",
+              "revisionId"
+            ]
+          }
+        },
+        "required": [
+          "taskId",
+          "unitId",
+          "roundId",
+          "confirmationId",
+          "callId",
+          "name",
+          "arguments"
+        ]
+      }
+    ]
+  },
+  "responseEnvelope": {
+    "oneOf": [
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded"
+            ]
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "experienceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "revisionId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "work",
+                            "education",
+                            "project",
+                            "skill",
+                            "portfolio",
+                            "certification",
+                            "volunteer",
+                            "organization",
+                            "course",
+                            "award",
+                            "test",
+                            "publication",
+                            "patent",
+                            "language",
+                            "career_break",
+                            "reference"
+                          ]
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "snippet": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      },
+                      "required": [
+                        "experienceId",
+                        "revisionId",
+                        "kind",
+                        "title",
+                        "snippet"
+                      ]
+                    },
+                    "minItems": 0,
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "matches"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "experienceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "revisionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "work",
+                      "education",
+                      "project",
+                      "skill",
+                      "portfolio",
+                      "certification",
+                      "volunteer",
+                      "organization",
+                      "course",
+                      "award",
+                      "test",
+                      "publication",
+                      "patent",
+                      "language",
+                      "career_break",
+                      "reference"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^(?:/(?:[^~/]|~[01])*)+$"
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "value"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "experienceId",
+                  "revisionId",
+                  "kind",
+                  "title",
+                  "fields"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "callId",
+          "remaining",
+          "outcome",
+          "data"
+        ]
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_match"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "minItems": 0,
+                "maxItems": 0
+              }
+            },
+            "required": [
+              "matches"
+            ]
+          }
+        },
+        "required": [
+          "callId",
+          "remaining",
+          "outcome",
+          "data"
+        ]
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "rejected"
+            ]
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "traceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "details": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "traceId",
+              "retryable"
+            ]
+          }
+        },
+        "required": [
+          "callId",
+          "remaining",
+          "outcome",
+          "error"
+        ]
+      }
+    ]
+  },
+  "description": "槽位按业务补查轮次累计。重复调用须保持同一 attemptId、callId 与参数；获得原请求结果不增加已预留槽位。",
+  "errorCodes": [
+    "INVALID_ARGUMENT",
+    "SCOPE_DENIED",
+    "LOOKUP_LIMIT",
+    "CALL_IN_PROGRESS",
+    "TOOL_FAILED",
+    "TOOL_CALL_CONFLICT"
+  ]
+}

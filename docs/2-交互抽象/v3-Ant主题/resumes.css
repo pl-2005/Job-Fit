@@ -1,0 +1,203 @@
+.resume-workspace {
+  --resume-cover-start: #e0edff;
+  --resume-cover-end: #e9ddff;
+  --resume-cover-ink: #172c6a;
+  --resume-cover-muted: #3d4d79;
+  --resume-glyph: #4f46e5;
+  --resume-cover-line: #b0baff;
+}
+[data-theme="dark"] .resume-workspace {
+  --resume-cover-start: #103f91;
+  --resume-cover-end: #492773;
+  --resume-cover-ink: #fff;
+  --resume-cover-muted: #dce8ff;
+  --resume-glyph: #c0ceff;
+  --resume-cover-line: #576cbe;
+}
+.resume-list > li + li { border-top: 1px solid var(--track); }
+.resume-row {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px;
+  color: var(--text); text-decoration: none; border-radius: 6px;
+}
+.resume-row:hover, .resume-row:focus-visible { background: var(--color-e1ecde); }
+.resume-status {
+  border-radius: 4px; background: var(--color-e1ecde); color: var(--primary);
+  padding: 3px 8px; font-size: 12px; white-space: nowrap;
+}
+.resume-status.confirmed { background: var(--job-offer-fill); color: var(--job-offer); }
+.resume-recent {
+  --resume-motion: 600ms cubic-bezier(.23, 1, .32, 1);
+  position: relative; display: block; block-size: 168px;
+  overflow: clip; margin-top: 20px; border-radius: 12px;
+  text-decoration: none; color: var(--resume-cover-ink);
+}
+.resume-recent-surface {
+  position: relative; isolation: isolate; overflow: hidden; block-size: 100%;
+  border: 1px solid var(--resume-cover-line); border-radius: inherit;
+  background: linear-gradient(112deg, var(--resume-cover-start), var(--resume-cover-end));
+}
+.resume-recent-icon {
+  position: absolute; left: 50%; top: 50%; display: grid; place-items: center;
+  width: 88px; height: 88px; transform: translate(-50%, -50%);
+  color: var(--resume-glyph);
+  transition: left var(--resume-motion);
+}
+.resume-recent-icon svg { width: 54px; height: 54px; }
+.resume-recent-excerpt {
+  position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 70px;
+  gap: 26px; padding: 10px 28px;
+  pointer-events: none; transform: translateY(100%);
+  transition: transform var(--resume-motion);
+}
+.resume-recent-info {
+  position: absolute; left: 28px; top: 50%; width: calc((100% - 178px) / 4);
+  transform: translateY(-50%); overflow-wrap: anywhere;
+}
+.resume-recent-info > span { color: var(--resume-cover-muted); font-size: 12px; font-weight: 650; }
+.resume-recent-info h2 { margin: 4px 0 7px; font-size: 20px; }
+.resume-recent-info p { margin: 3px 0 0; color: var(--resume-cover-muted); font-size: 12px; overflow-wrap: anywhere; }
+.resume-recent-body {
+  position: relative; grid-column: 2; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  justify-content: center; gap: 3px; border-inline-start: 1px solid var(--resume-cover-line);
+  padding-inline: 22px 12px; mask-image: linear-gradient(#0006, #000 25%, #000 75%, #0006);
+}
+.resume-recent-body::before, .resume-recent-body::after {
+  content: ""; position: absolute; inset-inline: 0; height: 25%; pointer-events: none;
+  backdrop-filter: blur(5px);
+}
+.resume-recent-body::before { top: 0; mask-image: linear-gradient(#000, transparent); }
+.resume-recent-body::after { bottom: 0; mask-image: linear-gradient(transparent, #000); }
+.resume-recent-body p { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.resume-recent:is(:hover, :focus-visible) .resume-recent-excerpt { transform: translateY(0); }
+.resume-recent:is(:hover, :focus-visible) .resume-recent-icon { left: calc(100% - 63px); }
+@media (prefers-reduced-motion: reduce) {
+  .resume-recent-icon, .resume-recent-excerpt { transition: none; }
+}
+.resume-setup { grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); }
+.resume-languages { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 12px 0 14px; padding: 0; }
+.resume-languages legend { padding: 0 0 6px; color: var(--secondary); font-size: 13px; }
+.resume-languages label { position: relative; cursor: pointer; }
+.resume-languages input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.resume-languages label span { display: block; border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; }
+.resume-languages input:checked + span { color: var(--primary); background: var(--color-e1ecde); border-color: var(--focus); }
+.resume-languages input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.resume-job-context:not(:empty) { margin-top: 12px; padding: 12px; background: var(--canvas); border-radius: 6px; }
+.resume-job-context p, .resume-settings-row p { margin: 4px 0 0; color: var(--secondary); white-space: pre-wrap; }
+.resume-settings-row { padding: 12px 0; border-bottom: 1px solid var(--track); }
+.resume-scope { color: var(--secondary); }
+.resume-result-photo { display: block; max-width: 74px; max-height: 100px; object-fit: contain; margin: 12px 0; }
+.resume-editor-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.resume-editor-toolbar .job-primary { margin-left: auto; }
+.resume-editor-toolbar .resume-status { padding: 7px 12px; }
+.resume-editor { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: stretch; }
+.resume-draft-sheet {
+  margin-top: 12px; min-height: 385px; padding: 22px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+}
+.resume-draft-sheet h3 { margin: 0 0 4px; font-size: 22px; }
+.resume-draft-sheet > p { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.resume-draft-sheet section + section { margin-top: 16px; }
+.resume-draft-sheet h4 { margin: 0 0 8px; font-size: 16px; }
+.resume-draft-sheet label { display: block; font-weight: 650; }
+.resume-draft-sheet textarea {
+  display: block; width: 100%; min-height: 64px; padding: 6px 0; resize: vertical;
+  color: var(--text); background: transparent; border: 1px solid transparent;
+  border-radius: 4px; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.55;
+}
+.resume-draft-sheet textarea:hover { border-color: var(--border); }
+.resume-chat { display: flex; flex-direction: column; min-width: 0; min-height: 540px; height: 580px; }
+.resume-conversation-bar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  padding: 10px 0 12px; border-bottom: 1px solid var(--border);
+}
+.resume-conversation-menu { position: relative; min-width: 0; }
+.resume-conversation-title {
+  display: block; position: relative; overflow: hidden; width: 100%; padding-right: 29px;
+  text-overflow: ellipsis; white-space: nowrap; text-align: left; list-style: none;
+}
+.resume-conversation-title::-webkit-details-marker { display: none; }
+.resume-conversation-title::after {
+  content: ''; position: absolute; right: 12px; top: 44%; width: 7px; height: 7px;
+  border: solid var(--secondary); border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.resume-conversation-list {
+  position: absolute; z-index: 4; top: calc(100% + 6px); inset-inline: 0;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px; max-height: 240px; overflow: auto; box-shadow: var(--shadow);
+}
+.resume-conversation-row {
+  position: relative; display: grid; width: 100%; padding: 7px 25px 7px 10px; text-align: left;
+  border: 0; border-radius: 5px; background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.resume-conversation-row:hover, .resume-conversation-row[aria-current="true"] { background: var(--color-e1ecde); }
+.resume-conversation-row strong { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: 13px; }
+.resume-conversation-row small { color: var(--secondary); }
+.resume-conversation-row[aria-current="true"]::after {
+  content: ''; position: absolute; right: 10px; top: calc(50% - 3px);
+  width: 6px; height: 6px; border-radius: 50%; background: var(--focus);
+}
+.resume-chat-log {
+  flex: 1; min-height: 96px; display: flex; flex-direction: column; gap: 14px;
+  overflow: auto; scrollbar-width: thin; margin: 12px 0; padding: 2px 4px; list-style: none;
+}
+.resume-chat-empty {
+  margin: auto; padding: 18px 4px; text-align: center; display: grid; justify-items: center; gap: 7px;
+}
+.resume-chat-empty-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px;
+  background: var(--color-e1ecde); color: var(--focus); font-size: 23px;
+}
+.resume-chat-empty p { margin: 0; color: var(--secondary); }
+.resume-chat-message {
+  flex: none; align-self: flex-start; max-width: 92%; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--border); color: var(--text); background: var(--panel); overflow-wrap: anywhere;
+}
+.resume-chat-message.user { align-self: flex-end; background: var(--color-e1ecde); border-color: transparent; }
+.resume-chat-message p { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+.resume-chat-history-change { margin-top: 6px; color: var(--secondary); font-size: 13px; }
+.resume-chat-history-change summary { cursor: pointer; }
+.resume-chat-message .icon-action { margin-top: 6px; min-height: 36px; }
+.resume-chat-prompt {
+  padding: 12px; margin-bottom: 9px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); box-shadow: var(--shadow); max-height: 290px; overflow: auto;
+}
+.resume-chat-prompt[hidden] { display: none; }
+.resume-chat-prompt:not([hidden]) { animation: resume-prompt-enter 180ms ease-out; }
+.resume-chat-prompt p { margin: 6px 0; padding: 5px 8px; overflow-wrap: anywhere; border-radius: 4px; }
+.resume-chat-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.resume-chat-before { background: var(--track); color: var(--secondary); }
+.resume-chat-after { background: var(--job-offer-fill); color: var(--job-offer); }
+.resume-chat-choices { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
+.resume-chat-choices .job-action { padding-inline: 9px; }
+.resume-chat-composer {
+  flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 6px 7px 6px 12px;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--canvas);
+}
+.resume-chat-composer:focus-within { border-color: var(--focus); }
+.resume-chat-composer textarea {
+  flex: 1; min-width: 0; min-height: 32px; max-height: 84px; padding: 5px 0;
+  resize: vertical; border: 0; background: transparent; color: var(--text); font: inherit;
+}
+.resume-save-status:not(:empty) { margin-top: 5px; color: var(--job-interview); font-size: 12px; }
+.resume-version { padding-block: 12px; border-bottom: 1px solid var(--track); }
+.resume-version summary { cursor: pointer; font-weight: 650; }
+.resume-version > .job-action { margin-top: 12px; }
+.resume-draft-sheet section p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.resume-pdf-paper {
+  width: min(100%, 400px); height: 550px; margin-inline: auto; overflow: auto;
+  background: #fff; color: #262626; border-color: #d9d9d9;
+}
+.resume-pdf-paper .job-meta { color: #595959; border-color: #d9d9d9; }
+.resume-pdf-paper.columns { column-count: 2; column-gap: 18px; column-fill: auto; }
+.resume-pdf-paper.columns > :is(h3, p) { column-span: all; }
+.resume-pdf-paper.columns section { break-inside: avoid-column; }
+.resume-pdf-paper.compact section + section { margin-top: 4px; }
+.resume-pdf-log { max-height: 150px; overflow: auto; overflow-wrap: anywhere; }
+.resume-workspace form + .job-primary { margin-top: 12px; }
+@keyframes resume-prompt-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resume-chat-prompt:not([hidden]) { animation: none; }
+}

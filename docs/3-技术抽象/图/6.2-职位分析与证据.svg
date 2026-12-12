@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 640" role="img" aria-labelledby="title description">
+<title id="title">职位分析与证据</title>
+<desc id="description">公司、职位和 JD 修订关联简历与岗位分析。岗位要求和事实修订通过证据匹配建立多对多联系。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}.label{text-anchor:middle;dominant-baseline:central}.entity{font-weight:600}.key{text-decoration:underline}</style>
+<rect x="0" y="0" width="1090" height="100%" fill="#f8fafc"/>
+<line x1="210.0" y1="130.0" x2="229.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="130.0" x2="321.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="130.0" x2="499.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="130.0" x2="591.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="158.0" x2="410.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="297.0" x2="410.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="325.0" x2="499.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="325.0" x2="591.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="158.0" x2="680.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="297.0" x2="680.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="325.0" x2="769.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="880.0" y1="325.0" x2="861.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="911.2" y1="353.0" x2="840.2" y2="404.3" stroke="#506377" stroke-width="1.7"/>
+<line x1="718.8" y1="492.0" x2="789.8" y2="440.7" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="102.0" x2="410.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="353.0" x2="410.0" y2="497.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="950.0" y1="297.0" x2="950.0" y2="258.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="844.1" y1="438.7" x2="929.0" y2="486.0" stroke="#506377" stroke-width="1.7"/>
+<rect x="70.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="130.0" fill="#142d43" font-size="21">公司</text>
+<rect x="340.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="130.0" fill="#142d43" font-size="21">职位</text>
+<rect x="610.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="130.0" fill="#142d43" font-size="21">JD 修订</text>
+<rect x="340.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="325.0" fill="#142d43" font-size="21">简历</text>
+<rect x="610.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="325.0" fill="#142d43" font-size="21">岗位分析</text>
+<rect x="880.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="325.0" fill="#142d43" font-size="21">岗位要求</text>
+<rect x="610.0" y="492.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="520.0" fill="#142d43" font-size="21">资料项修订</text>
+<polygon points="229.0,130.0 275.0,99.0 321.0,130.0 275.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="130.0" fill="#142d43" font-size="17">包含</text>
+<polygon points="499.0,130.0 545.0,99.0 591.0,130.0 545.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="130.0" fill="#142d43" font-size="17">记录</text>
+<polygon points="364.0,227.5 410.0,196.5 456.0,227.5 410.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="410.0" y="227.5" fill="#142d43" font-size="17">关联</text>
+<polygon points="499.0,325.0 545.0,294.0 591.0,325.0 545.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="325.0" fill="#142d43" font-size="17">采用</text>
+<polygon points="634.0,227.5 680.0,196.5 726.0,227.5 680.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="680.0" y="227.5" fill="#142d43" font-size="17">依据</text>
+<polygon points="769.0,325.0 815.0,294.0 861.0,325.0 815.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="325.0" fill="#142d43" font-size="17">归纳</text>
+<polygon points="754.0,422.5 815.0,391.5 876.0,422.5 815.0,453.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="422.5" fill="#142d43" font-size="17">证据匹配</text>
+<ellipse cx="410.0" cy="47.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label key" x="410.0" y="47.0" fill="#142d43" font-size="17">职位编号</text>
+<ellipse cx="410.0" cy="520.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="410.0" y="520.0" fill="#142d43" font-size="17">简历标题</text>
+<ellipse cx="950.0" cy="235.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="950.0" y="235.0" fill="#142d43" font-size="17">要求类别</text>
+<ellipse cx="963.0" cy="505.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="963.0" y="505.0" fill="#142d43" font-size="17">匹配说明</text>
+<text class="label" x="221.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="329.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="388.0" y="172.6" fill="#18456a" font-size="16">0..1</text>
+<text class="label" x="432.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="364.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="658.0" y="172.6" fill="#18456a" font-size="16">1</text>
+<text class="label" x="702.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="761.0" y="364.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="869.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="871.4" y="354.7" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="758.6" y="490.3" fill="#18456a" font-size="16">0..n</text>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 640" role="img" aria-labelledby="title description">
+<title id="title">投递与面试复盘</title>
+<desc id="description">职位拥有投递记录和面试轮次。投递允许没有归档文件，面试可记录多个类型和多个复盘问题。</desc>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}.label{text-anchor:middle;dominant-baseline:central}.entity{font-weight:600}.key{text-decoration:underline}</style>
+<rect x="0" y="0" width="1090" height="100%" fill="#f8fafc"/>
+<line x1="210.0" y1="130.0" x2="229.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="130.0" x2="321.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="130.0" x2="499.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="130.0" x2="591.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="750.0" y1="130.0" x2="769.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="873.0" y1="130.0" x2="861.0" y2="130.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="158.0" x2="410.0" y2="196.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="297.0" x2="410.0" y2="258.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="480.0" y1="325.0" x2="499.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="610.0" y1="325.0" x2="591.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="353.0" x2="410.0" y2="391.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="492.0" x2="410.0" y2="453.5" stroke="#506377" stroke-width="1.7"/>
+<line x1="680.0" y1="102.0" x2="680.0" y2="70.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="340.0" y1="325.0" x2="200.0" y2="325.0" stroke="#506377" stroke-width="1.7"/>
+<line x1="452.4" y1="353.0" x2="523.9" y2="400.1" stroke="#506377" stroke-width="1.7"/>
+<line x1="410.0" y1="548.0" x2="410.0" y2="582.0" stroke="#506377" stroke-width="1.7"/>
+<rect x="70.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="140.0" y="130.0" fill="#142d43" font-size="21">公司</text>
+<rect x="340.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="130.0" fill="#142d43" font-size="21">职位</text>
+<rect x="610.0" y="102.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="130.0" fill="#142d43" font-size="21">投递记录</text>
+<rect x="873.0" y="102.0" width="154" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="950.0" y="130.0" fill="#142d43" font-size="21">投递文件归档</text>
+<rect x="340.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="325.0" fill="#142d43" font-size="21">面试轮次</text>
+<rect x="610.0" y="297.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="680.0" y="325.0" fill="#142d43" font-size="21">面试素材</text>
+<rect x="340.0" y="492.0" width="140" height="56" fill="#e7f0fa" stroke="#18456a" stroke-width="2"/>
+<text class="label entity" x="410.0" y="520.0" fill="#142d43" font-size="21">复盘问题</text>
+<polygon points="229.0,130.0 275.0,99.0 321.0,130.0 275.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="275.0" y="130.0" fill="#142d43" font-size="17">包含</text>
+<polygon points="499.0,130.0 545.0,99.0 591.0,130.0 545.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="130.0" fill="#142d43" font-size="17">登记</text>
+<polygon points="769.0,130.0 815.0,99.0 861.0,130.0 815.0,161.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="815.0" y="130.0" fill="#142d43" font-size="17">归档</text>
+<polygon points="364.0,227.5 410.0,196.5 456.0,227.5 410.0,258.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="410.0" y="227.5" fill="#142d43" font-size="17">安排</text>
+<polygon points="499.0,325.0 545.0,294.0 591.0,325.0 545.0,356.0" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="545.0" y="325.0" fill="#142d43" font-size="17">收集</text>
+<polygon points="364.0,422.5 410.0,391.5 456.0,422.5 410.0,453.5" fill="#fff2d8" stroke="#506377" stroke-width="1.8"/>
+<text class="label" x="410.0" y="422.5" fill="#142d43" font-size="17">整理</text>
+<ellipse cx="680.0" cy="47.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="680.0" y="47.0" fill="#142d43" font-size="17">投递日期</text>
+<ellipse cx="140.0" cy="325.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<ellipse cx="140.0" cy="325.0" rx="55" ry="19" fill="none" stroke="#506377" stroke-width="1.4"/>
+<text class="label" x="140.0" y="325.0" fill="#142d43" font-size="17">面试类型</text>
+<ellipse cx="554.0" cy="420.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label key" x="554.0" y="420.0" fill="#142d43" font-size="17">轮次编号</text>
+<ellipse cx="410.0" cy="605.0" rx="60" ry="23" fill="white" stroke="#506377" stroke-width="1.6"/>
+<text class="label" x="410.0" y="605.0" fill="#142d43" font-size="17">问题正文</text>
+<text class="label" x="221.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="329.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="761.0" y="169.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="862.0" y="91.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="388.0" y="172.6" fill="#18456a" font-size="16">1</text>
+<text class="label" x="432.0" y="282.4" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="491.0" y="364.0" fill="#18456a" font-size="16">1</text>
+<text class="label" x="599.0" y="286.0" fill="#18456a" font-size="16">0..n</text>
+<text class="label" x="388.0" y="367.6" fill="#18456a" font-size="16">1</text>
+<text class="label" x="432.0" y="477.4" fill="#18456a" font-size="16">0..n</text>
+</svg>
