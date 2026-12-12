@@ -16,6 +16,7 @@
     "react-dom": "^19"
   },
   "devDependencies": {
+    "@types/node": "24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
