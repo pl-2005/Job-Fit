@@ -3,7 +3,7 @@ services:
   postgres:
     image: postgres:18
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run dev.ps1 setup}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1}
       BUSINESS_PASSWORD: ${BUSINESS_PASSWORD:?Missing BUSINESS_PASSWORD}
       AGENT_PASSWORD: ${AGENT_PASSWORD:?Missing AGENT_PASSWORD}
     volumes:
