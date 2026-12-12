@@ -1,0 +1,12 @@
+**
+!web/
+!web/package*.json
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src/**
+!backend/
+!backend/mvnw
+!backend/.mvn/**
+!backend/pom.xml
+!backend/src/**

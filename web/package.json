@@ -1,0 +1,29 @@
+{
+  "name": "jobfit-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.103.2",
+    "antd": "6.6.5",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
+    "typescript": "^5.9",
+    "vite": "8.3.0"
+  },
+  "overrides": {
+    "scroll-into-view-if-needed": "3.1.0",
+    "rolldown": "1.2.9"
+  }
+}
