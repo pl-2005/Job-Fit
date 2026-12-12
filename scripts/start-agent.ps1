@@ -1,2 +1,2 @@
-. "$PSScriptRoot/lib/services.ps1"
+. "$PSScriptRoot/lib/run.ps1"
 Start-JobFitService agent

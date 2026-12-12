@@ -1,4 +1,4 @@
-. "$PSScriptRoot/lib/services.ps1"
+. "$PSScriptRoot/lib/run.ps1"
 $failures = @()
 foreach ($service in 'web','agent','backend') {
     try { Stop-JobFitService $service }
