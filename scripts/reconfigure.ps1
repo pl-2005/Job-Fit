@@ -1,4 +1,6 @@
-. "$PSScriptRoot/lib/dev.ps1"
+$ErrorActionPreference = 'Stop'
+Import-Module "$PSScriptRoot/lib/JobFit.psm1" -Scope Local
+
 Invoke-JobFit {
     uv run --project ./agent --no-sync python ./db/passwords.py reconfigure
     if ($LASTEXITCODE -eq 2) { return }

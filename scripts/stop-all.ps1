@@ -1,4 +1,6 @@
-. "$PSScriptRoot/lib/run.ps1"
+$ErrorActionPreference = 'Stop'
+Import-Module "$PSScriptRoot/lib/JobFit.psm1" -Scope Local
+
 $failures = @()
 foreach ($service in 'web','agent','backend') {
     try { Stop-JobFitService $service }

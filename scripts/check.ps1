@@ -1,4 +1,6 @@
-. "$PSScriptRoot/lib/dev.ps1"
+$ErrorActionPreference = 'Stop'
+Import-Module "$PSScriptRoot/lib/JobFit.psm1" -Scope Local
+
 Invoke-JobFit {
     $config = Read-JobFitConfig
     Test-Database $config

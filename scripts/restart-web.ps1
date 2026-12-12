@@ -1,2 +1,5 @@
-. "$PSScriptRoot/lib/run.ps1"
-Start-JobFitService web -Restart
+$ErrorActionPreference = 'Stop'
+Import-Module "$PSScriptRoot/lib/JobFit.psm1" -Scope Local
+
+Stop-JobFitService web
+& "$PSScriptRoot/start-web.ps1"

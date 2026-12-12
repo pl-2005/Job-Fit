@@ -1,4 +1,6 @@
-. "$PSScriptRoot/lib/dev.ps1"
+$ErrorActionPreference = 'Stop'
+Import-Module "$PSScriptRoot/lib/JobFit.psm1" -Scope Local
+
 Invoke-JobFit {
     if (!(Test-Path -LiteralPath ./agent/.venv)) {
         uv venv --relocatable --python 3.13 ./agent/.venv
