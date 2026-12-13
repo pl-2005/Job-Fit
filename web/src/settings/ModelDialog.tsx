@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { Alert, Button, Checkbox, Flex, Form, Input, InputNumber, Modal, Tag, Tooltip, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { writer } from '../shared/api'
-import { capabilityNames, megaInputTokens, providerInput, protocols, type Capability, type Check, type DraftModel, type DraftProvider, type ValidationRun } from './models'
+import { capabilityNames, megaInputTokens, providerInput, protocols, verifiableCapabilities, type Capability, type Check, type DraftModel, type DraftProvider, type ValidationRun } from './models'
 
 type Fields = Pick<DraftModel,'label' | 'maxInputTokens'>
 type Run = { id: string; kind?: Capability }
-const capabilityOptions = ['text','structured_output','tool_calling','ocr'] as const
 
 export function CheckTags({ checks }: { checks: Check[] }) {
   if (!checks.length) return <Typography.Text type="secondary">待验证能力</Typography.Text>
@@ -44,7 +43,7 @@ export function ModelDialog({ provider, model, save, close }: {
     setError('')
   }
   function toggle(kind: Capability, selected: boolean) {
-    return capabilityOptions.filter(value => value === kind ? !selected : capabilities.includes(value))
+    return verifiableCapabilities.filter(value => value === kind ? !selected : capabilities.includes(value))
   }
   async function verify() {
     const input = await form.validateFields().catch(() => null)
@@ -96,7 +95,7 @@ export function ModelDialog({ provider, model, save, close }: {
           </Tooltip>
         </Flex>
         <Flex gap="small" wrap>
-          {capabilityOptions.map(kind => {
+          {verifiableCapabilities.map(kind => {
             const selected = capabilities.includes(kind)
             const check = checks.find(c => c.kind === kind)
             const state = !selected ? 'off' : check?.state === 'passed' ? 'passed'

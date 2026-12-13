@@ -84,6 +84,6 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
         </Flex>
         {duplicate && <Typography.Text type="warning">该模型已添加或已选中</Typography.Text>}
       </Flex>}
-    <Typography.Text type="secondary">保存到草稿后，可编辑显示名称、输入上限并验证能力。</Typography.Text>
+    <Typography.Text type="secondary">保存到草稿后，将询问是否立即验证所选能力，也可稍后逐个编辑验证。</Typography.Text>
   </Flex>
 }

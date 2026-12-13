@@ -6,8 +6,9 @@ import { read, writer } from '../shared/api'
 import { CheckTags, ModelDialog } from './ModelDialog'
 import { ProviderDialog } from './ProviderDialog'
 import { Routing } from './Routing'
+import { VerifyDialog } from './VerifyDialog'
 import { addModels, enableInput, megaInputTokens, protocols, tokenLabel, upsert, withoutModels,
-  type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
+  type CatalogModel, type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
 
 type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } |
   { type: 'model'; provider: DraftProvider; model: DraftModel }
@@ -20,6 +21,7 @@ export default function SettingsPage() {
   const query = useQuery({ queryKey:key, queryFn:() => read<Settings>(path), retry:false })
   const [changes,setChanges] = useState<Draft>()
   const [editor,setEditor] = useState<Editor>()
+  const [verification,setVerification] = useState<{ providerId:string; modelIds:string[] }>()
   const save = useMutation({
     gcTime:0,
     mutationFn: () => writer()<Settings>(path,'PUT',enableInput(changes!)),
@@ -44,6 +46,8 @@ export default function SettingsPage() {
   const active = query.data
   const draft: Draft = changes ?? active
   const conflict = draft.activeRevision !== active.activeRevision
+  const verificationProvider = verification && draft.providers.find(p => p.id === verification.providerId)
+  const verificationModels = verification ? draft.models.filter(m => verification.modelIds.includes(m.id)) : []
   const close = () => setEditor(undefined)
   function update(value: Draft) {
     save.reset()
@@ -57,6 +61,21 @@ export default function SettingsPage() {
   function markInput(m:DraftModel, checked:boolean) {
     update({ ...draft, models:upsert(draft.models,
       { ...m, maxInputTokens:checked ? megaInputTokens : null, capabilities:[], validationIds:[], runs:[] }) })
+  }
+  /** 先保存新增模型，再询问是否立即验证所选能力；结果直接写回草稿。 */
+  function addProviderModels(provider: DraftProvider, items: CatalogModel[]) {
+    const known = new Set(draft.models.map(m => m.id))
+    const next = addModels(draft,provider,items)
+    const modelIds = next.models.filter(m => !known.has(m.id)).map(m => m.id)
+    update(next)
+    if (modelIds.length) setVerification({ providerId:provider.id, modelIds })
+  }
+  function patchModels(change: (models: DraftModel[]) => DraftModel[]) {
+    save.reset()
+    setChanges(previous => {
+      const base = previous ?? active
+      return { ...base, models:change(base.models) }
+    })
   }
   function action(label:string, icon:React.ReactNode, onClick:()=>void) {
     return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
@@ -135,9 +154,11 @@ export default function SettingsPage() {
       <Col xs={24} lg={10}><Routing draft={draft} active={active} update={update} disabled={save.isPending} /></Col>
     </Row>
     {editor?.type==='provider' && <ProviderDialog provider={editor.provider} close={close}
-      picking={editor.picking} models={draft.models}
-      save={(p,items) => update(addModels(draft,p,items))} />}
+      picking={editor.picking} models={draft.models} save={addProviderModels} />}
     {editor?.type==='model' && <ModelDialog provider={editor.provider} model={editor.model} close={close}
       save={m => update({...draft,models:upsert(draft.models,m)})} />}
+    {verification && verificationProvider && verificationModels.length > 0 &&
+      <VerifyDialog provider={verificationProvider} models={verificationModels}
+        close={() => setVerification(undefined)} apply={patchModels} />}
   </Flex>
 }

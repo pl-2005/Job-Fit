@@ -8,6 +8,8 @@ export const capabilityNames = {
   text: '文本', structured_output: '结构化输出', tool_calling: '工具调用', ocr: '视觉识别 / OCR',
   audio: '音频', video: '视频',
 }
+/** 当前支持在线验证的能力；音频和视频能力尚未接入验证。 */
+export const verifiableCapabilities = ['text','structured_output','tool_calling','ocr'] as const
 export const taskNames = {
   import_extract: '提取资料候选', ocr: '扫描页识别', job_analyze: '分析岗位描述',
   evidence_lookup: '补查经历证据', resume_generate: '生成简历', resume_revise: '修改简历草稿',
