@@ -10,8 +10,9 @@ if (!$Worker) {
 Set-Location -LiteralPath "$PSScriptRoot/.."
 $Host.UI.RawUI.WindowTitle = 'Job-Fit | Python Agent'
 try {
-    $port = (Get-JobFitEndpoint agent).Port
-    uv run --directory ./agent --no-sync python -m uvicorn main:app --reload --host 127.0.0.1 --port $port
+    $config = Read-JobFitConfig -Scope agent
+    Set-JobFitEnvironment $config
+    uv run --directory ./agent --no-sync python -m uvicorn main:app --reload --host 127.0.0.1 --port $config.AGENT_PORT
     Assert-Success
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red

@@ -1,6 +1,10 @@
 #Requires -Version 7.2
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
+$serviceKeys = @{
+    backend = @('BUSINESS_USER','BUSINESS_DB','BUSINESS_PASSWORD','DB_HOST','DB_PORT','BACKEND_HOST','BACKEND_PORT','AGENT_PORT','MINIO_ENDPOINT','MINIO_BUCKET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY')
+    agent   = @('DB_HOST','DB_PORT','AGENT_DB','AGENT_USER','AGENT_PASSWORD','AGENT_PORT','BACKEND_PORT')
+}
 
 function Assert-Success {
     if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" }
@@ -24,15 +28,16 @@ FROM pg_database WHERE datname IN (:'business', :'agent');
     }
 }
 
-function Read-JobFitConfig([switch]$SettingsOnly, [switch]$BackendOnly) {
+function Read-JobFitConfig([switch]$SettingsOnly, [ValidateSet('all', 'backend', 'agent')][string]$Scope = 'all') {
     $config = @{}
+    $keys = $serviceKeys[$Scope]
     foreach ($file in '.env.example', '.env') {
         $path = Join-Path $root $file
         if (!(Test-Path -LiteralPath $path)) { continue }
         foreach ($line in Get-Content -LiteralPath $path -Encoding utf8) {
             if ($line -match '^([A-Z_]+)=(.*)$') {
                 $key = $Matches[1]
-                if ($BackendOnly -and $key -notin 'BUSINESS_USER','BUSINESS_DB','BUSINESS_PASSWORD','DB_HOST','DB_PORT','BACKEND_HOST','BACKEND_PORT','AGENT_PORT','MINIO_ENDPOINT','MINIO_BUCKET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY') { continue }
+                if ($keys -and $key -notin $keys) { continue }
                 if ($SettingsOnly -and $key.EndsWith('_PASSWORD')) { continue }
                 if ($file -eq '.env.example' -or $config.ContainsKey($key)) {
                     $config[$key] = $Matches[2].Trim() -replace "^'(.*)'$", '$1'
@@ -48,12 +53,36 @@ function Read-JobFitConfig([switch]$SettingsOnly, [switch]$BackendOnly) {
             if ($config[$key] -lt 1 -or $config[$key] -gt 65535) { throw "Invalid $key" }
         }
     }
-    if ($SettingsOnly -or $BackendOnly) { return $config }
-    foreach ($key in 'POSTGRES_PASSWORD','BUSINESS_PASSWORD','AGENT_PASSWORD') {
-        if (!$config[$key]) { throw "Missing $key in .env" }
+    if ($SettingsOnly) { return $config }
+    if ($Scope -eq 'all') {
+        foreach ($key in 'POSTGRES_PASSWORD','BUSINESS_PASSWORD','AGENT_PASSWORD') {
+            if (!$config[$key]) { throw "Missing $key in .env" }
+        }
+    } elseif ($Scope -eq 'backend') {
+        if (!$config.BUSINESS_PASSWORD -and
+            ![Environment]::GetEnvironmentVariable('BUSINESS_PASSWORD') -and
+            ![Environment]::GetEnvironmentVariable('SPRING_DATASOURCE_PASSWORD')) {
+            throw 'Missing BUSINESS_PASSWORD in .env'
+        }
+    } elseif ($Scope -eq 'agent') {
+        if (!$config.AGENT_PASSWORD -and
+            ![Environment]::GetEnvironmentVariable('AGENT_PASSWORD') -and
+            ![Environment]::GetEnvironmentVariable('PGPASSWORD')) {
+            throw 'Missing AGENT_PASSWORD in .env'
+        }
     }
 
     return $config
+}
+
+# Inject the parsed .env into this process. Existing variables win, matching the
+# "environment overrides file" rule; child processes inherit the result.
+function Set-JobFitEnvironment($Config) {
+    foreach ($key in $Config.Keys) {
+        if (![Environment]::GetEnvironmentVariable($key)) {
+            [Environment]::SetEnvironmentVariable($key, [string]$Config[$key])
+        }
+    }
 }
 
 function Assert-JobFitLocalDatabase($Config) {
@@ -156,4 +185,4 @@ function Start-JobFitService($Service) {
     throw "$Service 尚未通过健康检查，请在服务窗口查看日志。"
 }
 
-Export-ModuleMember -Function Assert-Success, Test-Database, Read-JobFitConfig, Invoke-JobFit, Start-JobFitService, Stop-JobFitService, Get-JobFitEndpoint, Assert-JobFitLocalDatabase
+Export-ModuleMember -Function Assert-Success, Test-Database, Read-JobFitConfig, Set-JobFitEnvironment, Invoke-JobFit, Start-JobFitService, Stop-JobFitService, Get-JobFitEndpoint, Assert-JobFitLocalDatabase

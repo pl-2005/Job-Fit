@@ -103,7 +103,7 @@ node --test backend/src/test/imports.test.mjs
 | Python Agent 库 | `AGENT_DB`、`AGENT_USER`、`AGENT_PASSWORD` |
 | 容器数据库管理员 | `POSTGRES_PASSWORD`（仅 Compose 使用） |
 
-Java 的映射见 [application.properties](backend/src/main/resources/application.properties)。直接运行 `agent/main.py` 也会读取根目录 `.env`。进程环境变量优先于文件。前端代理只使用地址和端口，不要把密码放进 `VITE_*` 变量。
+Java 的映射见 [application.properties](backend/src/main/resources/application.properties)，Agent 用 `agent/config.py` 中的同名默认值。两个后端都不自行读取 `.env`：`scripts/start-*.ps1` 解析根目录 `.env` 并注入进程环境变量，直接运行 Agent 时需先自行导出变量。进程环境变量优先于 `.env` 文件。前端代理只使用地址和端口，不要把密码放进 `VITE_*` 变量。
 
 更改数据库名或用户名只影响连接目标。建库和改密脚本仅管理本机两个标准库及同名角色。Compose 使用独立的容器网络和标准库名，宿主机入口端口由 `BACKEND_PORT` 指定。
 
@@ -115,7 +115,7 @@ Java 的映射见 [application.properties](backend/src/main/resources/applicatio
 
 ### 启动、重启和停止
 
-在 IntelliJ IDEA 中，为 `dev.jobfit.JobFitApplication` 的运行配置关联仓库根目录的 `.env` 文件。使用 `scripts/start-backend.ps1` 时，由脚本注入后端所需的环境变量。Java 后端不自行读取 `.env`。`application.properties` 使用 `BUSINESS_PASSWORD` 配置数据源密码，环境变量 `SPRING_DATASOURCE_PASSWORD` 优先。IDEA 和脚本启动的后端使用相同端口，同时只运行一个实例。
+在 IntelliJ IDEA 中，为 `dev.jobfit.JobFitApplication` 的运行配置关联仓库根目录的 `.env` 文件。使用 `scripts/start-backend.ps1` 时，由脚本注入后端所需的环境变量。Java 后端不自行读取 `.env`，Agent 同样只读进程环境变量；直接运行 `uvicorn` 或 `main.py` 前需先导出变量或使用 `scripts/start-agent.ps1`。`application.properties` 使用 `BUSINESS_PASSWORD` 配置数据源密码，环境变量 `SPRING_DATASOURCE_PASSWORD` 优先。IDEA 和脚本启动的后端使用相同端口，同时只运行一个实例。
 
 [`scripts/`](scripts/) 下有 11 个独立入口。各服务的启动命令都在对应的 `start-*.ps1` 中，重启时复用同一个启动入口。`lib/JobFit.psm1` 仅提供公共函数和配置，无需单独执行。
 
