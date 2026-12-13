@@ -1,0 +1,43 @@
+.resume-photo-thumb {
+  position: relative;
+  width: 72px;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.resume-photo-thumb .ant-image {
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.resume-photo-zoom {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  opacity: 0;
+  color: #fff !important;
+  background: rgba(0, 0, 0, .45) !important;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+
+.resume-photo-thumb .resume-photo-zoom,
+.resume-photo-thumb .resume-photo-zoom:hover {
+  cursor: zoom-in;
+}
+
+.resume-photo-zoom:hover,
+.resume-photo-zoom:focus-visible {
+  color: #fff !important;
+  background: rgba(0, 0, 0, .7) !important;
+}
+
+.resume-photo-thumb:hover .resume-photo-zoom,
+.resume-photo-thumb:focus-within .resume-photo-zoom {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .resume-photo-zoom {
+    opacity: 1;
+  }
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Col, Flex, Form, Input, Popconfirm, Radio, Row, Select, Typography } from 'antd'
+import { Alert, Button, Card, Col, Flex, Form, Input, Popconfirm, Radio, Row, Select, Switch, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { read } from '../shared/api'
 import { Loading, PageHeader } from '../shared/Page'
@@ -65,6 +65,14 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
   }
   const stale = initial.itemIds.length !== selected.length || initial.contactIds.length !== defaults.contactIds.length ||
     initial.linkIds.length !== defaults.linkIds.length
+  // 照片开关只决定是否附带照片，最近一次选中的照片在关闭开关后仍然保留，便于再次打开。
+  const [lastPhoto, setLastPhoto] = useState(initial.photoId || photos[0]?.id || '')
+  const photoId = Form.useWatch('photoId', form) ?? initial.photoId
+  const usePhoto = !!photoId
+  function togglePhoto(checked: boolean) {
+    const fallback = photos.some(p => p.id === lastPhoto) ? lastPhoto : photos[0]?.id ?? ''
+    form.setFieldValue('photoId', checked ? fallback : '')
+  }
   const target = Form.useWatch('jobId',form) ?? initial.jobId
   const job = jobs.find(j => j.id === target)
   const choices = companies.flatMap(c => jobs.filter(j => j.companyId === c.id).map(j => ({
@@ -94,7 +102,8 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
         <Button danger disabled={busy}>删除简历</Button>
       </Popconfirm>}
     </PageHeader>
-    <Form name="resume" layout="vertical" form={form} initialValues={initial} onFinish={submit} disabled={busy}>
+    <Form name="resume" layout="vertical" form={form} initialValues={initial} onFinish={submit} disabled={busy}
+      onValuesChange={changed => { if (typeof changed.photoId === 'string' && changed.photoId) setLastPhoto(changed.photoId) }}>
       <Row gutter={[24,24]}>
         <Col xs={24} lg={12}>
           <Flex vertical gap="large">
@@ -122,9 +131,19 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
             </Card>
             <Card title="展示设置">
               <DefaultsForm identity={identity} />
-              <Form.Item label="简历照片" name="photoId" extra={!photos.length && '可在「我的资料」中上传个人照片'}>
-                <PhotoSelection photos={photos} />
-              </Form.Item>
+              <Flex vertical gap="small">
+                <Flex align="center" gap="small">
+                  <Typography.Text strong>简历照片</Typography.Text>
+                  <Switch size="small" checked={usePhoto} disabled={busy || !photos.length}
+                    checkedChildren="使用" unCheckedChildren="不使用" onChange={togglePhoto} />
+                </Flex>
+                <Form.Item name="photoId" style={{marginBottom:0, display:usePhoto ? undefined : 'none'}}>
+                  <PhotoSelection photos={photos} />
+                </Form.Item>
+                {!usePhoto && <Typography.Text type="secondary">
+                  {photos.length ? '不使用照片' : '可在「我的资料」中上传个人照片'}
+                </Typography.Text>}
+              </Flex>
             </Card>
           </Flex>
         </Col>

@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Button, Checkbox, Flex, Image, Radio, Typography } from 'antd'
+import { ZoomInOutlined } from '@ant-design/icons'
 import { contentUrl } from '../shared/api'
 import { kinds, sections, title, type Item } from '../profile/model'
 import type { Photo } from '../profile/photos/queries'
+import './Materials.css'
 
 type Selection<T> = { value?: T; onChange?: (value: T) => void }
 
@@ -38,11 +41,17 @@ function ButtonSelection({entries,onChange}: Selection<string[]> & {entries: Ite
 }
 
 export function PhotoSelection({photos,value,onChange}: Selection<string> & {photos: Photo[]}) {
+  const [preview, setPreview] = useState<string>()
   return <Radio.Group value={value} onChange={e => onChange?.(e.target.value)}>
     <Flex gap="small" wrap align="center">
-      <Radio value="">不使用照片</Radio>
       {photos.map(p => <Flex vertical gap={4} key={p.id} style={{maxWidth:130}}>
-        <Image width={72} height={90} style={{objectFit:'cover'}} src={contentUrl(p.asset.id)} alt={p.label} />
+        <div className="resume-photo-thumb">
+          <Image width={72} height={90} style={{objectFit:'cover'}} src={contentUrl(p.asset.id)} alt={p.label}
+            onClick={() => onChange?.(p.id)}
+            preview={preview === p.id ? { open:true, onOpenChange:open => { if (!open) setPreview(undefined) } } : false} />
+          <Button className="resume-photo-zoom" type="text" size="small" shape="circle" icon={<ZoomInOutlined />}
+            aria-label={'放大照片 '+p.label} onClick={() => setPreview(p.id)} />
+        </div>
         <Radio value={p.id}>{p.label}</Radio>
       </Flex>)}
     </Flex>
