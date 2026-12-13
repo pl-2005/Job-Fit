@@ -29,15 +29,29 @@ class DocumentReader {
 
     DocumentReader(FileService files) { this.files = files; }
 
+    /** 去除解析文本首尾的空白（含全角空格、不换行空格与 BOM）。 */
+    static String trim(String text) {
+        int start = 0, end = text.length();
+        while (start < end && blank(text.charAt(start))) start++;
+        while (end > start && blank(text.charAt(end-1))) end--;
+        return text.substring(start,end);
+    }
+
+    private static boolean blank(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0xFEFF;
+    }
+
     private static class Parts {
         final List<Part> parts = new ArrayList<>();
         int length;
 
         void add(Map<String,Object> locator, String text) {
-            if (text == null || text.isBlank()) return;
+            if (text == null) return;
+            text = trim(text.replace("\0",""));
+            if (text.isEmpty()) return;
             if (text.length() > 100000 || parts.size() >= 10000 || (length += text.length()) > 1000000)
                 throw new IllegalArgumentException("Oversized input");
-            parts.add(new Part(locator,text.replace("\0",""),"ready"));
+            parts.add(new Part(locator,text,"ready"));
         }
 
         void lines(String text) {

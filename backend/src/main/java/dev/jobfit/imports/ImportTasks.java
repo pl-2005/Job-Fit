@@ -190,8 +190,8 @@ class ImportTasks {
                 var id = UUID.fromString(page.get("refId").asString());
                 if (!allowed.remove(id)) throw conflict();
                 var u = repo.get(Unit.class,id);
-                String text = page.get("text").asString();
-                if (text.isBlank()) continue;
+                String text = DocumentReader.trim(page.get("text").asString());
+                if (text.isEmpty()) continue;
                 ImportService.checkText(text);
                 u.version++;
                 repo.persist(u.revise(text,"ocr"));
