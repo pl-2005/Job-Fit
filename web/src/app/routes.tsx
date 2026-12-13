@@ -37,7 +37,8 @@ export function useRoute() {
   const breadcrumbs = [{ title: '我的资料', href: '#/' }]
   if (photos) breadcrumbs.push({ title: '个人照片', href: hash })
   if (settings) breadcrumbs.push({ title: '模型服务', href: hash })
-  if (match) breadcrumbs.push({ title: '导入资料', href: id ? '#/imports/' + id : '#/imports' })
+  if (match) breadcrumbs.push({ title: '导入资料', href: '#/imports' })
+  if (id) breadcrumbs.push({ title: '导入批次', href: '#/imports/' + id })
   if (match?.[2]) breadcrumbs.push({ title: '核对导入 / 替换', href: hash })
   const page = settings ? <Settings /> : photos ? <Photos /> : !match ? <Profile /> :
     id && match[2] ? <Review key={id} id={id} /> : <Import key={id} id={id} />

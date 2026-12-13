@@ -1,11 +1,42 @@
-import type { ReactNode } from 'react'
-import { Button, Flex, Result, Skeleton, Typography } from 'antd'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button, ConfigProvider, Result, Skeleton, Typography, theme } from 'antd'
+import './page.css'
 
-export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
-  return <Flex align="center" justify="space-between" wrap gap="middle" style={{marginBottom:32}}>
-    <Typography.Title style={{margin:0,fontSize:'clamp(24px, 4vw, 32px)'}}>{title}</Typography.Title>
-    <Flex gap="small" wrap>{children}</Flex>
-  </Flex>
+export function PageHeader({ title, back, children }: {
+  title: string; back?: { href: string; label: string }; children?: ReactNode
+}) {
+  const { token } = theme.useToken()
+  const marker = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const [compact, setCompact] = useState(false)
+
+  useEffect(() => {
+    const target = marker.current!
+    const inset = parseFloat(getComputedStyle(header.current!).top)
+    // The marker stays in the document flow while the header sticks and animates.
+    const observer = new IntersectionObserver(([entry]) => {
+      setCompact(entry.boundingClientRect.bottom < inset)
+    }, { rootMargin: `-${inset}px 0px 0px` })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+
+  return <>
+    <div className="page-header-marker" ref={marker} aria-hidden="true" />
+    <header className="page-header" ref={header} data-compact={compact} style={{
+      '--page-header-bg': token.colorBgLayout,
+      '--page-header-border': token.colorBorderSecondary,
+      '--page-header-motion': token.motionDurationMid,
+    } as CSSProperties}>
+      <div className="page-header-row">
+        <Typography.Title className="page-header-title">{title}</Typography.Title>
+        {(children || back) && <ConfigProvider componentSize="large">
+          {children}
+          {back && <Button href={back.href}>{back.label}</Button>}
+        </ConfigProvider>}
+      </div>
+    </header>
+  </>
 }
 
 export function Loading({ queries }: { queries: {error: Error | null; refetch: () => unknown}[] }) {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Modal, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { read, writer } from '../shared/api'
+import { PageHeader } from '../shared/Page'
 import { CapabilityToggle, CheckTags } from './CapabilityTags'
 import { ModelDialog } from './ModelDialog'
 import { ProviderDialog } from './ProviderDialog'
@@ -15,6 +16,7 @@ type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } 
   { type: 'model'; provider: DraftProvider; model: DraftModel }
 const key = ['settings','models'] as const
 const path = '/settings/models'
+const back = { href: '#/', label: '返回我的资料' }
 
 /** 以生效版本为草稿基线，统一提交供应商、模型和任务绑定。 */
 export default function SettingsPage() {
@@ -61,9 +63,12 @@ export default function SettingsPage() {
     return () => window.removeEventListener('beforeunload',warn)
   },[changes])
 
-  if (!query.data) return query.isPending ? <Skeleton active /> :
-    <Result status="warning" title="无法读取模型服务" subTitle={query.error?.message}
-      extra={<Button onClick={() => query.refetch()}>重试</Button>} />
+  if (!query.data) return <>
+    <PageHeader title="模型服务" back={back} />
+    {query.isPending ? <Skeleton active /> :
+      <Result status="warning" title="无法读取模型服务" subTitle={query.error?.message}
+        extra={<Button onClick={() => query.refetch()}>重试</Button>} />}
+  </>
 
   const active = query.data
   const draft: Draft = changes ?? active
@@ -156,20 +161,14 @@ export default function SettingsPage() {
     return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
       disabled={save.isPending} onClick={onClick} /></Tooltip>
   }
-  return <Flex vertical gap="large">
-    <Flex align="center" justify="space-between" gap="small" wrap>
-      <Flex gap="small" align="center" wrap>
-        <Button icon={<ArrowLeftOutlined />} type="text" aria-label="返回我的资料" href="#/" />
-        <Typography.Title level={2} style={{margin:0}}>模型服务</Typography.Title>
-        <Tag color={active.activeRevision ? 'success' : 'default'}>{active.activeRevision ? '已启用 · v'+active.activeRevision : '未配置'}</Tag>
-      </Flex>
-      <Flex gap="small">
-        {changes && <Popconfirm title="放弃草稿并载入生效配置？" onConfirm={() => {setChanges(undefined); save.reset()}}>
-          <Button disabled={save.isPending}>放弃修改</Button>
-        </Popconfirm>}
-        <Button type="primary" disabled={!changes || conflict} loading={save.isPending} onClick={() => save.mutate()}>保存并启用</Button>
-      </Flex>
-    </Flex>
+  const header = <PageHeader title="模型服务" back={back}>
+    <Tag color={active.activeRevision ? 'success' : 'default'}>{active.activeRevision ? '已启用 · v'+active.activeRevision : '未配置'}</Tag>
+    {changes && <Popconfirm title="放弃草稿并载入生效配置？" onConfirm={() => {setChanges(undefined); save.reset()}}>
+        <Button disabled={save.isPending}>放弃修改</Button>
+    </Popconfirm>}
+    <Button type="primary" disabled={!changes || conflict} loading={save.isPending} onClick={() => save.mutate()}>保存并启用</Button>
+  </PageHeader>
+  return <>{header}<Flex vertical gap="large">
     {changes && <Alert type={conflict ? 'warning' : 'info'} showIcon title={conflict
       ? '生效版本已变化，草稿仍保留。请核对后放弃修改并载入新版本。'
       : '更改尚未启用。离开本页会丢失草稿，保存后需重新确认未发送的任务。'} />}
@@ -254,5 +253,5 @@ export default function SettingsPage() {
       mask={{ closable:!save.isPending }} onOk={saveAndOpenTasks}
       onCancel={() => { if (!save.isPending) setSavePrompt(false) }}>
     </Modal>
-  </Flex>
+  </Flex></>
 }

@@ -4,6 +4,7 @@ import { Button, Card, Col, Empty, Flex, Modal, Pagination, Result, Row, Skeleto
 import { EditOutlined, PlusOutlined, RightOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
 import { core, kinds, type Item, type Target, sections, single, title, type Kind } from './model'
 import { ProfileDetails, ProfileRow } from './ProfileCards'
+import { PageHeader } from '../shared/Page'
 import Editor from './Editor'
 
 const { Title } = Typography
@@ -74,9 +75,12 @@ export function ProfilePage() {
   const [list, setList] = useState<Kind>()
   const [target, setTarget] = useState<Target>()
 
-  if (!query.data) return query.isPending ? <Skeleton active /> :
-    <Result status="warning" title="暂时无法读取资料" subTitle={query.error?.message}
-      extra={<Button onClick={() => query.refetch()}>重新连接</Button>} />
+  if (!query.data) return <>
+    <PageHeader title="我的资料" />
+    {query.isPending ? <Skeleton active /> :
+      <Result status="warning" title="暂时无法读取资料" subTitle={query.error?.message}
+        extra={<Button onClick={() => query.refetch()}>重新连接</Button>} />}
+  </>
 
   const { items, profile } = query.data
   const rows = (kind: Kind) => items.filter(item => item.kind === kind)
@@ -99,20 +103,17 @@ export function ProfilePage() {
   }
 
   return <>
-    <Flex align="center" justify="space-between" gap="small" wrap style={{ marginBottom: 48 }}>
-      <Title style={{ margin: 0, fontSize: 'clamp(24px, 4vw, 32px)' }}>我的资料</Title>
-      <Flex gap="small">
+    <PageHeader title="我的资料">
       <Tooltip title="个人照片">
-        <Button href="#/photos" size="large" aria-label="个人照片" icon={<PictureOutlined />} />
+        <Button href="#/photos" aria-label="个人照片" icon={<PictureOutlined />} />
       </Tooltip>
       <Tooltip title="导入资料">
-        <Button href="#/imports" size="large" aria-label="导入资料" icon={<UploadOutlined />} />
+        <Button href="#/imports" aria-label="导入资料" icon={<UploadOutlined />} />
       </Tooltip>
       <Tooltip title="添加板块">
-        <Button type="primary" size="large" aria-label="添加板块" icon={<PlusOutlined />} onClick={() => setCatalog(true)} />
+        <Button type="primary" aria-label="添加板块" icon={<PlusOutlined />} onClick={() => setCatalog(true)} />
       </Tooltip>
-      </Flex>
-    </Flex>
+    </PageHeader>
     <Row gutter={[24, 24]}>
       <Col xs={24} md={14} lg={15}>
         <Flex vertical gap={12}>

@@ -40,6 +40,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   const { breadcrumbs, page, route } = useRoute()
   const pageTitle = breadcrumbs.at(-1)?.title
   useEffect(() => { document.title = 'Job-Fit · ' + pageTitle }, [pageTitle])
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
   const profile = useProfile()
   const photos = usePhotos()
   const avatar = photos.data?.find(photo => photo.id === profile.data?.profile.avatarPhotoId)
@@ -52,7 +53,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
     setDrawer(false)
     location.hash = key === 'settings' ? '#/settings/models' : key === 'resumes' ? '#/resumes' : '#/'
   }
-  return <Layout style={{ minHeight: '100vh' }}>
+  return <Layout className="workspace" style={{ minHeight: '100vh' }}>
     {screens.sm && <Layout.Sider width={216} collapsedWidth={collapsedSiderWidth} theme="light" collapsible collapsed={collapsed}
       trigger={null} style={{
         background: token.colorBgContainer, borderInlineEnd: border,
@@ -85,7 +86,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
     <Layout>
       <Layout.Header style={{
         background: token.colorBgContainer, borderBottom: border, paddingInline: screens.md ? 36 : 16,
-        position: 'sticky', top: 0, zIndex: 10,
+        height: 'var(--workspace-header-height)', position: 'sticky', top: 0, zIndex: 10,
       }}>
         <Flex align="center" justify="space-between" gap="small" style={{ height: '100%' }}>
           <Flex align="center" gap="small" style={{ flex: 1, minWidth: 0 }}>

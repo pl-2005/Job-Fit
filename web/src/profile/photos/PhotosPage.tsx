@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Avatar, Button, Card, Col, Empty, Flex, Grid, Image, Modal, Popconfirm, Result, Row, Skeleton, Tag, Typography, type UploadFile } from 'antd'
-import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons'
 import { contentUrl, writer } from '../../shared/api'
 import { FilePicker, uploadSelected } from '../../shared/FilePicker'
+import { PageHeader } from '../../shared/Page'
 import { useProfile } from '../queries'
 import { usePhotos, type Photo } from './queries'
 
@@ -46,15 +47,12 @@ export default function PhotosPage() {
     },
     onSettled: () => cache.invalidateQueries({ queryKey: ['profile'] }),
   })
-  if (profile.isError || photos.isError) return <Result status="warning" title="无法读取照片库"
-    extra={<Button onClick={() => cache.invalidateQueries({ queryKey: ['profile'] })}>重试</Button>} />
-  if (!profile.data || !photos.data) return <Skeleton active />
+  const header = <PageHeader title="个人照片" back={{ href: '#/', label: '返回我的资料' }} />
+  if (profile.isError || photos.isError) return <>{header}<Result status="warning" title="无法读取照片库"
+    extra={<Button onClick={() => cache.invalidateQueries({ queryKey: ['profile'] })}>重试</Button>} /></>
+  if (!profile.data || !photos.data) return <>{header}<Skeleton active /></>
   const avatar = profile.data.profile.avatarPhotoId
-  return <Flex vertical gap="large">
-    <Flex gap="small" align="center" wrap>
-      <Button type="text" href="#/" icon={<ArrowLeftOutlined />} aria-label="返回我的资料" />
-      <Typography.Title level={2} style={{ margin: 0 }}>个人照片</Typography.Title>
-    </Flex>
+  return <>{header}<Flex vertical gap="large">
     <Card>
       <Flex vertical gap="middle" align="start">
         <Typography.Text type="secondary">可多选 JPG、PNG、WebP 寸照，每张不超过 20 MB、2400 万像素。头像与简历用照分别设置。</Typography.Text>
@@ -95,5 +93,5 @@ export default function PhotosPage() {
       </Flex>
       {action.error && <Alert type="error" title={action.error.message} />}
     </Modal>
-  </Flex>
+  </Flex></>
 }

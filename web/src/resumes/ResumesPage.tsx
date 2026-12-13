@@ -13,7 +13,11 @@ export default function ResumesPage() {
   const directory = useDirectory()
   const list = useQuery({queryKey:['resumes','list'],queryFn:() => readPages<Resume>('/resumes')})
   const [filter, setFilter] = useState('全部')
-  if (!list.data || !directory.data) return <Loading queries={[list,directory]} />
+  const header = <PageHeader title="简历工作台">
+    <Button icon={<ApartmentOutlined />} href="#/resumes/jobs">公司与职位</Button>
+    <Button type="primary" icon={<PlusOutlined />} href="#/resumes/new">新建简历</Button>
+  </PageHeader>
+  if (!list.data || !directory.data) return <>{header}<Loading queries={[list,directory]} /></>
   const { companies, jobs } = directory.data
   const names = new Map(companies.map(c => [c.id,c.name]))
   const positions = new Map(jobs.map(j => [j.id,names.get(j.companyId)+' · '+j.title]))
@@ -22,10 +26,7 @@ export default function ResumesPage() {
   const summary = (r: Resume) => [r.jobId ? positions.get(r.jobId) : '通用简历',
     languages[languageOf(r)],'最近修改 '+dayjs(r.updatedAt).format('YYYY-MM-DD HH:mm')].join(' · ')
   return <>
-    <PageHeader title="简历工作台">
-      <Button size="large" icon={<ApartmentOutlined />} href="#/resumes/jobs">公司与职位</Button>
-      <Button size="large" type="primary" icon={<PlusOutlined />} href="#/resumes/new">新建简历</Button>
-    </PageHeader>
+    {header}
     <Row gutter={[24,24]}>
       <Col xs={24} lg={15}>
         <Card title="我的简历">

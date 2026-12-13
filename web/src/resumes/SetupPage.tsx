@@ -16,6 +16,7 @@ import { languageCodes, languageOf, languages, type Language, type Resume } from
 
 type Route = {id?: string; jobId?: string}
 type Settings = Defaults & { title: string; jobId: string; language: Language; photoId: string; itemIds: string[] }
+const back = {href:'#/resumes',label:'返回工作台'}
 
 export default function SetupPage({id, jobId}: Route) {
   const directory = useDirectory()
@@ -30,7 +31,10 @@ export default function SetupPage({id, jobId}: Route) {
     },
   })
   if (!directory.data || !profile.data || !photos.data || (id && !detail.data))
-    return <Loading queries={[directory,profile,photos,detail]} />
+    return <>
+      <PageHeader title={id ? '简历设置' : '新建简历'} back={back} />
+      <Loading queries={[directory,profile,photos,detail]} />
+    </>
   const available = new Map(photos.data.map(p => [p.id,p]))
   const retained = detail.data?.options.items.find(p => p.id === detail.data?.resume.photoId)
   if (retained) available.set(retained.id,retained)
@@ -82,14 +86,13 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
   }
 
   return <>
-    <PageHeader title={original ? '简历设置' : '新建简历'}>
+    <PageHeader title={original ? '简历设置' : '新建简历'} back={back}>
       {original && <Popconfirm title="删除这份简历？" description="删除后无法恢复，个人资料及职位会保留。"
         okText="删除" okButtonProps={{danger:true}} onConfirm={() => remove.mutate({
           path:'/resumes/'+original.id+'/delete',method:'POST',body:{expectedVersion:original.version},
         })}>
         <Button danger disabled={busy}>删除简历</Button>
       </Popconfirm>}
-      <Button href="#/resumes">返回工作台</Button>
     </PageHeader>
     <Form name="resume" layout="vertical" form={form} initialValues={initial} onFinish={submit} disabled={busy}>
       <Row gutter={[24,24]}>

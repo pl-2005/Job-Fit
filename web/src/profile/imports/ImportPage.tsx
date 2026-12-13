@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Collapse, Empty, Flex, Image, Input, Modal,
   Popconfirm, Result, Row, Skeleton, Tag, Typography, type UploadFile } from 'antd'
 import { FilePicker, uploadSelected } from '../../shared/FilePicker'
+import { PageHeader } from '../../shared/Page'
 import { activeBatch, importUrl, position, reviewUrl, sourceName, type Batch, type Unit } from './model'
 import { useBatch, useBatchChange } from './queries'
 import { SendPreview } from './SendPreview'
@@ -105,14 +106,13 @@ export default function ImportPage({ id }: { id?: string }) {
       })
     },
   })
-  if (id && batch.isPending) return <Skeleton active />
+  const header = <PageHeader title={id ? '导入批次' : '导入资料'} back={id
+    ? { href: '#/imports', label: '返回导入资料' }
+    : { href: '#/', label: '返回我的资料' }} />
+  if (id && batch.isPending) return <>{header}<Skeleton active /></>
   if (id && (!batch.data || ['done','discarded'].includes(batch.data.state)))
-    return <Result title={batch.error?.message ?? '该导入已结束'} extra={<Button href="#/imports">新建导入</Button>} />
-  return <Flex vertical gap="large">
-    <Flex align="center" gap="small" wrap>
-      <Button type="text" href="#/" icon={<ArrowLeftOutlined />} aria-label="返回我的资料" />
-      <Typography.Title level={2} style={{ margin: 0 }}>导入资料</Typography.Title>
-    </Flex>
+    return <>{header}<Result title={batch.error?.message ?? '该导入已结束'} /></>
+  return <>{header}<Flex vertical gap="large">
     {!id && previous && <Alert title="上次导入尚未结束" type="info" action={<Button href={importUrl(previous)}>继续导入</Button>} />}
     <Row gutter={[24,24]}>
       <Col xs={24} lg={10}>
@@ -132,5 +132,5 @@ export default function ImportPage({ id }: { id?: string }) {
         {batch.data ? <Sources batch={batch.data} /> : <Empty description="选择文件或粘贴文字后，在此核对原文" />}
       </Card></Col>
     </Row>
-  </Flex>
+  </Flex></>
 }

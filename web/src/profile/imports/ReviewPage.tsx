@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons'
+import { EditOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Descriptions, Empty, Flex, Form, Modal,
   Popconfirm, Radio, Result, Row, Skeleton, Tag, Typography } from 'antd'
 import { read, writer } from '../../shared/api'
+import { PageHeader } from '../../shared/Page'
 import { FieldsForm } from '../FieldsForm'
 import { normalize, type ItemValues } from '../formValues'
 import { sections, single, type Fields } from '../model'
@@ -87,11 +88,12 @@ export default function ReviewPage({ id }: { id: string }) {
   const [editing,setEditing] = useState<Candidate>()
   const [selected,setSelected] = useState<string[]>([])
   const [choices,setChoices] = useState<Record<string,Selection>>({})
-  if (candidates.error || batch.error) return <Result status="warning" title="无法读取核对内容" extra={<Button href={importUrl(id)}>返回来源</Button>} />
-  if (!batch.data || !candidates.data) return <Skeleton active />
+  const header = <PageHeader title="核对导入 / 替换" back={{ href: importUrl(id), label: '返回导入批次' }} />
+  if (candidates.error || batch.error) return <>{header}<Result status="warning" title="无法读取核对内容" /></>
+  if (!batch.data || !candidates.data) return <>{header}<Skeleton active /></>
   const current = batch.data
-  if (current.state === 'done' || current.state === 'discarded') return <Result status="success"
-    title={current.state === 'done' ? '已完成核对' : '已放弃导入'} extra={<Button href="#/">返回我的资料</Button>} />
+  if (current.state === 'done' || current.state === 'discarded') return <>{header}<Result status="success"
+    title={current.state === 'done' ? '已完成核对' : '已放弃导入'} extra={<Button href="#/">返回我的资料</Button>} /></>
   const pending = candidates.data.filter(c => c.disposition === 'pending')
   const checked = pending.filter(c => selected.includes(c.id))
   function select(c: Candidate, patch: Partial<Selection>) {
@@ -103,11 +105,7 @@ export default function ReviewPage({ id }: { id: string }) {
     expectedConflictRevisionId: c.conflictRevisionId ?? undefined,
   }))
   const incomplete = decisions.some(d => ['replace','supplement'].includes(d.decision) && !d.fieldPaths.length)
-  return <Flex vertical gap="middle">
-    <Flex gap="small" align="center" wrap>
-      <Button href={importUrl(id)} type="text" icon={<ArrowLeftOutlined />} aria-label="返回导入资料" />
-      <Typography.Title level={2} style={{ margin: 0 }}>核对导入 / 替换</Typography.Title>
-    </Flex>
+  return <>{header}<Flex vertical gap="middle">
     <Alert type="info" title="点击出处查看原文。只应用勾选项，返回或关闭不会修改正式资料。" />
     {!pending.length && <Empty description="暂无待核对候选，请返回检查来源" />}
     <Flex justify="space-between" align="center" wrap>
@@ -163,5 +161,5 @@ export default function ReviewPage({ id }: { id: string }) {
         setChoices(previous => { const next = {...previous}; delete next[editing.id]; return next })
         setSelected(previous => previous.filter(id => id !== editing.id))
       }} />}
-  </Flex>
+  </Flex></>
 }

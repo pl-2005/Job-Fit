@@ -1,4 +1,9 @@
-body { margin: 0 }
+/* 常驻滚动条槽位：列表长短变化时滚动条出现/消失不再改变内容区宽度。
+   槽位空出时露出的是页面底色，需与 Layout 的 colorBgLayout 保持一致。 */
+html { scrollbar-gutter: stable }
+body { margin: 0; background: #f5f5f5 }
+:root[data-theme='dark'] body { background: #141414 }
+.workspace { --workspace-header-height: 64px }
 .workspace-content {
   width: 100%;
   max-width: 1500px;
