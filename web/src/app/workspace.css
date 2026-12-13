@@ -15,7 +15,14 @@ body { margin: 0 }
   overflow-wrap: anywhere;
   min-height: 48px;
 }
+.workspace-breadcrumb { min-width: 0; overflow: hidden }
+.workspace-breadcrumb ol { flex-wrap: nowrap; margin: 0 }
+.workspace-breadcrumb li { white-space: nowrap }
+.workspace-breadcrumb li:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis }
 .ant-modal .ant-alert { margin-top: 12px }
 @media (max-width: 991px) {
   .workspace-content { padding: 16px }
+}
+@media (max-width: 575px) {
+  .workspace-content { padding: 12px 12px 40px }
 }

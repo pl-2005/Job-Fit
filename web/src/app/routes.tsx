@@ -28,5 +28,6 @@ export function useRoute() {
   return {
     breadcrumbs: breadcrumbs.map((item,index) => index === breadcrumbs.length-1 ? { title: item.title } : item),
     page: <Suspense fallback={<Skeleton active />}>{page}</Suspense>,
+    route: settings ? 'settings' : 'profile',
   }
 }

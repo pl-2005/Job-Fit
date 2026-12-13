@@ -39,8 +39,8 @@ export function ProfilePage() {
   }
 
   return <>
-    <Flex align="center" justify="space-between" style={{ marginBottom: 48 }}>
-      <Title style={{ margin: 0, fontSize: 32 }}>我的资料</Title>
+    <Flex align="center" justify="space-between" gap="small" wrap style={{ marginBottom: 48 }}>
+      <Title style={{ margin: 0, fontSize: 'clamp(24px, 4vw, 32px)' }}>我的资料</Title>
       <Flex gap="small">
       <Tooltip title="个人照片">
         <Button href="#/photos" size="large" aria-label="个人照片" icon={<PictureOutlined />} />

@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, Avatar, Button, Card, Col, Empty, Flex, Image, Modal, Popconfirm, Result, Row, Skeleton, Tag, Typography, type UploadFile } from 'antd'
+import { Alert, Avatar, Button, Card, Col, Empty, Flex, Grid, Image, Modal, Popconfirm, Result, Row, Skeleton, Tag, Typography, type UploadFile } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons'
 import { contentUrl, writer } from '../../shared/api'
 import { FilePicker, uploadSelected } from '../../shared/FilePicker'
 import { useProfile } from '../queries'
 import { usePhotos, type Photo } from './queries'
 
-function Portrait({ photo, label }: { photo?: Photo; label: string }) {
+function Portrait({ photo, label, size }: { photo?: Photo; label: string; size: number }) {
   return <Flex vertical align="center" gap="small">
-    <Avatar size={96} icon={<UserOutlined />} src={photo && contentUrl(photo.asset.id)} />
+    <Avatar size={size} icon={<UserOutlined />} src={photo && contentUrl(photo.asset.id)} />
     <Typography.Text>{label}</Typography.Text>
   </Flex>
 }
@@ -17,6 +17,7 @@ function Portrait({ photo, label }: { photo?: Photo; label: string }) {
 export default function PhotosPage() {
   const photos = usePhotos()
   const profile = useProfile()
+  const screens = Grid.useBreakpoint()
   const cache = useQueryClient()
   const [selected, setSelected] = useState<UploadFile[]>([])
   const [next, setNext] = useState<Photo>()
@@ -49,7 +50,7 @@ export default function PhotosPage() {
   if (!profile.data || !photos.data) return <Skeleton active />
   const avatar = profile.data.profile.avatarPhotoId
   return <Flex vertical gap="large">
-    <Flex gap="small" align="center">
+    <Flex gap="small" align="center" wrap>
       <Button type="text" href="#/" icon={<ArrowLeftOutlined />} aria-label="返回我的资料" />
       <Typography.Title level={2} style={{ margin: 0 }}>个人照片</Typography.Title>
     </Flex>
@@ -68,9 +69,9 @@ export default function PhotosPage() {
         <Card title={<Typography.Text ellipsis>{photo.label}</Typography.Text>}
           extra={avatar === photo.id && <Tag color="success">当前头像</Tag>}>
           <Flex vertical gap="middle">
-            <Image src={contentUrl(photo.asset.id)} alt={photo.label} height={220} width="100%"
+            <Image src={contentUrl(photo.asset.id)} alt={photo.label} height={screens.sm ? 220 : 180} width="100%"
               styles={{ image: { objectFit: 'contain' } }} />
-            <Flex align="center" justify="space-between">
+            <Flex align="center" justify="space-between" gap="small" wrap>
               <Button disabled={action.isPending || avatar===photo.id} onClick={() => { action.reset(); setNext(photo) }}>
                 设为头像
               </Button>
@@ -86,10 +87,10 @@ export default function PhotosPage() {
     <Modal title="预览新头像" open={!!next} onCancel={() => setNext(undefined)}
       okText="确认更换" confirmLoading={action.isPending}
       onOk={() => next && action.mutate({ type: 'avatar', id: next.id })}>
-      <Flex align="center" justify="space-evenly" style={{ paddingBlock: 24 }}>
-        <Portrait label="当前头像" photo={photos.data.find(p => p.id === avatar)} />
+      <Flex align="center" justify="space-evenly" gap="small" wrap style={{ paddingBlock: 24 }}>
+        <Portrait label="当前头像" photo={photos.data.find(p => p.id === avatar)} size={screens.sm ? 96 : 72} />
         <ArrowRightOutlined />
-        <Portrait label="新头像" photo={next} />
+        <Portrait label="新头像" photo={next} size={screens.sm ? 96 : 72} />
       </Flex>
       {action.error && <Alert type="error" title={action.error.message} />}
     </Modal>

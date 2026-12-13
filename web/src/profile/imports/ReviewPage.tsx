@@ -24,8 +24,9 @@ function display(value: unknown): string {
 }
 
 function Values({ value }: { value: Fields }) {
-  return <Descriptions size="small" column={1} items={Object.entries(value).map(([key,v]) =>
-    ({ key, label: labels[key as keyof Fields], children: display(v) }))} />
+  return <Descriptions size="small" column={1} styles={{ content: { overflowWrap: 'anywhere' } }}
+    items={Object.entries(value).map(([key,v]) =>
+      ({ key, label: labels[key as keyof Fields], children: display(v) }))} />
 }
 
 function Evidence({ batch, source }: { batch: Batch; source: Candidate['sources'][number] }) {
@@ -35,7 +36,8 @@ function Evidence({ batch, source }: { batch: Batch; source: Candidate['sources'
     queryFn: () => read<{text:string}>('/import-text-revisions/' + source.textRevisionId) })
   const label = (index < 0 ? '已移除来源' : sourceName(batch.sources[index],index)) + ' · ' + position(source.locator)
   return <>
-    <Button type="link" onClick={() => setOpen(true)}>{label}</Button>
+    <Button type="link" style={{ whiteSpace: 'normal', height: 'auto', paddingInline: 0, textAlign: 'start' }}
+      onClick={() => setOpen(true)}>{label}</Button>
     <Modal open={open} title={label} footer={null} onCancel={() => setOpen(false)} loading={original.isPending}>
       <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{original.error?.message ?? original.data?.text}</Typography.Paragraph>
     </Modal>
@@ -137,7 +139,8 @@ export default function ReviewPage({ id }: { id: string }) {
             {c.oldValue && <Col xs={24} md={12}><Tag>原资料</Tag><Values value={c.oldValue} /></Col>}
             <Col xs={24} md={c.oldValue ? 12 : 24}><Tag color="blue">{c.corrected ? '已校正' : '候选值'}</Tag><Values value={value} /></Col>
           </Row>
-          <Radio.Group value={choice.decision} onChange={e => select(c,{decision:e.target.value,fieldPaths:[]})}>
+          <Radio.Group value={choice.decision} onChange={e => select(c,{decision:e.target.value,fieldPaths:[]})}
+            style={{ display: 'flex', flexWrap: 'wrap', rowGap: 8 }}>
             {(!c.oldValue || !single(c.kind)) && <Radio value="add">新增</Radio>}
             {c.oldValue && <><Radio value="supplement">补充</Radio><Radio value="replace">替换</Radio></>}
             <Radio value="skip">跳过</Radio>

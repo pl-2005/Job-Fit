@@ -108,7 +108,7 @@ export default function ImportPage({ id }: { id?: string }) {
   if (id && (!batch.data || ['done','discarded'].includes(batch.data.state)))
     return <Result title={batch.error?.message ?? '该导入已结束'} extra={<Button href="#/imports">新建导入</Button>} />
   return <Flex vertical gap="large">
-    <Flex align="center" gap="small">
+    <Flex align="center" gap="small" wrap>
       <Button type="text" href="#/" icon={<ArrowLeftOutlined />} aria-label="返回我的资料" />
       <Typography.Title level={2} style={{ margin: 0 }}>导入资料</Typography.Title>
     </Flex>

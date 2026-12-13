@@ -37,12 +37,12 @@ function ContactList({ name, label }: { name: 'contacts' | 'links'; label: strin
   return <Form.List name={name}>
     {(fields, { add, remove }) => <>
       <Typography.Title level={4}>{label}</Typography.Title>
-      {fields.map(row => <Flex align="start" gap={10} key={row.key}>
+      {fields.map(row => <Flex align="start" gap={10} key={row.key} wrap>
         <Form.Item name={[row.name, 'id']} hidden><Input /></Form.Item>
-        <Form.Item name={[row.name, 'label']} rules={required} style={{ flex: 1, minWidth: 0, marginBottom: 12 }}>
+        <Form.Item name={[row.name, 'label']} rules={required} style={{ flex: '1 1 120px', minWidth: 0, marginBottom: 12 }}>
           <Input aria-label="名称" placeholder={name === 'links' ? '作品集' : '邮箱'} />
         </Form.Item>
-        <Form.Item name={[row.name, 'value']} rules={required} style={{ flex: 2, minWidth: 0, marginBottom: 12 }}>
+        <Form.Item name={[row.name, 'value']} rules={required} style={{ flex: '2 1 160px', minWidth: 0, marginBottom: 12 }}>
           <Input aria-label={label} placeholder={label} />
         </Form.Item>
         <Button aria-label={'移除' + label} icon={<DeleteOutlined />} onClick={() => remove(row.name)} />
@@ -59,8 +59,8 @@ export function FieldsForm({ kind }: { kind: Kind }) {
     case 'identity':
       return <>
         <Row gutter={12}>
-          <Col span={12}>{field('nameZh', '中文姓名')}</Col>
-          <Col span={12}>{field('nameEn', '英文姓名')}</Col>
+          <Col xs={24} sm={12}>{field('nameZh', '中文姓名')}</Col>
+          <Col xs={24} sm={12}>{field('nameEn', '英文姓名')}</Col>
         </Row>
         {field('headline', '求职标题')}{field('location', '所在地')}
         <ContactList name="contacts" label="联系方式" />
@@ -78,8 +78,8 @@ export function FieldsForm({ kind }: { kind: Kind }) {
         {field('title', title, true)}
         {org && field('organization', org)}
         {kind !== 'language' && <Row gutter={12}>
-          <Col span={12}>{monthField('startMonth', '开始月份')}</Col>
-          <Col span={12}>{monthField('endMonth', '结束月份')}</Col>
+          <Col xs={24} sm={12}>{monthField('startMonth', '开始月份')}</Col>
+          <Col xs={24} sm={12}>{monthField('endMonth', '结束月份')}</Col>
         </Row>}
         {field('facts', '说明与成果（每行一项）', false, true)}
         {field('url', '相关链接')}

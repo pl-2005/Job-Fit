@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Avatar, Breadcrumb, Button, ConfigProvider, Flex, Grid, Layout, Menu, Tooltip, Typography, theme } from 'antd'
+import { Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout, Menu, Tooltip, Typography, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { FileTextOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined,
+import { FileTextOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, MoonOutlined,
   ScheduleOutlined, SettingOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
 import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
@@ -21,6 +21,7 @@ const navigation = [
   { key: 'profile', icon: <UserOutlined />, label: '我的资料' },
   { key: 'resumes', icon: <FileTextOutlined />, label: '简历工作台', disabled: true, title: '开发中' },
   { key: 'applications', icon: <ScheduleOutlined />, label: '投递与复盘', disabled: true, title: '开发中' },
+  { key: 'settings', icon: <SettingOutlined />, label: '模型服务' },
 ]
 
 const avatarSize = 34
@@ -33,15 +34,22 @@ const menuIndent = (collapsedSiderWidth - siderBorderWidth - menuIconSize) / 2 -
 
 function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: () => void }) {
   const [compact, toggleMenu] = usePreference('jobfit.compact')
+  const [drawer, setDrawer] = useState(false)
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
-  const { breadcrumbs, page } = useRoute()
+  const { breadcrumbs, page, route } = useRoute()
   const profile = useProfile()
   const photos = usePhotos()
   const avatar = photos.data?.find(photo => photo.id === profile.data?.profile.avatarPhotoId)
   const collapsed = compact || !screens.lg
   const border = `${siderBorderWidth}px solid ${token.colorBorderSecondary}`
   const labelMotion = { opacity: collapsed ? 0 : 1, transition: `opacity ${token.motionDurationMid}` }
+  // 收起时只显示图标，用 Tooltip 补回名称。
+  const items = collapsed ? navigation.map(item => ({ ...item, label: <Tooltip title={item.label}>{item.label}</Tooltip> })) : navigation
+  function navigate(key: string) {
+    setDrawer(false)
+    location.hash = key === 'settings' ? '#/settings/models' : '#/'
+  }
   return <Layout style={{ minHeight: '100vh' }}>
     {screens.sm && <Layout.Sider width={216} collapsedWidth={collapsedSiderWidth} theme="light" collapsible collapsed={collapsed}
       trigger={null} style={{ background: token.colorBgContainer, borderInlineEnd: border }}>
@@ -63,24 +71,31 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
       </Flex>
       {/* Keep the inline layout while the sider animates so the icons stay anchored. */}
       <Menu mode="inline" inlineCollapsed={false} inlineIndent={menuIndent}
-        aria-label="主导航" selectedKeys={['profile']} items={navigation}
-        onClick={() => { location.hash = '#/' }}
+        aria-label="主导航" selectedKeys={[route]} items={items}
+        onClick={({ key }) => navigate(key)}
         style={{ borderInlineEnd: 0 }} styles={{ itemContent: labelMotion }} />
     </Layout.Sider>}
     <Layout>
       <Layout.Header style={{ background: token.colorBgContainer, borderBottom: border, paddingInline: screens.md ? 36 : 16 }}>
-        <Flex align="center" justify="space-between" style={{ height: '100%' }}>
-          <Breadcrumb items={breadcrumbs} />
+        <Flex align="center" justify="space-between" gap="small" style={{ height: '100%' }}>
+          <Flex align="center" gap="small" style={{ flex: 1, minWidth: 0 }}>
+            {!screens.sm && <Button type="text" aria-label="打开导航" icon={<MenuOutlined />}
+              onClick={() => setDrawer(true)} />}
+            <Breadcrumb className="workspace-breadcrumb" items={breadcrumbs}
+              style={{ minWidth: 0 }} />
+          </Flex>
           <Flex align="center" gap="small">
-            <Tooltip title="模型服务">
-              <Button href="#/settings/models" aria-label="模型服务" type="text" icon={<SettingOutlined />} />
-            </Tooltip>
             <Tooltip title={dark ? '浅色主题' : '暗黑主题'}>
               <Button aria-label="切换主题" type="text" onClick={toggleTheme} icon={dark ? <SunOutlined /> : <MoonOutlined />} />
             </Tooltip>
           </Flex>
         </Flex>
       </Layout.Header>
+      {!screens.sm && <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" width={260}
+        title="Job-Fit" styles={{ body: { paddingInline: 0, paddingBlock: 8 } }}>
+        <Menu mode="inline" aria-label="主导航" selectedKeys={[route]} items={navigation}
+          onClick={({ key }) => navigate(key)} style={{ borderInlineEnd: 0 }} />
+      </Drawer>}
       <Layout.Content className="workspace-content">{page}</Layout.Content>
     </Layout>
   </Layout>
