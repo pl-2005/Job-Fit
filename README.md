@@ -25,12 +25,29 @@
 | --- | --- |
 | 文件与照片 | 在用户控制的 MinIO 建好私有桶。Java 使用 `MINIO_ENDPOINT`、`MINIO_BUCKET`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。私网使用 HTTPS，仅本机环回测试支持 HTTP。未绑定上传默认 24 小时后回收 |
 | Java 与 Agent | 运行 `./scripts/start-agent.ps1`。两个服务通过本机回环或 Compose 内网通信，双向 RPC 均无需身份认证。请勿向不受信任的网络开放内部接口。用户确认、材料范围校验和模型供应商密钥仍然生效 |
-| 在线文字提取 | `EXTRACT_ENDPOINT` 为 Responses 兼容服务基础地址（含版本路径，不含 /responses），`EXTRACT_MODEL` 为模型标识，`EXTRACT_KEY` 为密钥 |
-| 扫描页 OCR | `OCR_ENDPOINT` 为 Gemini Generate Content 兼容服务基础地址（含版本路径，不含 /models），另设 `OCR_MODEL` 和 `OCR_KEY` |
 
-当前模型路由来自环境变量。首次解析在创建或追加来源时执行，解析重试、OCR 和在线提取使用后台任务。在线结果不明时不自动再次发送。
+### 模型服务
+
+升级后运行 `uv sync --locked --project agent` 安装加密依赖，并重启 Agent 和 Java 服务。供应商、模型、协议和 API Key 统一在顶栏齿轮「模型服务」配置。旧版模型环境变量不再读取，已有用户需在页面重新录入。保存并启用后无需重启。
+
+1. 点击「添加供应商」，输入名称、协议、API 基础地址和密钥。地址通常以 `/v1` 结尾，省略下表的请求路径。仅本机环回地址允许 HTTP。测试连接使用 `GET /models`，未提供模型列表的兼容服务可以直接验证模型。
+2. 在供应商下添加模型，填写显示名称和上游模型 ID。选择能力后点击「验证能力」。每项向指定供应商发送一个项目样例，可能计费，不使用简历内容。验证标识可在 30 分钟内用于启用。
+3. 选择默认文本模型（文本、结构化输出）和默认视觉模型（OCR）。两项可独立配置，也可共用通过相应验证的模型。展开「按任务配置」可覆盖默认值。补查证据还需要工具调用能力，音视频目前不开放绑定。
+4. 点击「保存并启用」提交整个草稿。验证或版本校验失败时保留原生效版本。更换地址或协议需重新录入密钥。修改连接、密钥、上游 ID 或输入上限后需重新验证相关模型。
+
+| 协议 | 请求路径 | 可验证输入 |
+| --- | --- | --- |
+| OpenAI Responses | `/responses` | 文本、图像 |
+| OpenAI Chat Completions | `/chat/completions` | 文本、图像 |
+| Anthropic Messages | `/messages` | 文本、图像 |
+
+浏览器只在编辑时暂存新密钥，读取配置时仅返回是否已配置。Agent 用 AES-256-GCM 加密后存入 Agent 库，库外主密钥首次初始化时自动生成。本机文件为 `agent/.secrets/master-v1.key`，Compose 使用 `agent-secrets` 持久卷。请将主密钥与数据库分开安全备份，恢复时必须匹配，切勿提交到版本库。不要将模型密钥写入前端环境变量。
+
+首次解析在创建或追加来源时执行，解析重试、OCR 和在线提取使用后台任务。发送前复验生效配置修订，配置变更需重新预览。在线结果不明时不自动再次发送。
 
 ### 代码与验证
+
+- [模型设置页面](web/src/settings/) 管理编辑草稿、验证和任务绑定。[Java 设置网关](backend/src/main/java/dev/jobfit/settings/) 提供同源接口，[Agent 模型模块](agent/model_settings/) 负责协议适配、设置事务与加密存储。联调测试使用环回模拟供应商覆盖三种协议、模型切换与过期预览。
 
 - [Web](web/src/) 的 `app` 管理路由、布局和主题，`profile/imports`、`profile/photos` 使用独立的懒加载页面。共享请求、上传与任务订阅位于 `shared`。浏览器本地存储主题、侧栏偏好和上次导入批次 ID。
 - [文件服务](backend/src/main/java/dev/jobfit/files/) 处理上传、用途绑定和私有对象读写。[导入模块](backend/src/main/java/dev/jobfit/imports/) 负责解析、候选与任务，正式资料通过 `ProfileImports` 写入。[Agent](agent/import_tasks.py) 按确认范围读取材料并在发送前复验授权。

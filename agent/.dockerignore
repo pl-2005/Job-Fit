@@ -3,3 +3,7 @@
 !uv.lock
 !main.py
 !config.py
+!import_tasks.py
+!model_settings/
+!model_settings/*.py
+!model_settings/schema.sql

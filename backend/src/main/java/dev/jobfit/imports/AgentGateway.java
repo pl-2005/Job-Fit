@@ -1,11 +1,9 @@
 package dev.jobfit.imports;
 
 import dev.jobfit.shared.api.ApiError;
-import java.net.http.HttpClient;
+import dev.jobfit.shared.agent.AgentClients;
 import java.time.Duration;
 import java.util.*;
-import org.springframework.core.env.Environment;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
@@ -14,13 +12,8 @@ import tools.jackson.databind.JsonNode;
 class AgentGateway {
     private final RestClient client;
 
-    AgentGateway(Environment env) {
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(Duration.ofSeconds(4)).build());
-        factory.setReadTimeout(Duration.ofSeconds(12));
-        client = RestClient.builder().baseUrl(env.getProperty("AGENT_URL",
-            "http://127.0.0.1:"+env.getProperty("AGENT_PORT","8000"))+"/internal/v1/agent")
-            .requestFactory(factory).build();
+    AgentGateway(AgentClients clients) {
+        client = clients.withTimeout(Duration.ofSeconds(12));
     }
 
     Map<String,Object> route(String purpose) {
@@ -32,7 +25,7 @@ class AgentGateway {
             route.put("configRevision",body.get("configRevision").asInt());
             return route;
         } catch (Exception e) {
-            throw new ApiError.Failure(503,"MODEL_UNAVAILABLE","请检查 Agent 服务和对应模型配置，或使用本地核对与补录",Map.of());
+            throw new ApiError.Failure(503,"MODEL_UNAVAILABLE","请检查 Agent 服务并在「模型服务」中启用对应模型，或使用本地核对与补录",Map.of());
         }
     }
 

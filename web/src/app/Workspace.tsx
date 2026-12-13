@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Avatar, Breadcrumb, Button, ConfigProvider, Flex, Grid, Layout, Menu, Tooltip, Typography, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { FileTextOutlined, MenuFoldOutlined, MenuUnfoldOutlined, MoonOutlined,
-  ScheduleOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
+  ScheduleOutlined, SettingOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
 import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
 import { usePhotos } from '../profile/photos/queries'
@@ -71,9 +71,14 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
       <Layout.Header style={{ background: token.colorBgContainer, borderBottom: border, paddingInline: screens.md ? 36 : 16 }}>
         <Flex align="center" justify="space-between" style={{ height: '100%' }}>
           <Breadcrumb items={breadcrumbs} />
-          <Tooltip title={dark ? '浅色主题' : '暗黑主题'}>
-            <Button aria-label="切换主题" type="text" onClick={toggleTheme} icon={dark ? <SunOutlined /> : <MoonOutlined />} />
-          </Tooltip>
+          <Flex align="center" gap="small">
+            <Tooltip title="模型服务">
+              <Button href="#/settings/models" aria-label="模型服务" type="text" icon={<SettingOutlined />} />
+            </Tooltip>
+            <Tooltip title={dark ? '浅色主题' : '暗黑主题'}>
+              <Button aria-label="切换主题" type="text" onClick={toggleTheme} icon={dark ? <SunOutlined /> : <MoonOutlined />} />
+            </Tooltip>
+          </Flex>
         </Flex>
       </Layout.Header>
       <Layout.Content className="workspace-content">{page}</Layout.Content>

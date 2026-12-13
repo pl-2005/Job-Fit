@@ -468,7 +468,17 @@
     "/agent/settings/providers/check": {
       "post": {
         "operationId": "checkAgentProvider",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -492,8 +502,12 @@
                   },
                   "protocol": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
+                    "enum": [
+                      "openai_responses",
+                      "openai_chat_completions",
+                      "anthropic_messages"
+                    ],
+                    "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
                   },
                   "apiKey": {
                     "type": "string",
@@ -572,7 +586,17 @@
     "/agent/settings/models/check": {
       "post": {
         "operationId": "checkAgentModel",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -631,8 +655,12 @@
                       },
                       "protocol": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
+                        "enum": [
+                          "openai_responses",
+                          "openai_chat_completions",
+                          "anthropic_messages"
+                        ],
+                        "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
                       },
                       "apiKey": {
                         "type": "string",
@@ -775,13 +803,24 @@
           "503": {
             "$ref": "#/components/responses/Http503"
           }
-        }
+        },
+        "description": "向所选协议端点发送项目样例。验证标识有效期 30 分钟，绑定供应商、密钥、协议、地址、模型和输入上限。"
       }
     },
     "/agent/settings/models": {
       "put": {
         "operationId": "enableAgentSettings",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -822,8 +861,12 @@
                         },
                         "protocol": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 32
+                          "enum": [
+                            "openai_responses",
+                            "openai_chat_completions",
+                            "anthropic_messages"
+                          ],
+                          "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
                         },
                         "apiKey": {
                           "type": "string",
@@ -996,7 +1039,8 @@
           "503": {
             "$ref": "#/components/responses/Http503"
           }
-        }
+        },
+        "description": "原子启用供应商、模型与用途绑定。新供应商或变更地址、协议时必须提供密钥。未变更的模型可复用已启用的验证结果。"
       }
     },
     "/business/executions/{attemptId}/send-authorization": {
@@ -1272,8 +1316,12 @@
           },
           "protocol": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 32
+            "enum": [
+              "openai_responses",
+              "openai_chat_completions",
+              "anthropic_messages"
+            ],
+            "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
           },
           "modelId": {
             "type": "string",
@@ -3235,8 +3283,12 @@
               },
               "protocol": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 32
+                "enum": [
+                  "openai_responses",
+                  "openai_chat_completions",
+                  "anthropic_messages"
+                ],
+                "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
               },
               "modelId": {
                 "type": "string",
@@ -4322,8 +4374,8 @@
                       "video"
                     ]
                   },
-                  "minItems": 6,
-                  "maxItems": 1
+                  "minItems": 1,
+                  "maxItems": 6
                 }
               },
               "required": [
@@ -4358,8 +4410,12 @@
           },
           "protocol": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 32
+            "enum": [
+              "openai_responses",
+              "openai_chat_completions",
+              "anthropic_messages"
+            ],
+            "description": "供应商接口协议，文本和视觉可分别绑定任一已验证模型。"
           },
           "endpoint": {
             "type": "string",

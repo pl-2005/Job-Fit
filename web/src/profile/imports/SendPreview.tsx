@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Flex, Image, Modal, Spin, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { read, writer } from '../../shared/api'
+import { useTask, type Task } from '../../shared/useTask'
+import { protocols, type Protocol } from '../../settings/models'
 import { position, reviewUrl, sourceName, type Batch, type Unit } from './model'
 
 type Purpose = 'import_extract' | 'ocr'
-import { useTask, type Task } from '../../shared/useTask'
 type Preview = { id: string; inputHash: string; version: number
-  route: { providerName: string; modelName: string; endpoint: string }
+  route: { providerName: string; modelName: string; endpoint: string; protocol: Protocol; upstreamModelId: string }
   materials: { id: string; locator: Unit['locator']; previewText: string | null }[] }
 
 export function SendPreview({ batch, purpose, unitIds, close }: {
@@ -53,10 +54,10 @@ export function SendPreview({ batch, purpose, unitIds, close }: {
         onClick={() => decision.mutate('confirm')}>{waiting ? '正在整理' : '确认发送'}</Button>}
     </Flex>}>
     {preview.isLoading && <Spin />}
-    {message && <Alert type="error" title={message} />}
+    {message && <Alert type="error" title={message} action={<Button href="#/settings/models">模型服务</Button>} />}
     {info && <Flex vertical gap="middle">
-      <Alert type="info" title={info.route.providerName + ' · ' + info.route.modelName}
-        description={'仅发送以下材料至 ' + info.route.endpoint + '。整理结果需另行核对。'} />
+      <Alert type="info" title={info.route.providerName + ' · ' + info.route.modelName + ' · ' + protocols[info.route.protocol].label}
+        description={'仅发送以下材料至 ' + info.route.endpoint + '，模型 ID 为 ' + info.route.upstreamModelId + '。整理结果需另行核对。'} />
       <Flex vertical gap="small" style={{maxHeight:'50vh',overflow:'auto'}}>
         {info.materials.map(m => {
           const index = batch.sources.findIndex(s => s.units.some(u => u.id === m.id))

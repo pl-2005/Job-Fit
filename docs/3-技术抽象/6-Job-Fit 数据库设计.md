@@ -135,6 +135,7 @@
 | `provider_model` | `provider_id u→provider`，`label s(120)`，`upstream_model_id s(200)`，`max_input_tokens? i`，`retired_at? ts` | `(provider_id,upstream_model_id)` |
 | `model_capability` | `model_id u→provider_model`，`capability s(24)`，`validation_state s(16)`，`checked_at ts`，`limits j` 能力验证边界 | `PK(model_id,capability)` |
 | `model_validation_run` | `candidate_hash char(64)` 候选端点、协议和上游模型的摘要，`checks j` 验证结果及限制，`expires_at ts`，`created_at ts` | `(candidate_hash,created_at DESC)`，`(expires_at)`。保存启用时按验证 ID 和候选摘要复验 |
+| `settings_command` | `operation text`，`command_id u`，`digest char(64)` 键控摘要，`result j` 无密钥回执，`created_at ts` | `PK(operation,command_id)`，保留 24 小时 |
 | `route_config` | `revision_no i`，`active b`，`created_at ts` | `UNIQUE(revision_no)`，部分唯一 `(active) WHERE active` |
 | `route_binding` | `config_id u→route_config`，`purpose s(32)` 默认组或任务用途，`model_id u→provider_model`，`route_snapshot j` 供应商端点、协议、上游模型与已验证限制 | `PK(config_id,purpose)`，缺少任务级绑定才按能力组解析默认模型 |
 | `agent_execution` | 业务 `attempt_id u PK`，`task_id u`，`unit_id u`，`kind s(32)`，`input_hash char(64)`，`request_hash char(64)`，`request_snapshot j` 续接所需的确认标识和冻结引用，`provider_request_id? s(200)` 供应商对账标识，`send_phase s(24)`，`phase s(24)`，`seq l`，`checkpoint_ref? s(200)`，`output? j` 校验后的候选或暂停点，`error? j`，`updated_at ts` | `(task_id,unit_id)`，`(phase,updated_at)` |

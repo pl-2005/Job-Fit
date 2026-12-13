@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, Empty, Flex, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { read, writer } from '../shared/api'
+import { CheckTags, ModelDialog } from './ModelDialog'
+import { ProviderDialog } from './ProviderDialog'
+import { Routing } from './Routing'
+import { enableInput, protocols, updateProvider, upsert, withoutModels,
+  type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
+
+type Editor = { type: 'provider'; provider?: DraftProvider } |
+  { type: 'model'; provider: DraftProvider; model?: DraftModel }
+const key = ['settings','models'] as const
+const path = '/settings/models'
+
+export default function SettingsPage() {
+  const cache = useQueryClient()
+  const query = useQuery({ queryKey:key, queryFn:() => read<Settings>(path), retry:false })
+  const [changes,setChanges] = useState<Draft>()
+  const [editor,setEditor] = useState<Editor>()
+  const save = useMutation({
+    gcTime:0,
+    mutationFn: () => writer()<Settings>(path,'PUT',enableInput(changes!)),
+    onSuccess: result => {
+      cache.setQueryData(key,result)
+      setChanges(undefined)
+      cache.removeQueries({ queryKey:['sendPreview'] })
+    },
+    onError: () => cache.invalidateQueries({queryKey:key}),
+  })
+  useEffect(() => {
+    if (!changes) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true }
+    window.addEventListener('beforeunload',warn)
+    return () => window.removeEventListener('beforeunload',warn)
+  },[changes])
+
+  if (!query.data) return query.isPending ? <Skeleton active /> :
+    <Result status="warning" title="无法读取模型服务" subTitle={query.error?.message}
+      extra={<Button onClick={() => query.refetch()}>重试</Button>} />
+
+  const active = query.data
+  const draft: Draft = changes ?? active
+  const conflict = draft.activeRevision !== active.activeRevision
+  const close = () => setEditor(undefined)
+  function update(value: Draft) {
+    save.reset()
+    setChanges(value)
+    close()
+  }
+  function removeProvider(id:string) {
+    const ids = draft.models.filter(m => m.providerId === id).map(m => m.id)
+    update({ ...withoutModels(draft,ids), providers:draft.providers.filter(p => p.id !== id) })
+  }
+  function action(label:string, icon:React.ReactNode, onClick:()=>void) {
+    return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
+      disabled={save.isPending} onClick={onClick} /></Tooltip>
+  }
+  return <Flex vertical gap="large">
+    <Flex align="center" justify="space-between" gap="small" wrap>
+      <Flex gap="small" align="center">
+        <Button icon={<ArrowLeftOutlined />} type="text" aria-label="返回我的资料" href="#/" />
+        <Typography.Title level={2} style={{margin:0}}>模型服务</Typography.Title>
+        <Tag color={active.activeRevision ? 'success' : 'default'}>{active.activeRevision ? '已启用 · v'+active.activeRevision : '未配置'}</Tag>
+      </Flex>
+      <Flex gap="small">
+        {changes && <Popconfirm title="放弃草稿并载入生效配置？" onConfirm={() => {setChanges(undefined); save.reset()}}>
+          <Button disabled={save.isPending}>放弃修改</Button>
+        </Popconfirm>}
+        <Button type="primary" disabled={!changes || conflict} loading={save.isPending} onClick={() => save.mutate()}>保存并启用</Button>
+      </Flex>
+    </Flex>
+    {changes && <Alert type={conflict ? 'warning' : 'info'} showIcon title={conflict
+      ? '生效版本已变化，草稿仍保留。请核对后放弃修改并载入新版本。'
+      : '更改尚未启用。离开本页会丢失草稿，保存后需重新确认未发送的任务。'} />}
+    {save.error && <Alert type="error" showIcon title={save.error.message} />}
+    {save.isSuccess && !changes && <Alert type="success" title="模型配置已启用" showIcon />}
+    <Row gutter={[20,20]}>
+      <Col xs={24} lg={14}>
+        <Card title="供应商与模型" extra={<Button icon={<PlusOutlined />} disabled={save.isPending}
+          onClick={() => setEditor({type:'provider'})}>添加供应商</Button>}>
+          {!draft.providers.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无供应商" />}
+          <Flex vertical gap="middle">
+            {draft.providers.map(p => <Card key={p.id} size="small">
+              <Flex align="start" justify="space-between" gap="small" wrap>
+                <Flex vertical gap={4} style={{minWidth:0}}>
+                  <Typography.Text strong>{p.name}</Typography.Text>
+                  <Typography.Text type="secondary">{protocols[p.protocol].label} · {p.endpoint}</Typography.Text>
+                  <Typography.Text type="secondary">API Key {p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}</Typography.Text>
+                </Flex>
+                <Flex align="center">
+                  {action('编辑供应商',<EditOutlined />,() => setEditor({type:'provider',provider:p}))}
+                  <Popconfirm title="移除此供应商、所属模型和绑定？" onConfirm={() => removeProvider(p.id)}>
+                    <Button type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} aria-label="移除供应商" />
+                  </Popconfirm>
+                  <Button icon={<PlusOutlined />} disabled={save.isPending}
+                    onClick={() => setEditor({type:'model',provider:p})}>添加模型</Button>
+                </Flex>
+              </Flex>
+              {draft.models.filter(m => m.providerId===p.id).map(m => <Flex key={m.id} align="center"
+                justify="space-between" gap="small" style={{marginTop:16}} wrap>
+                <Flex vertical gap={4}>
+                  <Typography.Text strong>{m.label}</Typography.Text>
+                  <Typography.Text type="secondary">{m.upstreamModelId}{m.maxInputTokens ? ' · '+m.maxInputTokens+' tokens' : ''}</Typography.Text>
+                  <CheckTags checks={m.capabilities} />
+                </Flex>
+                <Flex>
+                  {action('编辑模型',<EditOutlined />,() => setEditor({type:'model',provider:p,model:m}))}
+                  <Popconfirm title="移除此模型和关联绑定？" onConfirm={() => update(withoutModels(draft,[m.id]))}>
+                    <Button aria-label="删除模型" type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} />
+                  </Popconfirm>
+                </Flex>
+              </Flex>)}
+            </Card>)}
+          </Flex>
+        </Card>
+      </Col>
+      <Col xs={24} lg={10}><Routing draft={draft} active={active} update={update} disabled={save.isPending} /></Col>
+    </Row>
+    {editor?.type==='provider' && <ProviderDialog provider={editor.provider} close={close}
+      save={p => update(updateProvider(draft,p))} />}
+    {editor?.type==='model' && <ModelDialog provider={editor.provider} model={editor.model} close={close}
+      save={m => update({...draft,models:upsert(draft.models,m)})} />}
+  </Flex>
+}

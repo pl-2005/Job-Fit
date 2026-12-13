@@ -20,12 +20,8 @@ services:
       DB_HOST: postgres
       AGENT_PASSWORD: ${AGENT_PASSWORD}
       BUSINESS_URL: http://backend:8080
-      EXTRACT_MODEL: ${EXTRACT_MODEL:-}
-      EXTRACT_ENDPOINT: ${EXTRACT_ENDPOINT:-}
-      EXTRACT_KEY: ${EXTRACT_KEY:-}
-      OCR_MODEL: ${OCR_MODEL:-}
-      OCR_ENDPOINT: ${OCR_ENDPOINT:-}
-      OCR_KEY: ${OCR_KEY:-}
+    volumes:
+      - agent-secrets:/agent/.secrets
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,3 +43,4 @@ services:
         condition: service_healthy
 volumes:
   pgdata:
+  agent-secrets:

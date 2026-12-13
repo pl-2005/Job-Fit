@@ -33,8 +33,8 @@
 | --- | --- | --- | --- |
 | Python 服务与依赖 | Python 3.13、FastAPI、Uvicorn、Pydantic v2、psycopg、uv | FastAPI 和 Uvicorn 提供服务运行环境，Pydantic 校验结构化数据，psycopg 连接 PostgreSQL，uv 管理 Python 依赖。 | Python 可直接使用所选模型与 Agent 库。Java 与 Python 分工保留各自生态的优势，也带来两套构建链路和跨服务联调成本。 |
 | Agent 编排与模型集成 | LangGraph 1.x、LangChain 1.x | LangGraph 支持带执行状态、分支和暂停续接的工作流，LangChain 提供模型、工具和结构化输出的集成方式。 | 证据补查可能等待用户补充后继续，单次模型调用无法覆盖这类过程。采用可持久化编排可复用暂停与恢复能力，仍需验证检查点兼容性和续接结果。 [LangGraph 持久化](https://docs.langchain.com/oss/python/langgraph/persistence) |
-| 文本任务 | OpenAI Responses 协议适配、LangChain、供应商 SDK、Pydantic 和 JSON Schema | 用模型处理资料提取、岗位分析、简历生成与改稿。模型集成和 SDK 支持接入，JSON Schema 表达预期输出结构，Pydantic 在本地校验结果。 | 导入候选和改稿建议需要可审阅的结构化结果，证据补查需要模型支持受限的只读工具。接入时验证输出与工具调用稳定性、上下文容量和费用。 |
-| OCR 和面试媒体 | Gemini Generate Content 协议与候选模型，首版优先验证 | 以扫描页图像验证 OCR，以原始音频和带声视频分别验证面试分析。 | 直接处理原始媒体可减少本机转码和独立语音识别环节。按模型和输入类型验证识别效果、上传限制、文件留存及额度。通过图像验证的组合可用于 OCR，面试媒体能力不足时保留文本处理或手工录入。 |
+| 文本任务 | OpenAI Responses、OpenAI Chat Completions、Anthropic Messages 兼容协议，httpx、Pydantic 和 JSON Schema | 用模型处理资料提取、岗位分析、简历生成与改稿。Python 按供应商协议组织请求并解析响应，JSON Schema 表达预期输出结构，Pydantic 在本地校验结果。 | 导入候选和改稿建议需要可审阅的结构化结果，证据补查需要模型支持受限的只读工具。接入时验证输出与工具调用稳定性、上下文容量和费用。 |
+| OCR 和面试媒体 | 视觉与文本共用三种协议适配器，通过前端分别绑定模型 | 以随机生成的数字图片验证 OCR。音视频需分别验证，当前未开放绑定。 | 直接处理原始媒体可减少本机转码和独立语音识别环节。按模型和输入类型验证识别效果、上传限制、文件留存及额度。通过图像验证的组合可用于 OCR，面试媒体能力不足时保留文本处理或手工录入。 |
 | 多轮改稿 | 有限上下文、摘要、近期对话与按需召回 | 在目标模型的输入预算内保留当前草稿和近期讨论，通过摘要与相关旧消息延续此前的修改意图。 | 逐轮附带完整会话会增加费用并占用可用上下文。以长会话样本检查计数误差、摘要遗漏、召回效果和成本。 |
 | Agent 诊断与模型评测 | OpenTelemetry、可选 LangSmith | OpenTelemetry 关联 Agent 执行与业务任务的诊断信息，LangSmith 可用于脱敏样本评测。 | 跨服务关联便于区分模型调用与业务侧故障。在线追踪默认关闭，以降低私密资料进入外部诊断渠道的风险。 [LangSmith 敏感数据处理](https://docs.langchain.com/langsmith/mask-inputs-outputs) |
 

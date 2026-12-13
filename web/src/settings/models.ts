@@ -1,0 +1,99 @@
+export const protocols = {
+  openai_responses: { label: 'OpenAI Responses', endpoint: 'https://api.openai.com/v1', path: '/responses' },
+  openai_chat_completions: { label: 'OpenAI Chat Completions', endpoint: 'https://api.openai.com/v1', path: '/chat/completions' },
+  anthropic_messages: { label: 'Anthropic Messages', endpoint: 'https://api.anthropic.com/v1', path: '/messages' },
+} as const
+
+export const capabilityNames = {
+  text: '文本', structured_output: '结构化输出', tool_calling: '工具调用', ocr: '视觉识别 / OCR',
+  audio: '音频', video: '视频',
+}
+export const taskNames = {
+  import_extract: '提取资料候选', ocr: '扫描页识别', job_analyze: '分析岗位描述',
+  evidence_lookup: '补查经历证据', resume_generate: '生成简历', resume_revise: '修改简历草稿',
+  chat_compress: '压缩会话', chat_recall: '召回上下文', pdf_adjust: '调整 PDF 排版',
+  interview_text: '整理面试文本', interview_media: '分析面试音视频',
+}
+export type Protocol = keyof typeof protocols
+export type Capability = keyof typeof capabilityNames
+export type Task = keyof typeof taskNames
+export type Group = 'default_text' | 'default_multimodal'
+export type Purpose = Task | Group
+export type Provider = {
+  id: string; name: string; endpoint: string; protocol: Protocol; keyConfigured: boolean
+}
+export type Check = { kind: Capability; state: 'passed' | 'failed' | 'unverified'; checkedAt: string | null }
+export type Model = {
+  id: string; providerId: string; label: string; upstreamModelId: string; maxInputTokens: number | null
+  capabilities: Check[]
+}
+export type Binding = { purpose: Purpose; modelId: string }
+export type Settings = {
+  activeRevision: number | null
+  providers: Provider[]
+  models: Model[]
+  bindings: Binding[]
+  capabilitiesByPurpose: { purpose: Task; requires: Capability[] }[]
+}
+
+export type DraftProvider = Provider & { apiKey?: string }
+export type DraftModel = Model & { validationIds?: string[] }
+export type Draft = Omit<Settings, 'providers' | 'models'> & { providers: DraftProvider[]; models: DraftModel[] }
+
+export const groups: { purpose: Group; name: string; requires: Capability[] }[] = [
+  { purpose: 'default_text', name: '默认文本模型', requires: ['text','structured_output'] },
+  { purpose: 'default_multimodal', name: '默认视觉模型', requires: ['ocr'] },
+]
+
+export function usable(model: Model, needs: Capability[]) {
+  return needs.every(kind => model.capabilities.some(c => c.kind === kind && c.state === 'passed'))
+}
+
+export function modelName(settings: Settings, id?: string) {
+  const m = settings.models.find(row => row.id === id)
+  return m ? m.label + ' · ' + settings.providers.find(p => p.id === m.providerId)?.name : '未配置'
+}
+
+export function bound(settings: Settings, purpose: Purpose) {
+  return settings.bindings.find(b => b.purpose === purpose)?.modelId
+}
+
+export function effective(settings: Settings, purpose: Purpose) {
+  const id = bound(settings,purpose)
+  if (id || purpose === 'interview_media' || purpose.startsWith('default_')) return id
+  return bound(settings, purpose === 'ocr' ? 'default_multimodal' : 'default_text')
+}
+
+export function updateProvider(draft: Draft, provider: DraftProvider) {
+  const previous = draft.providers.find(p => p.id === provider.id)
+  const invalidate = previous && (previous.protocol !== provider.protocol ||
+    previous.endpoint !== provider.endpoint || previous.apiKey !== provider.apiKey)
+  return {
+    ...draft, providers: upsert(draft.providers,provider),
+    models: draft.models.map(m => invalidate && m.providerId === provider.id
+      ? { ...m, capabilities: [], validationIds: [] } : m),
+  }
+}
+
+export function upsert<T extends {id: string}>(rows: T[], value: T) {
+  return rows.some(row => row.id === value.id)
+    ? rows.map(row => row.id === value.id ? value : row) : [...rows, value]
+}
+
+export function withoutModels(draft: Draft, ids: string[]): Draft {
+  return { ...draft, models: draft.models.filter(m => !ids.includes(m.id)),
+    bindings: draft.bindings.filter(b => !ids.includes(b.modelId)) }
+}
+
+export function providerInput({ id, name, endpoint, protocol, apiKey }: DraftProvider) {
+  return { id, name, endpoint, protocol, apiKey }
+}
+
+export function enableInput(draft: Draft) {
+  return {
+    expectedActiveRevision: draft.activeRevision,
+    providers: draft.providers.map(providerInput),
+    models: draft.models.map(({ capabilities, ...model }) => model),
+    bindings: draft.bindings,
+  }
+}

@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 .local/
+agent/.secrets/
 .venv/
 __pycache__/
 .pytest_cache/

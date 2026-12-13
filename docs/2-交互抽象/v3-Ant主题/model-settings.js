@@ -2,7 +2,8 @@
   const storageKey = 'jobfit-v3-model-settings';
   const protocols = [
     ['openai_responses', 'OpenAI Responses', 'https://api.openai.com/v1'],
-    ['custom', '自定义适配器', ''],
+    ['openai_chat_completions', 'OpenAI Chat Completions', 'https://api.openai.com/v1'],
+    ['anthropic_messages', 'Anthropic Messages', 'https://api.anthropic.com/v1'],
   ];
   const checks = [
     ['text', '文本', '结构化输出与工具调用'],
@@ -22,7 +23,7 @@
   ];
   const defaults = [
     ['text', '默认文本模型', ['text']],
-    ['multimodal', '默认多模态模型', ['ocr', 'media']],
+    ['multimodal', '默认视觉模型', ['ocr']],
   ];
 
   function element(tag, text, className) {
@@ -149,13 +150,14 @@
         const endpoint = input('baseUrl', provider?.baseUrl, 'https://example.com/v1');
         endpoint.type = 'url';
         const protocol = input('protocol', provider?.protocol, '适配器 ID');
+        protocol.readOnly = true;
         const key = input('apiKey', '', '接入后端后填写');
         key.type = 'password';
         key.required = false;
         key.disabled = true;
         function applyPreset() {
           const [value, , url] = protocols.find(([id]) => id === preset.value);
-          protocol.value = value === 'custom' ? '' : value;
+          protocol.value = value;
           endpoint.value = url;
         }
         if (!provider) applyPreset();
@@ -270,7 +272,7 @@
         const row = element('div', '', 'model-row');
         const summary = element('div', '', 'model-row-copy');
         summary.append(element('strong', provider.name), element('small', provider.protocol + ' · ' + provider.baseUrl),
-          element('small', 'API Key 需通过后端配置'));
+          element('small', '交互预览不保存 API Key'));
         row.append(summary, button('编辑供应商', event => editProvider(event.currentTarget, provider), { icon: 'edit' }),
           button('添加模型', event => editModel(event.currentTarget, provider), { icon: 'add' }));
         section.append(row);

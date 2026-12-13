@@ -12,12 +12,6 @@ def agent_config() -> dict[str, str]:
         "AGENT_PORT": "8000",
         "BUSINESS_URL": "",
         "BACKEND_PORT": "8080",
-        "EXTRACT_MODEL": "",
-        "EXTRACT_KEY": "",
-        "EXTRACT_ENDPOINT": "",
-        "OCR_MODEL": "",
-        "OCR_KEY": "",
-        "OCR_ENDPOINT": "",
     }
     env = Path(__file__).resolve().parents[1] / ".env"
     if env.is_file():

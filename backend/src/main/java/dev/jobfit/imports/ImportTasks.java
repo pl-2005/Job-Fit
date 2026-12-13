@@ -141,6 +141,11 @@ class ImportTasks {
     }
 
     View decide(UUID key,UUID id,Decision decision) {
+        if ("confirm".equals(decision.action())) {
+            var current = byConfirmation(id);
+            if (current.state.equals("awaiting_confirmation") && !current.route.equals(agent.route(current.purpose)))
+                throw new ApiError.Failure(409,"CONFIRMATION_STALE","模型服务配置已变化，请重新预览",Map.of());
+        }
         return tx.execute(s -> commands.execute("decideConfirmation",key,List.of(id,decision),202,() -> {
             var task = byConfirmation(id);
             repo.lockTask(task);

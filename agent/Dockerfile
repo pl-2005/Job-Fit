@@ -4,5 +4,7 @@ WORKDIR /agent
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 COPY main.py config.py import_tasks.py ./
+COPY model_settings/ model_settings/
+RUN install -d -m 700 -o 10001 /agent/.secrets
 USER 10001
 CMD [".venv/bin/uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { testServer } from './server.mjs'
+import { configure } from './settings.mjs'
 import { readFileSync } from 'node:fs'
 
 test('review is isolated, versioned, atomic and traceable', async t => {
@@ -56,12 +57,14 @@ test('review is isolated, versioned, atomic and traceable', async t => {
   assert.equal((await call(draftPath+'/candidates')).items[0].disposition,'invalidated')
   await call(draftPath+'/discard',{expectedVersion:3},204)
 
-  async function online(batch,purpose) {
+  let switchRoute
+  async function online(batch,purpose,protocol) {
     const request = {purpose,batchId:batch.id,unitIds:[batch.sources[0].units[0].id]}
     const task = await call('/tasks',request,202)
     const url = '/confirmations/'+task.pendingConfirmationIds[0]
     const preview = await call(url)
     assert.equal(preview.materials[0].id,request.unitIds[0])
+    assert.equal(preview.route.protocol,protocol)
     // Anonymous internal requests reach the task checks. A preview alone authorizes no material.
     const callback = new URL('/internal/v1/business/executions/' + task.id + '/',base)
     const query = '?confirmationId=' + preview.id
@@ -86,6 +89,18 @@ test('review is isolated, versioned, atomic and traceable', async t => {
     assert.fail('agent timeout')
   }
   if (process.env.JOBFIT_TEST_AGENT === '1') {
+    assert.equal((await fetch(base+'/settings/models')).status,401)
+    switchRoute = await configure(call,t.providerEndpoint)
+    const stale = await call('/imports',{pastedText:'技能：Java'},201)
+    const before = await call('/tasks',{purpose:'import_extract',batchId:stale.id,
+      unitIds:[stale.sources[0].units[0].id]},202)
+    const url = '/confirmations/'+before.pendingConfirmationIds[0]
+    const old = await call(url)
+    assert.equal(old.route.protocol,'openai_chat_completions')
+    const direct = await call('/imports',{pastedText:'技能：Java'},201)
+    await online(direct,'import_extract','openai_chat_completions')
+    await switchRoute()
+    await call(url+'/decision',{expectedVersion:1,action:'confirm',inputHash:old.inputHash},409)
     const changed = await call('/imports',{pastedText:'技能：SQL'},201)
     const selected = changed.sources[0].units[0]
     const pending = await call('/tasks',{purpose:'import_extract',batchId:changed.id,unitIds:[selected.id]},202)
@@ -95,8 +110,10 @@ test('review is isolated, versioned, atomic and traceable', async t => {
       {expectedVersion:1,action:'correct',text:'技能：SQL Server'},200,'PATCH')
     await call(confirm+'/decision',{expectedVersion:1,inputHash:preview.inputHash,action:'confirm'},409)
     const b = await call('/imports',{pastedText:'技能：Java'},201)
-    await online(b,'import_extract')
+    await online(b,'import_extract','openai_responses')
     assert.equal((await call('/imports/'+b.id+'/candidates')).items[0].extracted.label,'Java')
+    await switchRoute(1,1)
+    await online(await call('/imports',{pastedText:'技能：Java'},201),'import_extract','anthropic_messages')
   }
   if (process.env.JOBFIT_TEST_MINIO !== '1') return
   async function upload(name, bytes, purpose) {
@@ -126,8 +143,16 @@ test('review is isolated, versioned, atomic and traceable', async t => {
     assert.match(await events.text(),/"state":"failed"/)
     assert.equal((await call('/imports/'+data.id)).sources[0].units[0].text,'Java')
     if (process.env.JOBFIT_TEST_AGENT === '1') {
-      await online({...data,sources:[data.sources[5]]},'ocr')
+      await online({...data,sources:[data.sources[5]]},'ocr','anthropic_messages')
       assert.equal((await call('/imports/'+data.id)).sources[5].units[0].text,'技能：Java')
+      for (const [index,protocol] of [[0,'openai_responses'],[2,'openai_chat_completions']]) {
+        await switchRoute(1,index)
+        const bytes = readFileSync(new URL('../../target/fixtures/data.pdf',import.meta.url))
+        const file = await upload('ocr.pdf',bytes,'import')
+        const scan = await call('/imports',{fileIds:[file.id]},201)
+        await online(scan,'ocr',protocol)
+        assert.equal((await call('/imports/'+scan.id)).sources[0].units[0].text,'技能：Java')
+      }
     }
   }
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
