@@ -36,15 +36,6 @@ def headers(protocol, key):
     return {"Authorization": "Bearer " + key}
 
 
-def check_connection(provider, key):
-    try:
-        with httpx.Client(timeout=10, trust_env=False) as client:
-            response = client.get(provider.endpoint + "/models", headers=headers(provider.protocol, key))
-            return response.is_success and isinstance(response.json().get("data"), list)
-    except (httpx.HTTPError, ValueError, AttributeError):
-        return False
-
-
 def generate(client, route, key, instructions, text="", *, image=None, structured=False, tool=False):
     protocol = route["protocol"]
     payload = {"model": route["upstreamModelId"]}

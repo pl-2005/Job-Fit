@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from psycopg.types.json import Jsonb
 
-from . import protocols, registry, vault
+from . import catalog, protocols, registry, vault
 from .domain import Enable, ModelCheck, ProviderCheck, SettingsError
 
 router = APIRouter(prefix="/internal/v1/agent/settings")
@@ -80,9 +80,12 @@ def candidate_connection(provider_id, candidate):
 def check_provider(body):
     candidate = parse(ProviderCheck,body)
     provider,key = candidate_connection(candidate.providerId or uuid4(),candidate)
-    ok = protocols.check_connection(provider,key)
-    return dict(ok=ok,error=None if ok else error("PROVIDER_CHECK_FAILED",
-        "无法读取模型列表，请检查地址、密钥或供应商是否支持 GET /models")), None
+    models = catalog.discover(provider,key)
+    if models is None:
+        failure = error("PROVIDER_CHECK_FAILED",
+                        "无法读取模型列表，请检查地址、密钥或供应商是否支持 GET /models")
+        return dict(ok=False, models=[], error=failure), None
+    return dict(ok=True, models=models, error=None), None
 
 
 def check_model(body):

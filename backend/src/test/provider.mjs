@@ -25,7 +25,17 @@ export function fixtureProvider() {
     const openai = req.headers.authorization === 'Bearer fixture'
     if (!openai && !anthropic) { res.writeHead(401).end(); return }
     res.setHeader('Content-Type','application/json')
-    if (req.url === '/models') return res.end('{"data":[]}')
+    if (req.url === '/empty/models') return res.end('{"data":[]}')
+    if (req.url === '/aliases/models') return res.end('{"models":["custom","custom",{"id":"small","max_input_tokens":-1}]}')
+    if (req.url.startsWith('/cycle/models')) return res.end('{"data":[{"id":"a"}],"has_more":true,"last_id":"a"}')
+    if (req.url === '/bad/models') return res.end('{"error":"fixture"}')
+    if (req.url === '/models') return res.end(JSON.stringify({
+      data:[{id:'test',display_name:'Test',max_input_tokens:8192,private:'fixture'},
+        {id:'test'}, null, {id:''}, {id:'vision',name:'Vision'}, {id:'fixture'}],
+      has_more:anthropic, last_id:'vision'
+    }))
+    if (req.url === '/models?after_id=vision' && anthropic)
+      return res.end('{"data":[{"id":"next"}],"has_more":false}')
     if ((req.url === '/messages') !== anthropic) { res.writeHead(400).end(); return }
     let body = ''
     for await (const chunk of req) body += chunk

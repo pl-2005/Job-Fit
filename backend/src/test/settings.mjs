@@ -9,8 +9,13 @@ export async function configure(call, endpoint) {
   for (const protocol of ['openai_responses','anthropic_messages','openai_chat_completions']) {
     const provider = {id:randomUUID(), name:protocol, protocol, endpoint, apiKey:'fixture'}
     const {id:providerId,...details} = provider
-    assert.equal((await call('/settings/providers/check',{providerId,...details})).ok,true)
-    const model = {providerId, label:'Test', upstreamModelId:'test'}
+    const result = await call('/settings/providers/check',{providerId,...details})
+    assert.equal(result.ok,true)
+    assert.deepEqual(result.models,[
+      {id:'test',label:'Test',maxInputTokens:8192},{id:'vision',label:'Vision',maxInputTokens:null},
+      ...(protocol==='anthropic_messages' ? [{id:'next',label:'next',maxInputTokens:null}] : []),
+    ])
+    const model = {providerId, label:result.models[0].label, upstreamModelId:result.models[0].id}
     const validation = await call(path+'/check',{model,provider,capabilities:['text','structured_output','ocr','tool_calling']})
     assert.deepEqual(validation.checks.map(c=>c.state),Array(4).fill('passed'))
     providers.push(provider)
@@ -33,6 +38,18 @@ export async function configure(call, endpoint) {
     expectedActiveRevision:1, bindings:initial.bindings,
     providers: providers.map(({apiKey,...p}) => p),
     models: models.map(({validationIds,...m}) => m),
+  }
+  const check = details => call('/settings/providers/check',{providerId:providers[0].id,...details})
+  assert.equal((await check({})).models.length,2)
+  assert.deepEqual(await check({endpoint:endpoint+'/empty',apiKey:'fixture'}),{ok:true,models:[],error:null})
+  const aliases = await check({endpoint:endpoint+'/aliases',apiKey:'fixture'})
+  assert.deepEqual(aliases.models, ['custom','small'].map(id=>({id,label:id,maxInputTokens:null})))
+  for (const details of [{apiKey:'wrong'}, {endpoint:endpoint+'/bad',apiKey:'fixture'},
+    {endpoint:endpoint+'/cycle',apiKey:'fixture'}]) {
+    const failure = await check(details)
+    assert.equal(failure.ok,false)
+    assert.deepEqual(failure.models,[])
+    assert.ok(!JSON.stringify(failure).includes('fixture'))
   }
   await call('/settings/providers/check',{providerId:providers[0].id,endpoint:endpoint+'/another'},422)
   await call(path,{...cleaned,bindings:[{purpose:'interview_media',modelId:models[0].id}]},422,'PUT')

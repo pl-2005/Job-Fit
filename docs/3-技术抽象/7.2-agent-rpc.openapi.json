@@ -524,7 +524,7 @@
         },
         "responses": {
           "200": {
-            "description": "成功",
+            "description": "连接检查与模型发现。空列表允许手动添加，刷新时使用新的幂等键。",
             "content": {
               "application/json": {
                 "schema": {
@@ -543,11 +543,46 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "models": {
+                      "type": "array",
+                      "maxItems": 5000,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "description": "供应商调用标识，选中后映射到 upstreamModelId"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "maxInputTokens": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "maxInputTokens"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "ok",
-                    "error"
+                    "error",
+                    "models"
                   ]
                 }
               }
