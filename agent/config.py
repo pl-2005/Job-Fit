@@ -10,6 +10,16 @@ def agent_config() -> dict[str, str]:
         "AGENT_USER": "jobfit_agent",
         "AGENT_PASSWORD": "",
         "AGENT_PORT": "8000",
+        "BUSINESS_URL": "",
+        "BACKEND_PORT": "8080",
+        "AGENT_TOKEN": "",
+        "BUSINESS_TOKEN": "",
+        "EXTRACT_MODEL": "",
+        "EXTRACT_KEY": "",
+        "EXTRACT_ENDPOINT": "",
+        "OCR_MODEL": "",
+        "OCR_KEY": "",
+        "OCR_ENDPOINT": "",
     }
     env = Path(__file__).resolve().parents[1] / ".env"
     if env.is_file():
@@ -32,4 +42,6 @@ def agent_config() -> dict[str, str]:
             override = os.getenv(aliases[key])
         if override:
             settings[key] = override
+    if not settings["BUSINESS_URL"]:
+        settings["BUSINESS_URL"] = "http://127.0.0.1:" + settings["BACKEND_PORT"]
     return settings

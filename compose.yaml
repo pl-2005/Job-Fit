@@ -19,6 +19,15 @@ services:
     environment:
       DB_HOST: postgres
       AGENT_PASSWORD: ${AGENT_PASSWORD}
+      BUSINESS_URL: http://backend:8080
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      BUSINESS_TOKEN: ${BUSINESS_TOKEN:-}
+      EXTRACT_MODEL: ${EXTRACT_MODEL:-}
+      EXTRACT_ENDPOINT: ${EXTRACT_ENDPOINT:-}
+      EXTRACT_KEY: ${EXTRACT_KEY:-}
+      OCR_MODEL: ${OCR_MODEL:-}
+      OCR_ENDPOINT: ${OCR_ENDPOINT:-}
+      OCR_KEY: ${OCR_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,6 +39,13 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       DB_HOST: postgres
       BUSINESS_PASSWORD: ${BUSINESS_PASSWORD}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-}
+      MINIO_BUCKET: ${MINIO_BUCKET:-jobfit}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+      AGENT_URL: http://agent:8000
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      BUSINESS_TOKEN: ${BUSINESS_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

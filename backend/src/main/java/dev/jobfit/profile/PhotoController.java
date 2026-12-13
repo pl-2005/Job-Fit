@@ -1,0 +1,29 @@
+package dev.jobfit.profile;
+
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/profile/photos")
+class PhotoController {
+    private final PhotoService photos;
+    PhotoController(PhotoService photos) { this.photos = photos; }
+
+    @GetMapping
+    PhotoService.Page list(@RequestParam(required=false) UUID cursor, @RequestParam(defaultValue="25") int limit) {
+        return photos.list(cursor,limit);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    PhotoService.View create(@RequestHeader("Idempotency-Key") UUID key, @RequestBody PhotoService.Create input) {
+        return photos.create(key,input);
+    }
+
+    @PostMapping("/{id}/archive")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void archive(@RequestHeader("Idempotency-Key") UUID key, @PathVariable UUID id) {
+        photos.archive(key,id);
+    }
+}

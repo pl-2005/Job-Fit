@@ -1,6 +1,60 @@
 # Job-Fit
 
-面向个人的本机求职工作台，规划支持资料整理、按职位撰写简历、投递记录和面试复盘。当前提供开发工作空间、服务健康检查与[接口契约](contracts/)。业务页面、模型调用和文件读写尚未实现。
+面向个人的本机求职工作台。「我的资料」支持手工维护、资料导入、候选核对和个人照片管理，可选择新简历默认展示的姓名、联系方式和链接。简历生成与导出、投递和面试复盘尚未接入。
+
+### 试用我的资料
+
+已有本机开发环境和业务库时，在仓库根目录运行 `./scripts/start-backend.ps1` 和 `./scripts/start-web.ps1`，访问 http://127.0.0.1:5173 。升级已有开发环境时重启后端，Flyway 自动应用[业务库迁移](backend/src/main/resources/db/migration/)。手工录入和粘贴文字的本地核对无需启动 Agent、MinIO 或配置模型。
+
+1. 打开「个人信息」，填写姓名并添加联系方式。首次建立个人信息时默认展示联系方式，作品链接默认隐藏，可在「简历展示默认值」调整。
+2. 点击「工作与实习」等卡片录入内容。已有条目的板块可继续新增或逐条编辑。移除会归档条目并保留历史修订。
+3. 刷新页面确认资料仍在。两个窗口编辑同一条记录时，后保存的旧版本会提示冲突，保留表单输入供核对。
+
+### 导入、核对与照片
+
+1. 点击「导入资料」，选择文件或粘贴文字。支持 DOC、DOCX、PPT、PPTX、XLS、XLSX、PDF、MD、TXT，可混合导入。文本使用 UTF-8 或带 BOM 的 UTF-16。单文件最大 20 MB。每份文件解析后可按原文位置校正、跳过或重试失败单元。
+2. 可先粘贴「技能：Java、SQL」试用「本地分行核对」。本地规则只识别常用标签，未标记的行按简介处理。复杂履历可选择「预览在线整理」。扫描页先确认 OCR，识别结果可修改，再单独确认发送文字。两次发送各自核对模型、目标地址和材料。
+3. 在核对页点击出处查看冻结原文。校正候选或暂存决定不会更新正式资料。勾选后应用，补充仅填空或追加列表项，替换只写入选定字段。批量冲突会回滚。原资料变化后可校正并保存以重新匹配。返回来源会保留批次，修改或移除来源会使相关待核对项失效。
+4. 点击侧栏头像或「个人照片」管理多张 JPG、PNG、WebP 照片。单张最多 2400 万像素。对比预览后可设为头像，移除当前头像会同时清空头像选择。图片归档不物理删除历史文件。
+
+### 可选服务配置
+
+将 [.env.example](.env.example) 中需要的变量填入本机 `.env`，不要提交密钥。使用脚本启动时重启对应服务，IDE 单独启动时同步注入环境变量。
+
+| 用途 | 配置 |
+| --- | --- |
+| 文件与照片 | 在用户控制的 MinIO 建好私有桶。Java 使用 `MINIO_ENDPOINT`、`MINIO_BUCKET`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。私网使用 HTTPS，仅本机环回测试支持 HTTP。未绑定上传默认 24 小时后回收 |
+| Java 与 Agent | 设置两个不同的随机服务令牌 `AGENT_TOKEN`、`BUSINESS_TOKEN`，运行 `./scripts/start-agent.ps1`。模型密钥只交给 Python |
+| 在线文字提取 | `EXTRACT_ENDPOINT` 为 Responses 兼容服务基础地址（含版本路径，不含 /responses），`EXTRACT_MODEL` 为模型标识，`EXTRACT_KEY` 为密钥 |
+| 扫描页 OCR | `OCR_ENDPOINT` 为 Gemini Generate Content 兼容服务基础地址（含版本路径，不含 /models），另设 `OCR_MODEL` 和 `OCR_KEY` |
+
+当前模型路由来自环境变量。首次解析在创建或追加来源时执行，解析重试、OCR 和在线提取使用后台任务。在线结果不明时不自动再次发送。
+
+### 代码与验证
+
+- [Web](web/src/) 的 `app` 管理路由、布局和主题，`profile/imports`、`profile/photos` 使用独立的懒加载页面。共享请求、上传与任务订阅位于 `shared`。浏览器本地存储主题、侧栏偏好和上次导入批次 ID。
+- [文件服务](backend/src/main/java/dev/jobfit/files/) 处理上传、用途绑定和私有对象读写。[导入模块](backend/src/main/java/dev/jobfit/imports/) 负责解析、候选与任务，正式资料通过 `ProfileImports` 写入。[Agent](agent/import_tasks.py) 按确认范围读取材料并在发送前复验授权。
+- [Java](backend/src/main/java/dev/jobfit/) 的 `profile` 包封装 REST 入口、事务、字段规则、修订和 JPA 访问。`session` 负责本机会话与同源校验，`shared` 提供错误响应和事务内的幂等登记。接口遵循 [OpenAPI](contracts/7.1-openapi.json) 中的会话及资料条目定义。
+- 执行以下命令验证。接口测试使用本机业务库的随机独立 schema 和临时端口，结束后关闭测试服务并移除该 schema。需要已配置的 `.env`、PostgreSQL、psql、Java 21 和 Node.js 24。
+
+```powershell
+./backend/mvnw.cmd -f backend/pom.xml package
+node --test backend/src/test/*.test.mjs
+npm --prefix web run build
+```
+
+扩展联调需要本机 `minio`、`mc` 和已安装依赖的 Agent。测试使用独立的临时桶、数据库 schema 和环回模拟供应商，不调用实际模型。在单独的 PowerShell 会话中执行以下命令。
+
+```powershell
+Push-Location backend
+./mvnw.cmd package dependency:build-classpath "-Dmdep.outputFile=target/import-cp.txt"
+java -cp (Get-Content target/import-cp.txt -Raw) src/test/ImportFixtures.java target/fixtures
+Pop-Location
+$env:JOBFIT_TEST_MINIO = '1'
+$env:JOBFIT_TEST_OFFICE = '1'
+$env:JOBFIT_TEST_AGENT = '1'
+node --test backend/src/test/imports.test.mjs
+```
 
 ## Windows 本机开发
 
@@ -44,7 +98,7 @@ Java 的映射见 [application.properties](backend/src/main/resources/applicatio
 
 ### 启动、重启和停止
 
-在 IntelliJ IDEA 中可直接运行 `dev.jobfit.JobFitApplication`，工作目录选仓库根目录或 `backend/`。后端 `application.properties` 使用 `BUSINESS_PASSWORD` 配置数据源密码，默认从仓库根目录的 `.env` 读取。环境变量 `SPRING_DATASOURCE_PASSWORD` 优先。无需把密码复制到 IDEA 配置中。IDEA 和脚本启动的后端使用相同端口，同时只运行一个实例。
+在 IntelliJ IDEA 中，为 `dev.jobfit.JobFitApplication` 的运行配置关联仓库根目录的 `.env` 文件。使用 `scripts/start-backend.ps1` 时，由脚本注入后端所需的环境变量。Java 后端不自行读取 `.env`。`application.properties` 使用 `BUSINESS_PASSWORD` 配置数据源密码，环境变量 `SPRING_DATASOURCE_PASSWORD` 优先。IDEA 和脚本启动的后端使用相同端口，同时只运行一个实例。
 
 [`scripts/`](scripts/) 下有 11 个独立入口。各服务的启动命令都在对应的 `start-*.ps1` 中，重启时复用同一个启动入口。`lib/JobFit.psm1` 仅提供公共函数和配置，无需单独执行。
 
@@ -66,4 +120,4 @@ Java 的映射见 [application.properties](backend/src/main/resources/applicatio
 
 日常开发无需启动 Docker。准备好 `.env` 后可执行 `docker compose config --quiet` 校验配置。需要完整容器环境时，先停止占用 8080 的本机 Java 服务，再执行 `docker compose up --build`。Java 同源提供前端，唯一宿主机入口为 http://127.0.0.1:8080 。Agent 与 PostgreSQL 仅在 Compose 网络内访问。容器使用独立数据卷，首次启动时执行相同的建库脚本，不会使用本机 5432 的数据。
 
-独立 MinIO 由用户控制，后续由 Java 经私网 HTTPS 对接。开发检查无需 MinIO 或模型密钥。请勿提交个人简历、媒体、凭据或本地数据库。原始需求、原型和团队资料保留在本地 docs 目录。
+独立 MinIO 由用户控制，Java 经私网 HTTPS 对接。基础健康检查无需 MinIO 或模型密钥。请勿提交个人简历、媒体、凭据或本地数据库。原始需求、原型和团队资料保留在本地 docs 目录。

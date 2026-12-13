@@ -3,11 +3,14 @@ from fastapi import FastAPI, HTTPException
 
 if __package__:
     from .config import agent_config
+    from .import_tasks import router
 else:
     from config import agent_config
+    from import_tasks import router
 
 app = FastAPI(title="Job-Fit Agent", docs_url=None, redoc_url=None, openapi_url=None)
 config = agent_config()
+app.include_router(router)
 
 
 @app.get("/health")

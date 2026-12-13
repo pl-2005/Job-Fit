@@ -10,6 +10,12 @@ if (!$Worker) {
 Set-Location -LiteralPath "$PSScriptRoot/../backend"
 $Host.UI.RawUI.WindowTitle = 'Job-Fit | Java Backend'
 try {
+    $config = Read-JobFitConfig -BackendOnly
+    foreach ($key in $config.Keys) {
+        if (![Environment]::GetEnvironmentVariable($key)) {
+            [Environment]::SetEnvironmentVariable($key, $config[$key])
+        }
+    }
     ./mvnw.cmd spring-boot:run
     Assert-Success
 } catch {

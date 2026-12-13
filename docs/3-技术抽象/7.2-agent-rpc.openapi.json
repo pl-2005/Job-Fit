@@ -10,6 +10,40 @@
     }
   ],
   "paths": {
+    "/agent/routes/{purpose}": {
+      "get": {
+        "operationId": "getImportRoute",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ocr",
+                "import_extract"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "仅供生成发送预览，不含模型密钥",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Route"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          }
+        }
+      }
+    },
     "/agent/executions": {
       "post": {
         "operationId": "submitAgentExecution",

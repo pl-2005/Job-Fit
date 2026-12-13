@@ -1,0 +1,21 @@
+body { margin: 0 }
+.workspace-content {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 32px 48px 56px 36px;
+  box-sizing: border-box;
+}
+.profile-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 48px;
+}
+.ant-modal .ant-alert { margin-top: 12px }
+@media (max-width: 991px) {
+  .workspace-content { padding: 16px }
+}
