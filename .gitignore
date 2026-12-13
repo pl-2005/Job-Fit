@@ -16,3 +16,7 @@ target/
 *.pem
 *.key
 .DS_Store
+
+# 测试代码只保留在本机，不进入远程仓库
+backend/src/test/
+db/test_passwords.py
