@@ -45,9 +45,27 @@
   transition: font-size var(--page-header-layout-motion), flex-grow var(--page-header-layout-motion);
 }
 
+.page-header-row .page-header-title-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.page-header-hint {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--page-header-hint, currentColor);
+  cursor: help;
+}
+
 .page-header[data-compact='true'] .page-header-title {
   flex-grow: 0;
   font-size: var(--page-compact-title-size);
+}
+
+.page-header[data-compact='true'] .page-header-hint {
+  margin-top: 4px;
+  font-size: 14px;
 }
 
 .page-header-row > .ant-btn {

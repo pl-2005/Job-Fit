@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Button, ConfigProvider, Result, Skeleton, Typography, theme } from 'antd'
+import { Button, ConfigProvider, Result, Skeleton, Tooltip, Typography, theme } from 'antd'
+import { QuestionCircleOutlined } from '@ant-design/icons'
 import './page.css'
 
-export function PageHeader({ title, back, children }: {
-  title: string; back?: { href: string; label: string }; children?: ReactNode
+export function PageHeader({ title, back, hint, children }: {
+  title: string; back?: { href: string; label: string }; hint?: ReactNode; children?: ReactNode
 }) {
   const { token } = theme.useToken()
   const marker = useRef<HTMLDivElement>(null)
@@ -26,10 +27,16 @@ export function PageHeader({ title, back, children }: {
     <header className="page-header" ref={header} data-compact={compact} style={{
       '--page-header-bg': token.colorBgLayout,
       '--page-header-border': token.colorBorderSecondary,
+      '--page-header-hint': token.colorTextTertiary,
       '--page-header-motion': token.motionDurationMid,
     } as CSSProperties}>
       <div className="page-header-row">
-        <Typography.Title className="page-header-title">{title}</Typography.Title>
+        <Typography.Title className={hint ? 'page-header-title page-header-title-hint' : 'page-header-title'}>
+          {title}
+          {hint && <Tooltip title={hint}>
+            <QuestionCircleOutlined className="page-header-hint" tabIndex={0} aria-label="查看说明" />
+          </Tooltip>}
+        </Typography.Title>
         {(children || back) && <ConfigProvider componentSize="large">
           {children}
           {back && <Button href={back.href}>{back.label}</Button>}

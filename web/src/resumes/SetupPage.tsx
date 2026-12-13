@@ -17,6 +17,7 @@ import { languageCodes, languageOf, languages, type Language, type Resume } from
 type Route = {id?: string; jobId?: string}
 type Settings = Defaults & { title: string; jobId: string; language: Language; photoId: string; itemIds: string[] }
 const back = {href:'#/resumes',label:'返回工作台'}
+const hint = '仅保存这份简历的设置，不修改个人资料，也不会向模型发送内容。'
 
 export default function SetupPage({id, jobId}: Route) {
   const directory = useDirectory()
@@ -32,7 +33,7 @@ export default function SetupPage({id, jobId}: Route) {
   })
   if (!directory.data || !profile.data || !photos.data || (id && !detail.data))
     return <>
-      <PageHeader title={id ? '简历设置' : '新建简历'} back={back} />
+      <PageHeader title={id ? '简历设置' : '新建简历'} back={back} hint={hint} />
       <Loading queries={[directory,profile,photos,detail]} />
     </>
   const available = new Map(photos.data.map(p => [p.id,p]))
@@ -94,7 +95,9 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
   }
 
   return <>
-    <PageHeader title={original ? '简历设置' : '新建简历'} back={back}>
+    <PageHeader title={original ? '简历设置' : '新建简历'} back={back} hint={hint}>
+      {!original && <Button type="primary" disabled={missing || busy} loading={save.isPending}
+        onClick={() => form.submit()}>创建简历</Button>}
       {original && <Popconfirm title="删除这份简历？" description="删除后无法恢复，个人资料及职位会保留。"
         okText="删除" okButtonProps={{danger:true}} onConfirm={() => remove.mutate({
           path:'/resumes/'+original.id+'/delete',method:'POST',body:{expectedVersion:original.version},
@@ -153,11 +156,10 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
               {stale && <Alert type="warning" title="部分资料、联系方式或链接已移除，保存后会剔除失效选择。" />}
               <Form.Item name="itemIds" style={{marginBottom:0}}><ItemSelection items={items} /></Form.Item>
             </Card>
-            <Typography.Text type="secondary">仅保存这份简历的设置，不修改个人资料，也不会向模型发送内容。</Typography.Text>
             {(save.error || remove.error) && <Alert type="error" title={save.error?.message ?? remove.error?.message} />}
-            <Button size="large" type="primary" htmlType="submit" disabled={missing || busy} loading={save.isPending}>
-              {original ? '保存设置' : '创建简历'}
-            </Button>
+            {original && <Button size="large" type="primary" htmlType="submit" disabled={missing || busy} loading={save.isPending}>
+              保存设置
+            </Button>}
           </Flex>
         </Col>
       </Row>
