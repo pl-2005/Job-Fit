@@ -1,4 +1,6 @@
-import { Card, Collapse, Flex, Select, Typography } from 'antd'
+import { useState } from 'react'
+import { SlidersOutlined } from '@ant-design/icons'
+import { Button, Card, Drawer, Flex, Select, Typography } from 'antd'
 import { bound, capabilityNames, effective, groups, modelName, taskNames, usable,
   type Capability, type Draft, type Purpose, type Settings } from './models'
 
@@ -6,6 +8,7 @@ import { bound, capabilityNames, effective, groups, modelName, taskNames, usable
 export function Routing({ draft, active, update, disabled }: {
   draft: Draft; active: Settings; update: (next: Draft) => void; disabled: boolean
 }) {
+  const [tasksOpen,setTasksOpen] = useState(false)
   function picker(purpose: Purpose, name: string, needs: Capability[], isDefault = false) {
     const id = bound(draft,purpose)
     const choices = draft.models.filter(m => usable(m,needs))
@@ -33,13 +36,18 @@ export function Routing({ draft, active, update, disabled }: {
     </Flex>
   }
   return <Flex vertical gap="middle">
-    <Card title="默认模型">
+    <Card title="默认模型" extra={<Button icon={<SlidersOutlined />}
+      onClick={() => setTasksOpen(true)}>按任务配置</Button>}>
       <Flex vertical gap="large">
         {groups.map(g => picker(g.purpose,g.name,g.requires,true))}
       </Flex>
     </Card>
-    <Collapse items={[{key:'tasks',label:'按任务配置', children:<Flex vertical gap="large">
-      {draft.capabilitiesByPurpose.map(item => picker(item.purpose,taskNames[item.purpose],item.requires))}
-    </Flex>}]} />
+    <Drawer open={tasksOpen} onClose={() => setTasksOpen(false)} placement="right"
+      title="按任务配置" size="min(480px, 100vw)" mask={{ closable:true }}>
+      <Flex vertical gap="large">
+        <Typography.Text type="secondary">未单独指定的任务跟随默认模型。</Typography.Text>
+        {draft.capabilitiesByPurpose.map(item => picker(item.purpose,taskNames[item.purpose],item.requires))}
+      </Flex>
+    </Drawer>
   </Flex>
 }
