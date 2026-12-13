@@ -101,6 +101,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   </Layout>
 }
 
+/** 为工作台统一提供 Ant Design 语言和主题，主题偏好在浏览器中保存。 */
 export function Workspace() {
   const [dark, toggleTheme] = usePreference('jobfit.dark')
   return <ConfigProvider locale={zhCN} theme={{

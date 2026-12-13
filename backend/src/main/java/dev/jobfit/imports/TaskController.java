@@ -5,6 +5,7 @@ import dev.jobfit.shared.api.ApiError;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
+/** 提供浏览器任务确认接口，以及 Agent 读取材料和复核发送授权的内部接口。 */
 @RestController
 class TaskController {
     private final ImportTasks tasks;

@@ -6,6 +6,7 @@ import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+/** 提供导入批次、材料预览、候选核对和应用接口。 */
 @RestController
 @RequestMapping("/api/v1")
 class ImportController {

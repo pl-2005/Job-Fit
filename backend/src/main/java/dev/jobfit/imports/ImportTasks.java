@@ -15,6 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+/** 协调导入任务的预览确认、异步调度和结果接纳。 */
 @Service
 class ImportTasks {
     record Request(String purpose, UUID batchId, List<UUID> unitIds) {}
@@ -77,6 +78,7 @@ class ImportTasks {
         batch.check(t.batchVersion);
     }
 
+    /** 按批次版本、任务用途和授权单元范围读取待发送内容。 */
     byte[] content(ImportTask task, UUID id) {
         check(task);
         if (!task.unitIds.contains(id.toString())) throw ApiError.missing();
@@ -99,6 +101,7 @@ class ImportTasks {
         }).toList();
     }
 
+    /** 将批次版本、用途、模型路由和材料快照绑定到同一次确认。 */
     private String digest(ImportTask t,List<Material> scope) {
         return hash(json.writeValueAsBytes(List.of(t.batchId,t.batchVersion,t.purpose,t.route,scope)));
     }
@@ -159,6 +162,7 @@ class ImportTasks {
         },View::id,ref -> view(task(json.readValue(ref,UUID.class)))));
     }
 
+    /** 派发前复核材料范围和模型路由，再为 Agent 生成材料引用。 */
     private Map<String,Object> submission(ImportTask t) {
         var scope = materials(t);
         if (!t.inputHash.equals(digest(t,scope)) || !t.route.equals(agent.route(t.purpose))) throw conflict();
@@ -176,6 +180,7 @@ class ImportTasks {
             "input",Map.of("kind",t.purpose,"params",Map.of(param,t.unitIds)));
     }
 
+    /** 以提交时的批次版本和授权单元为边界接纳 Agent 结果。 */
     private void accept(ImportTask task,JsonNode result) {
         var b = repo.lock(task.batchId);
         b.check(task.batchVersion);
@@ -231,6 +236,7 @@ class ImportTasks {
         });
     }
 
+    /** 提交已排队的任务、轮询运行中的尝试，并在结果不明时记录未知状态。 */
     @Scheduled(fixedDelay=1200)
     void dispatch() {
         var tasks = repo.activeTasks();

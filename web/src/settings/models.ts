@@ -58,6 +58,7 @@ export type DraftProvider = Provider & { apiKey?: string }
 // A validation run is tied to one capability so unchecking it can drop that run.
 export type ValidationRun = { id: string; kind: Capability }
 export type DraftModel = Model & { validationIds?: string[]; runs?: ValidationRun[] }
+/** 页面内存中的设置草稿，暂存待提交密钥和模型验证凭据。 */
 export type Draft = Omit<Settings, 'providers' | 'models'> & { providers: DraftProvider[]; models: DraftModel[] }
 
 export const groups: { purpose: Group; name: string; requires: Capability[] }[] = [
@@ -78,12 +79,14 @@ export function bound(settings: Settings, purpose: Purpose) {
   return settings.bindings.find(b => b.purpose === purpose)?.modelId
 }
 
+/** 优先采用任务专属绑定。OCR 回退到默认视觉模型，面试音视频没有默认回退。 */
 export function effective(settings: Settings, purpose: Purpose) {
   const id = bound(settings,purpose)
   if (id || purpose === 'interview_media' || purpose.startsWith('default_')) return id
   return bound(settings, purpose === 'ocr' ? 'default_multimodal' : 'default_text')
 }
 
+/** 连接协议、地址或密钥变化后，清除该供应商模型的旧验证记录。 */
 export function updateProvider(draft: Draft, provider: DraftProvider) {
   const previous = draft.providers.find(p => p.id === provider.id)
   const invalidate = previous && (previous.protocol !== provider.protocol ||
@@ -109,6 +112,7 @@ export function providerInput({ id, name, endpoint, protocol, apiKey }: DraftPro
   return { id, name, endpoint, protocol, apiKey }
 }
 
+/** 将草稿转换为生效请求，携带基线版本及验证 ID 供后端复核。 */
 export function enableInput(draft: Draft) {
   return {
     expectedActiveRevision: draft.activeRevision,

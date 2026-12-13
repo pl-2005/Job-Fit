@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+/** 提供照片库的分页读取、添加和归档接口。 */
 @RestController
 @RequestMapping("/api/v1/profile/photos")
 class PhotoController {

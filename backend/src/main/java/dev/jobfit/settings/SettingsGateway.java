@@ -13,6 +13,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 
+/** 将模型设置请求转发给 Agent，并转换上游错误响应。 */
 @Component
 class SettingsGateway {
     private final RestClient client;

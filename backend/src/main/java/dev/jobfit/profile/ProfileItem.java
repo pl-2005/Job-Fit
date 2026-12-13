@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/** 以稳定的条目 ID 组织追加式修订，并记录当前修订和归档状态。 */
 @Entity
 class ProfileItem {
     @Id UUID id;

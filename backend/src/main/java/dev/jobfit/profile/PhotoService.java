@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+/** 管理照片与上传文件的关联，并在归档时维护资料头像引用。 */
 @Service
 @Transactional
 class PhotoService {

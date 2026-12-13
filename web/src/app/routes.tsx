@@ -12,6 +12,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener('hashchange', callback)
 }
 
+/** 从 URL 片段同步派生懒加载页面、面包屑和菜单选中项。 */
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   const match = hash.match(/^#\/imports(?:\/([0-9a-f-]{36})(\/review)?)?$/)

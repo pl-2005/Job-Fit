@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.ObjectMapper;
 
+/** 协调文件元数据、对象存储写入和过期清理。 */
 @Service
 public class FileService {
     public record Info(UUID id, String name, String mimeType, long byteSize, String sha256,
@@ -31,6 +32,7 @@ public class FileService {
         this.json = json;
     }
 
+    /** 以用途和内容摘要识别幂等上传，允许重试上次写入失败的对象。 */
     public Info upload(UUID key, String purpose, MultipartFile file) throws IOException {
         var asset = new Asset();
         asset.name = Objects.toString(file.getOriginalFilename(), "");
@@ -78,6 +80,7 @@ public class FileService {
 
     public Info info(UUID id) { return ready(id,false).info(); }
 
+    /** 锁定尚未绑定且用途匹配的文件，清除过期时间以供业务记录长期引用。 */
     public Info bind(UUID id, String purpose) {
         var a = ready(id,true);
         if (!purpose.equals(a.purpose) || a.expiresAt == null) throw ApiError.invalid("用途不符或文件已绑定");
@@ -89,6 +92,7 @@ public class FileService {
         return store.get(ready(id,false).storageKey);
     }
 
+    /** 先标记过期文件为待删除，再清理对象。对象存储删除失败时留待下轮重试。 */
     @Scheduled(fixedDelay = 3600000, initialDelay = 60000)
     void cleanup() {
         var ids = em.createQuery("select a.id from Asset a where a.expiresAt < :now", UUID.class)

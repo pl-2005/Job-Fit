@@ -54,6 +54,7 @@ function ContactList({ name, label }: { name: 'contacts' | 'links'; label: strin
   </Form.List>
 }
 
+/** 按资料类型选择字段组合，供资料编辑和导入候选校正共用。 */
 export function FieldsForm({ kind }: { kind: Kind }) {
   switch (kind) {
     case 'identity':
@@ -88,6 +89,7 @@ export function FieldsForm({ kind }: { kind: Kind }) {
   }
 }
 
+/** 按稳定的联系人和链接 ID 保存简历的默认展示选项。 */
 export function DefaultsForm({ identity }: { identity?: Fields }) {
   return <>
     <Form.Item name="name" label="姓名显示">

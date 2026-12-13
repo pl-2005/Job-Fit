@@ -49,6 +49,7 @@ def existing(db, provider_id):
 
 
 def connection(db, provider_id, candidate):
+    """合并草稿和已保存连接，仅在协议和地址一致时复用已保存密钥。"""
     row = existing(db, provider_id)
     data = {k:row[k] for k in ("name","endpoint","protocol")} if row else {}
     if candidate:
@@ -66,11 +67,13 @@ def connection(db, provider_id, candidate):
 
 
 def fingerprint(provider, key, model):
+    """用带密钥的指纹将能力验证结果绑定到连接、凭据和模型参数。"""
     return vault.digest([provider.id, provider.protocol, provider.endpoint, key, model.upstreamModelId,
                          model.maxInputTokens])
 
 
 def snapshot(db):
+    """返回生效的供应商、模型能力和任务绑定，对凭据仅返回配置状态。"""
     active = db.execute("select revision_no from route_config where active").fetchone()
     providers = [dict(id=str(p["id"]), name=p["name"], endpoint=p["endpoint"], protocol=p["protocol"],
                       keyConfigured=p["configured"]) for p in db.execute("""
@@ -91,6 +94,7 @@ def snapshot(db):
 
 
 def validated(db, model, provider, secret, previous):
+    """合并仍匹配模型参数的验证结果与可沿用的已生效能力。"""
     checks = {}
     stamp = fingerprint(provider,secret,model)
     if model.validationIds:
@@ -111,6 +115,7 @@ def validated(db, model, provider, secret, previous):
 
 
 def activate(db, request):
+    """在同一写事务中校验基线版本及绑定能力，并切换生效配置。"""
     current = snapshot(db)
     if current["activeRevision"] != request.expectedActiveRevision:
         raise SettingsError("生效配置已更新，请重新载入再修改",409,"REVISION_CONFLICT")
@@ -171,6 +176,7 @@ def activate(db, request):
 
 
 def resolve(purpose, expected=None):
+    """解析任务绑定或默认路由，只有与确认快照匹配时才返回密钥。"""
     fallback = "default_multimodal" if purpose=="ocr" else "default_text"
     with transaction() as db:
         row = db.execute("""select b.route_snapshot from route_binding b join route_config c on b.config_id=c.id

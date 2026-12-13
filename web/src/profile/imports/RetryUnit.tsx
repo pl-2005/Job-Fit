@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { writer } from '../../shared/api'
 import { useTask, type Task } from '../../shared/useTask'
 
+/** 通过本地解析任务重试失败单元，并跟踪结果以刷新批次。 */
 export function RetryUnit({ batchId, unitId }: { batchId: string; unitId: string }) {
   const cache = useQueryClient()
   const retry = useMutation({

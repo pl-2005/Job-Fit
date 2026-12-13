@@ -14,6 +14,7 @@ async function discover({ id, name, protocol, endpoint, apiKey }: DraftProvider)
   return result.models
 }
 
+/** 从当前连接读取模型目录，并在本次草稿中维护待加入的模型。 */
 export function ModelPicker({ connection, existing, capacity, selected, onChange }: {
   connection?: DraftProvider; existing: string[]; capacity: number
   selected: CatalogModel[]; onChange: (items: CatalogModel[]) => void

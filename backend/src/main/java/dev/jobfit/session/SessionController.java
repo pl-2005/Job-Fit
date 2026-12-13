@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 
+/** 为浏览器建立本机会话并提供 CSRF 令牌，同时配置 API 请求校验。 */
 @RestController
 public class SessionController {
     @GetMapping("/api/v1/session")

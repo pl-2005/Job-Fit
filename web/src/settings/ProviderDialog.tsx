@@ -10,6 +10,7 @@ type Props = {
   save: (value: DraftProvider, selected: CatalogModel[]) => void; close: () => void
 }
 
+/** 承载供应商编辑和模型选择，将修改交回设置页草稿。 */
 export function ProviderDialog(props: Props) {
   const [selected,setSelected] = useState<CatalogModel[]>([])
   const { provider, picking, models, save, close } = props

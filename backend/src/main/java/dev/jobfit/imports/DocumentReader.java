@@ -21,6 +21,7 @@ import org.apache.poi.xwpf.usermodel.*;
 import org.springframework.stereotype.Component;
 import javax.imageio.ImageIO;
 
+/** 将导入材料解析成带原文定位的单元，并按需渲染 PDF 扫描页。 */
 @Component
 class DocumentReader {
     record Part(Map<String,Object> locator, String text, String state) {}

@@ -8,6 +8,7 @@ import Editor from './Editor'
 
 const { Title } = Typography
 
+/** 展示资料工作区，并从当前快照打开对应板块的编辑器。 */
 export function ProfilePage() {
   const query = useProfile()
   const [catalog, setCatalog] = useState(false)

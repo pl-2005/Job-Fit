@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+/** 提供资料设置、条目写入和历史修订读取接口。 */
 @RestController
 @RequestMapping("/api/v1/profile")
 class ProfileController {

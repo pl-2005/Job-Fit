@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
+/** 管理导入批次与来源，校验批次版本并协调单元修订和候选失效。 */
 @Service
 class ImportService {
     private final ImportRepository repo;

@@ -18,6 +18,7 @@ def echoes_key(value, key):
 
 
 def entry(item, key):
+    """提取模型选择所需字段，并过滤回显供应商密钥的目录数据。"""
     if isinstance(item, str):
         item = {"id": item}
     if not isinstance(item, dict):
@@ -35,6 +36,7 @@ def entry(item, key):
 
 
 def discover(provider, key):
+    """读取有限页数的供应商模型目录，按模型 ID 去重。"""
     models = {}
     cursors = set()
     params = {}

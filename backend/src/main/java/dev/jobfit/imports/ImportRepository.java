@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 
+/** 读写导入聚合及其任务，并提供并发写入所需的锁。 */
 @Repository
 class ImportRepository {
     private final EntityManager em;
@@ -48,6 +49,7 @@ class ImportRepository {
             .setParameter("s",source).getResultList();
     }
 
+    /** 使引用该单元的待核对候选失效，避免沿用已变更的证据。 */
     void invalidate(UUID unit) {
         em.createNativeQuery("""
             update import_candidate set disposition='invalidated',version=version+1

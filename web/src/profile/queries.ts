@@ -21,6 +21,7 @@ type Command =
   | { action: 'create'; kind: Kind; data: Fields }
   | { action: 'edit'; item: Item; data: Fields }
 
+/** 按原始快照提交版本条件，写入完成或失败时刷新资料缓存。 */
 export function useProfileMutation(onSaved: () => void) {
   const [write] = useState(writer)
   const cache = useQueryClient()

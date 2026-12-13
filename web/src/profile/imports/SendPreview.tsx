@@ -11,6 +11,7 @@ type Preview = { id: string; inputHash: string; version: number
   route: { providerName: string; modelName: string; endpoint: string; protocol: Protocol; upstreamModelId: string }
   materials: { id: string; locator: Unit['locator']; previewText: string | null }[] }
 
+/** 展示后端确认的材料范围及模型路由，提交确认时携带版本和输入摘要。 */
 export function SendPreview({ batch, purpose, unitIds, close }: {
   batch: Batch; purpose: Purpose; unitIds: string[]; close: () => void
 }) {

@@ -71,6 +71,7 @@ function defaults(c: Candidate): Selection {
   return { decision: c.decision ?? (c.oldValue ? 'supplement' : 'add'), fieldPaths: c.fieldPaths ?? [] }
 }
 
+/** 保留候选选择和字段决策，提交时携带批次及候选的版本。 */
 export default function ReviewPage({ id }: { id: string }) {
   const batch = useBatch(id)
   const candidates = useCandidates(id)

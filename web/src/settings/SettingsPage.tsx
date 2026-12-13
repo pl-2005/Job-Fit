@@ -14,6 +14,7 @@ type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } 
 const key = ['settings','models'] as const
 const path = '/settings/models'
 
+/** 以生效版本为草稿基线，统一提交供应商、模型和任务绑定。 */
 export default function SettingsPage() {
   const cache = useQueryClient()
   const query = useQuery({ queryKey:key, queryFn:() => read<Settings>(path), retry:false })

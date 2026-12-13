@@ -23,6 +23,7 @@ class Input(BaseModel):
 
 
 class Connection(Input):
+    """描述供应商连接参数，对 API 地址执行统一校验和规范化。"""
     name: Name
     endpoint: str = Field(max_length=2048)
     protocol: Protocol
@@ -78,6 +79,7 @@ class Binding(Input):
 
 
 class Enable(Input):
+    """描述拟启用的完整配置及客户端编辑所基于的生效版本。"""
     expectedActiveRevision: int | None = Field(ge=1)
     providers: list[Provider] = Field(max_length=100)
     models: list[Model] = Field(max_length=100)

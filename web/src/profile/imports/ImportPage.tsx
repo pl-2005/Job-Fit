@@ -82,6 +82,7 @@ function Sources({ batch }: { batch: Batch }) {
   </Flex>
 }
 
+/** 创建或恢复导入批次，整理其中的来源和待处理单元。 */
 export default function ImportPage({ id }: { id?: string }) {
   const batch = useBatch(id)
   const change = useBatchChange(id)

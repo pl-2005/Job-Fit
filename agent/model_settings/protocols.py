@@ -50,6 +50,7 @@ def headers(protocol, key):
 
 def generate(client, route, key, instructions, text="", *, image=None, structured=False, tool=False,
              timeout=None):
+    """按选定协议发送模型请求，并提取调用方所需的文本、结构化内容或工具参数。"""
     protocol = route["protocol"]
     payload = {"model": route["upstreamModelId"]}
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"],
@@ -148,6 +149,7 @@ def describe(error):
 
 
 def check(client, target, key, kind, deadline):
+    """在剩余时间预算内探测一项能力，并按错误类型决定是否重试。"""
     # Retry a failed sample with a fresh one. The OCR sample is regenerated, so
     # an unlucky code does not fail the capability.
     if monotonic() >= deadline:
@@ -176,6 +178,7 @@ def check(client, target, key, kind, deadline):
 
 
 def probe(provider, key, model, capabilities):
+    """在共享时间预算内验证选定的模型能力，并汇总各项能力的状态。"""
     target = dict(protocol=provider.protocol, endpoint=provider.endpoint, upstreamModelId=model.upstreamModelId)
     checks = []
     deadline = monotonic() + TOTAL_TIMEOUT

@@ -1,3 +1,5 @@
+"""组装 FastAPI 内部服务，注册导入执行、模型设置和健康检查路由。"""
+
 import psycopg
 from fastapi import FastAPI, HTTPException
 

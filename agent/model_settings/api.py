@@ -1,3 +1,5 @@
+"""为业务服务提供内部模型设置、供应商目录和能力验证接口。"""
+
 import hashlib
 from uuid import UUID, uuid4
 
@@ -34,6 +36,7 @@ def get_settings():
 
 
 def command(operation, key, raw, run, network=False):
+    """登记请求摘要以支持幂等重放，在事务外执行供应商网络验证。"""
     registry.initialize()
     digest = vault.digest(hashlib.sha256(raw).hexdigest())
     with registry.transaction(write=True) as db:
@@ -89,6 +92,7 @@ def check_provider(body):
 
 
 def check_model(body):
+    """验证所选能力，并为结果附上当前连接及模型参数的指纹。"""
     data = parse(ModelCheck,body)
     if getattr(data.provider,"id",data.model.providerId) != data.model.providerId:
         raise SettingsError("供应商与模型不匹配")

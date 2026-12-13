@@ -8,6 +8,7 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+/** 提供文件上传与内容读取的 HTTP 入口。 */
 @RestController
 @RequestMapping("/api/v1/files")
 class FileController {

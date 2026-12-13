@@ -7,6 +7,7 @@ export type Unit = { id: string; version: number; locator: Locator; text: string
 export type Source = { id: string; asset?: Asset; pastedText?: string; units: Unit[] }
 export type Batch = { id: string; version: number; state: 'open' | 'review' | 'done' | 'discarded'; sources: Source[] }
 export type Decision = 'add' | 'supplement' | 'replace' | 'skip'
+/** 供用户核对的提取结果，包含建议值、匹配的旧值和原文定位。 */
 export type Candidate = {
   id: string; version: number; kind: Kind; disposition: 'pending' | 'invalidated' | 'saved' | 'skipped'
   extracted: Fields; corrected: Fields | null; oldValue: Fields | null; conflictRevisionId: string | null

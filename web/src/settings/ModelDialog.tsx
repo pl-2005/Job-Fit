@@ -16,6 +16,7 @@ export function CheckTags({ checks }: { checks: Check[] }) {
   </Flex>
 }
 
+/** 按能力验证当前模型参数，并将验证凭据暂存在设置草稿中。 */
 export function ModelDialog({ provider, model, save, close }: {
   provider: DraftProvider; model: DraftModel; save: (model: DraftModel) => void; close: () => void
 }) {

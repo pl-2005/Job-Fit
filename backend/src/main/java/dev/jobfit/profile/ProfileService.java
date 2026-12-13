@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+/** 以资料版本和条目修订 ID 管理资料变更，并维护展示默认值。 */
 @Service
 @Transactional
 class ProfileService {

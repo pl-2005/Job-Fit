@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
+/** 封装导入服务到 Agent 的路由查询、任务调度和结果清理调用。 */
 @Component
 class AgentGateway {
     private final RestClient client;

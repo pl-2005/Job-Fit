@@ -8,6 +8,7 @@ import java.util.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/** 定义导入批次、来源、文本修订和候选的持久化结构。 */
 final class ImportData {
     @MappedSuperclass
     static abstract class Row {

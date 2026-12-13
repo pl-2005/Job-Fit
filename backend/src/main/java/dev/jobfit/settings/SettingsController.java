@@ -5,6 +5,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
+/** 提供模型设置读取、供应商与模型验证以及配置生效的 HTTP 入口。 */
 @RestController
 @RequestMapping("/api/v1/settings")
 class SettingsController {

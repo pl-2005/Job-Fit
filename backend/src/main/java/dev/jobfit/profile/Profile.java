@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/** 保存资料的整体版本、默认展示选项和头像引用。 */
 @Entity
 class Profile {
     @Id UUID id;

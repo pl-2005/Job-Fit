@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
+/** 提供资料快照、历史修订和写入锁等持久化操作。 */
 @Repository
 class ProfileRepository {
     private final EntityManager em;

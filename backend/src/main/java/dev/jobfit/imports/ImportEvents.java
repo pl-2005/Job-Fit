@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+/** 通过 SSE 通知客户端任务版本变化，客户端随后读取最新快照。 */
 @RestController
 class ImportEvents {
     private final JdbcClient db;

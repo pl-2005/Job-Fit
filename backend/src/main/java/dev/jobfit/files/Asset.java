@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
+/** 记录对象存储文件的元数据、用途和生命周期状态。 */
 @Entity
 @Table(name = "file_asset")
 class Asset {

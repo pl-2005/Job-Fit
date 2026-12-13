@@ -5,6 +5,7 @@ import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** 向导入模块提供资料校验、匹配和修订写入入口。 */
 @Service
 @Transactional
 public class ProfileImports {
@@ -38,6 +39,7 @@ public class ProfileImports {
         return repo.match(kind,field,Objects.toString(value.get(field),"").strip());
     }
 
+    /** 将已核对的候选写成新条目或追加到匹配条目的修订历史。 */
     public UUID save(String kind, UUID expected, Map<String,Object> data) {
         validate(kind,data);
         var item = expected == null ? new ProfileItem(owner(),kind) : repo.active(itemId(expected),true);

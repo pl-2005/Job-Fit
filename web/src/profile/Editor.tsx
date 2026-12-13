@@ -7,6 +7,7 @@ import { normalize, type ItemValues } from './formValues'
 
 type FormValues = ItemValues | Defaults
 
+/** 以打开时的版本为编辑基线，发现条目或资料版本变化时保留输入供核对。 */
 export default function Editor({ target, latest, close }: { target: Target; latest: Workspace; close: () => void }) {
   const [form] = Form.useForm<FormValues>()
   const save = useProfileMutation(close)

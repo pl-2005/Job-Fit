@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+/** 管理导入候选、证据关联和人工核对结果。 */
 @Service
 @Transactional
 class Candidates {
@@ -125,6 +126,7 @@ class Candidates {
         }
     }
 
+    /** 在同一事务中校验候选版本和核对决策，并将同一条资料的多条候选合并到一次修订中。 */
     Batch apply(UUID batch, Apply input) {
         var b = repo.lock(batch);
         b.check(input.expectedVersion());

@@ -1,3 +1,4 @@
+/** 定义资料板块的标识、展示文案和顺序。 */
 export const sections = {
   identity: ['个人信息', '姓名、求职标题、所在地和联系方式'],
   summary: ['个人简介', '可填写专业方向与求职相关经验。'],
@@ -32,6 +33,7 @@ export interface Fields {
   facts?: string[]; url?: string; label?: string; detail?: string
   original?: string; translated?: string; confirmed?: boolean
 }
+/** 当前资料条目快照，修改和归档时以修订 ID 校验并发。 */
 export type Item = { kind: Kind; id: string; revisionId: string; revisionNo: number; data: Fields }
 export type Defaults = { name: 'nameZh' | 'nameEn' | 'both'; contactIds: string[]; linkIds: string[] }
 export type Profile = { version: number; displayDefaults: Defaults; avatarPhotoId: string | null }

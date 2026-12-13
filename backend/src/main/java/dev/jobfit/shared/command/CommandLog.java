@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+/** 在调用方事务中记录幂等命令。同键同输入通过结果引用重放，输入变化时返回冲突。 */
 @Component
 public class CommandLog {
     private final JdbcClient db;

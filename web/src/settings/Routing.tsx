@@ -2,6 +2,7 @@ import { Card, Collapse, Flex, Select, Typography } from 'antd'
 import { bound, capabilityNames, effective, groups, modelName, taskNames, usable,
   type Capability, type Draft, type Purpose, type Settings } from './models'
 
+/** 按已通过的能力筛选可绑定模型，并展示任务实际采用的路由。 */
 export function Routing({ draft, active, update, disabled }: {
   draft: Draft; active: Settings; update: (next: Draft) => void; disabled: boolean
 }) {

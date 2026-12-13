@@ -17,6 +17,7 @@ export function useCandidates(id: string) {
 
 type Change = { path: string; data: unknown; method?: string; onSuccess?: (value: Batch) => void }
 
+/** 同步批次和候选缓存，应用候选后同时刷新正式资料。 */
 export function useBatchChange(id?: string) {
   const cache = useQueryClient()
   const [write] = useState(writer)

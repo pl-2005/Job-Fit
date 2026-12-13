@@ -7,6 +7,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.springframework.web.multipart.MultipartFile;
 
+/** 按用途限制文件类型，另外校验照片的可解码性、实际格式和分辨率。 */
 final class UploadPolicy {
     static final Set<String> DOCUMENTS = Set.of("doc","docx","ppt","pptx","xls","xlsx","md","txt","pdf");
 

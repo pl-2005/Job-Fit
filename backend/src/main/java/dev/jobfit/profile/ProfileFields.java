@@ -4,6 +4,7 @@ import static dev.jobfit.shared.api.ApiError.invalid;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/** 校验各类资料条目的字段结构，并提取联系人和链接引用。 */
 final class ProfileFields {
     private static final Set<String> EXPERIENCES = Set.of("work","education","project","portfolio",
         "certification","language","course","award","test","publication","patent","volunteer",

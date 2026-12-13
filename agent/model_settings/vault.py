@@ -1,3 +1,5 @@
+"""管理本地主密钥、供应商凭据加密及带密钥的请求指纹。"""
+
 import hashlib
 import hmac
 import json
@@ -13,6 +15,7 @@ KEY_FILE = Path(__file__).resolve().parents[1] / ".secrets" / "master-v1.key"
 
 
 def master_key(create=False):
+    """读取本地主密钥，启用创建时以独占方式写入新密钥文件。"""
     try:
         if create:
             KEY_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -35,6 +38,7 @@ def digest(value):
 
 
 def aad(provider):
+    """将密文绑定到供应商 ID、请求协议和 API 地址。"""
     return json.dumps([str(provider.id), provider.protocol, provider.endpoint]).encode()
 
 

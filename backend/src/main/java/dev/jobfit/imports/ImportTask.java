@@ -6,6 +6,7 @@ import java.util.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+/** 保存导入任务状态、预览确认信息和选中的材料范围。 */
 @Entity
 class ImportTask {
     @Id UUID id = UUID.randomUUID();

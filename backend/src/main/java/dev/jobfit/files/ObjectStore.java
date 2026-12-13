@@ -8,6 +8,7 @@ import java.util.*;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+/** 封装 MinIO 对象读写并将存储异常转换为业务 API 错误。 */
 @Component
 class ObjectStore {
     private final String bucket;

@@ -8,6 +8,7 @@ const formats = {
   import: '.txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx',
 }
 
+/** 校验并登记本地文件，由调用方在业务提交时触发上传。 */
 export function FilePicker({ purpose, value, onChange, busy }: {
   purpose: keyof typeof formats
   value: UploadFile[]

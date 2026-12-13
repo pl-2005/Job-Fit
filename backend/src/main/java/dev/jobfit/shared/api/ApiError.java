@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+/** 定义 API 错误响应的业务码、追踪标识、重试标志及详情。 */
 public record ApiError(String code, String message, String traceId, boolean retryable, Map<String, ?> details) {
     public ApiError(String code, String message, Map<String, ?> details) {
         this(code, message, UUID.randomUUID().toString(), false, details);

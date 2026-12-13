@@ -14,6 +14,7 @@ function Portrait({ photo, label, size }: { photo?: Photo; label: string; size: 
   </Flex>
 }
 
+/** 管理照片库，并通过资料版本控制默认头像的切换。 */
 export default function PhotosPage() {
   const photos = usePhotos()
   const profile = useProfile()

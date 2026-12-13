@@ -18,6 +18,7 @@ function token() {
     .then(s => s.csrfToken).catch(error => { session = undefined; throw error })
 }
 
+/** 复用同源会话的 CSRF 令牌，遇到 401 或 403 时刷新会话并重试一次。 */
 async function authenticated<T>(run: (csrf: string) => Promise<T>) {
   const csrf = await token()
   try { return await run(csrf) }
@@ -32,6 +33,7 @@ export function read<T>(path: string) {
   return authenticated(() => request<T>(path))
 }
 
+/** 沿服务端返回的游标逐页读取，直至取完整个列表。 */
 export async function readPages<T>(path: string) {
   const result: T[] = []
   let cursor: string | null = null
