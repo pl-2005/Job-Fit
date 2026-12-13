@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useProfile } from './queries'
-import { Button, Card, Col, Empty, Flex, Modal, Result, Row, Skeleton, Tooltip, Typography } from 'antd'
+import { Button, Card, Col, Empty, Flex, Modal, Pagination, Result, Row, Skeleton, Tooltip, Typography } from 'antd'
 import { EditOutlined, PlusOutlined, RightOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
-import { core, kinds, type Target, sections, single, title, type Kind } from './model'
+import { core, kinds, type Item, type Target, sections, single, title, type Kind } from './model'
 import { ProfileDetails, ProfileRow } from './ProfileCards'
 import Editor from './Editor'
 
@@ -15,6 +15,56 @@ const catalogHints: Partial<Record<Kind, string>> = {
   organization: sections.organization[1],
   reference: sections.reference[1],
   proper_name: sections.proper_name[1],
+}
+
+const pageSize = 10
+
+/** 按板块分页展示条目，避免条目较多时弹窗过长。 */
+function SectionDialog({ kind, entries, onOpen, onNew, onClose }: {
+  kind: Kind; entries: Item[]; onOpen: (item: Item) => void; onNew: () => void; onClose: () => void
+}) {
+  const [page, setPage] = useState(1)
+  const pages = Math.max(1, Math.ceil(entries.length / pageSize))
+  const current = Math.min(page, pages)
+  const visible = entries.slice((current - 1) * pageSize, current * pageSize)
+  const describe = (item: Item) => kind === 'language'
+    ? [item.data.organization, item.data.facts?.join('、'), item.data.url].filter(Boolean).join(' · ')
+    : [item.data.organization, item.data.startMonth, item.data.detail, item.data.translated].filter(Boolean).join(' · ')
+  return <Modal open title={sections[kind][0]} width={720} onCancel={onClose}
+    footer={<Button icon={<PlusOutlined />} type="primary" onClick={onNew}>新增</Button>}>
+    {!entries.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无条目" /> : kind === 'language'
+      ? <Flex vertical gap={8}>{visible.map(item => <ProfileRow key={item.id} inline
+          label={title(item.data) || sections[kind][0]} description={describe(item)}
+          icon={<EditOutlined />} onOpen={() => onOpen(item)} />)}</Flex>
+      : <Row gutter={[12, 12]}>{visible.map(item => <Col key={item.id} xs={24} sm={12}>
+          <ProfileRow label={title(item.data) || sections[kind][0]} description={describe(item)}
+            icon={<EditOutlined />} onOpen={() => onOpen(item)} />
+        </Col>)}</Row>}
+    {entries.length > pageSize && <Flex justify="center" style={{ marginTop: 16 }}>
+      <Pagination size="small" current={current} pageSize={pageSize} total={entries.length}
+        showSizeChanger={false} onChange={setPage} />
+    </Flex>}
+  </Modal>
+}
+
+/** 分页展示全部板块，并标记已有条目的板块。 */
+function CatalogDialog({ countOf, onOpen, onClose }: {
+  countOf: (kind: Kind) => number; onOpen: (kind: Kind) => void; onClose: () => void
+}) {
+  const [page, setPage] = useState(1)
+  const pages = Math.max(1, Math.ceil(kinds.length / pageSize))
+  const current = Math.min(page, pages)
+  const visible = kinds.slice((current - 1) * pageSize, current * pageSize)
+  return <Modal open title="添加板块" onCancel={onClose} footer={null} width={720}>
+    <Row gutter={[12, 12]}>{visible.map(kind => <Col key={kind} xs={24} sm={12}>
+      <ProfileRow label={sections[kind][0]} description={catalogHints[kind]} count={countOf(kind)}
+        onOpen={() => onOpen(kind)} icon={<RightOutlined />} />
+    </Col>)}</Row>
+    {kinds.length > pageSize && <Flex justify="center" style={{ marginTop: 16 }}>
+      <Pagination size="small" current={current} pageSize={pageSize} total={kinds.length}
+        showSizeChanger={false} onChange={setPage} />
+    </Flex>}
+  </Modal>
 }
 
 /** 展示资料工作区，并从当前快照打开对应板块的编辑器。 */
@@ -85,21 +135,11 @@ export function ProfilePage() {
         </Flex>
       </Col>
     </Row>
-    <Modal open={catalog} title="添加板块" onCancel={() => setCatalog(false)} footer={null} width={720}>
-      <Row gutter={[12, 12]}>{kinds.map(kind => <Col key={kind} xs={24} sm={12}>
-        <ProfileRow label={sections[kind][0]} description={catalogHints[kind]}
-          onOpen={() => open(kind)} icon={<RightOutlined />} />
-      </Col>)}</Row>
-    </Modal>
-    {list && <Modal open title={sections[list][0]} onCancel={() => setList(undefined)}
-      footer={<Button icon={<PlusOutlined />} type="primary" onClick={() => setTarget({kind: list})}>新增</Button>}>
-      <Flex vertical gap={12}>
-        {rows(list).map(item => <ProfileRow key={item.id} label={title(item.data) || sections[list][0]}
-          description={[item.data.organization, item.data.startMonth, item.data.detail, item.data.translated].filter(Boolean).join(' · ')}
-          icon={<EditOutlined />} onOpen={() => setTarget({ kind: list, item })} />)}
-        {!rows(list).length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无条目" />}
-      </Flex>
-    </Modal>}
+    {catalog && <CatalogDialog countOf={kind => rows(kind).length} onOpen={open}
+      onClose={() => setCatalog(false)} />}
+    {list && <SectionDialog key={list} kind={list} entries={rows(list)}
+      onOpen={item => setTarget({ kind: list, item })}
+      onNew={() => setTarget({ kind: list })} onClose={() => setList(undefined)} />}
     {target && <Editor target={target} latest={query.data} close={() => setTarget(undefined)} />}
   </>
 }

@@ -1,5 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { Button, Checkbox, Col, DatePicker, Flex, Form, Input, Radio, Row, Typography } from 'antd'
+import { Button, Checkbox, Col, DatePicker, Flex, Form, Input, Radio, Row, Select, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { sections, type Fields, type Kind } from './model'
@@ -14,6 +14,7 @@ function field(name: string, label: string, mandatory = false, multiline = false
 }
 
 const monthFormat = 'YYYY-MM'
+const languageLevels = ['母语', '精通', '熟练', '良好', '一般', '入门']
 
 function monthField(name: 'startMonth' | 'endMonth', label: string) {
   const isEnd = name === 'endMonth'
@@ -73,15 +74,24 @@ export function FieldsForm({ kind }: { kind: Kind }) {
       {field('original', '原名', true)}{field('translated', '译名')}
       <Form.Item name="confirmed" valuePropName="checked"><Checkbox>确认译名</Checkbox></Form.Item>
     </>
+    case 'language': return <>
+      {field('title', '语言名称', true)}
+      <Form.Item label="掌握程度" name="organization">
+        <Select allowClear placeholder="选择掌握程度"
+          options={languageLevels.map(level => ({ value: level, label: level }))} />
+      </Form.Item>
+      {field('facts', '说明与成果（每行一项）', false, true)}
+      {field('url', '相关链接')}
+    </>
     default: {
       const [, , title, org] = sections[kind]
       return <>
         {field('title', title, true)}
         {org && field('organization', org)}
-        {kind !== 'language' && <Row gutter={12}>
+        <Row gutter={12}>
           <Col xs={24} sm={12}>{monthField('startMonth', '开始月份')}</Col>
           <Col xs={24} sm={12}>{monthField('endMonth', '结束月份')}</Col>
-        </Row>}
+        </Row>
         {field('facts', '说明与成果（每行一项）', false, true)}
         {field('url', '相关链接')}
       </>

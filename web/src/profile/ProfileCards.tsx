@@ -18,18 +18,23 @@ function ActionCard({ label, onOpen, children }: ActionProps & { children: React
   </Button>
 }
 
-type RowProps = ActionProps & { description?: string; count?: number; icon: ReactNode }
+type RowProps = ActionProps & { description?: string; count?: number; icon: ReactNode; inline?: boolean }
 
-export function ProfileRow({ label, description, count, icon, onOpen }: RowProps) {
+export function ProfileRow({ label, description, count, icon, onOpen, inline }: RowProps) {
   return <ActionCard label={label} onOpen={onOpen}>
-    <Flex component="span" align="center" gap="large" style={{ minHeight: 58 }}>
+    {inline ? <Flex component="span" align="center" gap="small" style={{ minHeight: 28 }}>
+      <Text strong ellipsis style={{ fontSize: 16, flexShrink: 0, maxWidth: '40%' }}>{label}</Text>
+      {description && <Text type="secondary" ellipsis style={{ flex: 1, minWidth: 0 }}>{description}</Text>}
+      {!!count && <Text type="secondary">{count} 项</Text>}
+      <Text type="secondary">{icon}</Text>
+    </Flex> : <Flex component="span" align="center" gap="large" style={{ minHeight: 58 }}>
       <Flex component="span" vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
         <Text strong ellipsis style={{ fontSize: 16 }}>{label}</Text>
         {description && <Text type="secondary" ellipsis>{description}</Text>}
       </Flex>
       {!!count && <Text type="secondary">{count} 项</Text>}
       <Text type="secondary">{icon}</Text>
-    </Flex>
+    </Flex>}
   </ActionCard>
 }
 
