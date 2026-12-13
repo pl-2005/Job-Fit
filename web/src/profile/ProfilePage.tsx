@@ -8,6 +8,15 @@ import Editor from './Editor'
 
 const { Title } = Typography
 
+/** 选择板块时只对名称不易区分的板块保留说明。 */
+const catalogHints: Partial<Record<Kind, string>> = {
+  portfolio: sections.portfolio[1],
+  certification: sections.certification[1],
+  organization: sections.organization[1],
+  reference: sections.reference[1],
+  proper_name: sections.proper_name[1],
+}
+
 /** 展示资料工作区，并从当前快照打开对应板块的编辑器。 */
 export function ProfilePage() {
   const query = useProfile()
@@ -78,7 +87,7 @@ export function ProfilePage() {
     </Row>
     <Modal open={catalog} title="添加板块" onCancel={() => setCatalog(false)} footer={null} width={720}>
       <Row gutter={[12, 12]}>{kinds.map(kind => <Col key={kind} xs={24} sm={12}>
-        <ProfileRow label={sections[kind][0]} description={sections[kind][1]}
+        <ProfileRow label={sections[kind][0]} description={catalogHints[kind]}
           onOpen={() => open(kind)} icon={<RightOutlined />} />
       </Col>)}</Row>
     </Modal>

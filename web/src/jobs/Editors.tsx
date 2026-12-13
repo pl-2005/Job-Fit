@@ -61,7 +61,7 @@ export function JobEditor({ companies, companyId, current, saved, close }: Edito
         <Input placeholder="https://" maxLength={2048} allowClear />
       </Form.Item>
       <Form.Item name="jd" label="岗位描述（JD）">
-        <Input.TextArea rows={7} maxLength={100000} showCount placeholder="粘贴岗位职责、任职要求和投递说明，可稍后补充" />
+        <Input.TextArea rows={7} maxLength={100000} showCount placeholder="粘贴岗位职责、任职要求和投递说明" />
       </Form.Item>
       <Form.Item name="notes" label="备注"><Input.TextArea rows={2} maxLength={50000} /></Form.Item>
       {save.error && <Alert type="error" title={save.error.message} />}

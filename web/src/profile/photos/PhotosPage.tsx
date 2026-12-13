@@ -76,7 +76,7 @@ export default function PhotosPage() {
               <Button disabled={action.isPending || avatar===photo.id} onClick={() => { action.reset(); setNext(photo) }}>
                 设为头像
               </Button>
-              <Popconfirm title="从照片库移除？" description={avatar===photo.id ? '同时清空当前头像。' : '已使用的简历照片保留。'}
+              <Popconfirm title="从照片库移除？" description={avatar===photo.id ? '同时清空当前头像。' : undefined}
                 onConfirm={() => action.mutate({ type: 'archive', id: photo.id })}>
                 <Button danger disabled={action.isPending} icon={<DeleteOutlined />} aria-label="移除照片" />
               </Popconfirm>

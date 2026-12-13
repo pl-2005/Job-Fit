@@ -51,7 +51,7 @@ export function VerifyDialog({ provider, models, close, apply }: {
     ]}>
     <Flex vertical gap="middle">
       <Typography.Paragraph type="secondary" style={{margin:0}}>
-        已添加 {models.length} 个模型。默认验证全部可测试能力，可取消不需要的项。
+        已添加 {models.length} 个模型。
       </Typography.Paragraph>
       <Checkbox.Group aria-label="验证能力" disabled={busy} value={selected}
         onChange={values => setSelected(values as Capability[])}
@@ -67,8 +67,6 @@ export function VerifyDialog({ provider, models, close, apply }: {
       </Flex>
       {(busy || done > 0 || error) && <Progress status={error ? 'exception' : busy ? 'active' : 'success'}
         percent={total ? Math.round(done / total * 100) : 0} />}
-      {!busy && !error && total > 0 && done === total &&
-        <Typography.Text type="success">验证完成，可保存并启用。</Typography.Text>}
       {error && <Alert type="error" title={error} />}
     </Flex>
   </Modal>

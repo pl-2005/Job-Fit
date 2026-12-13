@@ -82,7 +82,7 @@ function ProviderForm({provider,save,close,...picker}: Pick<Props,'provider'|'sa
           placeholder={keepKey ? '留空沿用现有密钥' : '地址或协议变更后需重新填写'} />
       </Form.Item>
       <Flex vertical gap="small">
-        <Typography.Text type="secondary">粘贴密钥或离开密钥输入框后，自动请求此地址的 /models 获取列表。</Typography.Text>
+        <Typography.Text type="secondary">粘贴密钥后自动获取模型列表。</Typography.Text>
         <ModelPicker key={revision} connection={connection} {...picker} />
       </Flex>
     </Form>

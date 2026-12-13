@@ -58,7 +58,7 @@ export function SendPreview({ batch, purpose, unitIds, close }: {
     {message && <Alert type="error" title={message} action={<Button href="#/settings/models">模型服务</Button>} />}
     {info && <Flex vertical gap="middle">
       <Alert type="info" title={info.route.providerName + ' · ' + info.route.modelName + ' · ' + protocols[info.route.protocol].label}
-        description={'仅发送以下材料至 ' + info.route.endpoint + '，模型 ID 为 ' + info.route.upstreamModelId + '。整理结果需另行核对。'} />
+        description={'仅发送以下材料至 ' + info.route.endpoint + '，模型 ID 为 ' + info.route.upstreamModelId + '。'} />
       <Flex vertical gap="small" style={{maxHeight:'50vh',overflow:'auto'}}>
         {info.materials.map(m => {
           const index = batch.sources.findIndex(s => s.units.some(u => u.id === m.id))
