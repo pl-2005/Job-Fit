@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Checkbox, Flex, Input, Select, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -22,6 +22,7 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
   // A new picker mounts for each connection. Never include credentials in the query key.
   const [scope] = useState(() => crypto.randomUUID())
   const [manual,setManual] = useState<string>()
+  const composing = useRef(false)
   const query = useQuery({
     queryKey:['provider-models',scope], enabled:!!connection, queryFn:()=>discover(connection!),
     retry:false, gcTime:0, refetchOnWindowFocus:false, refetchOnReconnect:false,
@@ -79,7 +80,10 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
       <Flex vertical gap={4}>
         <Flex gap="small">
           <Input aria-label="手动添加模型" maxLength={200} value={manual} placeholder="输入供应商支持的模型名称或别名"
-            onChange={e=>setManual(e.target.value)} onPressEnter={e=>{e.preventDefault();add()}} />
+            onChange={e=>setManual(e.target.value)}
+            onCompositionStart={()=>{composing.current = true}}
+            onCompositionEnd={()=>{composing.current = false}}
+            onPressEnter={e=>{e.preventDefault(); if (!composing.current) add()}} />
           <Button disabled={!value || duplicate || full} onClick={add}>加入选择</Button>
         </Flex>
         {duplicate && <Typography.Text type="warning">该模型已添加或已选中</Typography.Text>}

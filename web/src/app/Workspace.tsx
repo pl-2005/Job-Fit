@@ -112,8 +112,27 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   </Layout>
 }
 
+/** 组合输入（如拼音）未结束时，阻止表单因回车被提前提交。 */
+function useCompositionSubmitGuard() {
+  useEffect(() => {
+    let composing = false
+    const start = () => { composing = true }
+    const end = () => { composing = false }
+    const submit = (event: Event) => { if (composing) event.preventDefault() }
+    document.addEventListener('compositionstart', start, true)
+    document.addEventListener('compositionend', end, true)
+    document.addEventListener('submit', submit, true)
+    return () => {
+      document.removeEventListener('compositionstart', start, true)
+      document.removeEventListener('compositionend', end, true)
+      document.removeEventListener('submit', submit, true)
+    }
+  }, [])
+}
+
 /** 为工作台统一提供 Ant Design 语言和主题，主题偏好在浏览器中保存。 */
 export function Workspace() {
+  useCompositionSubmitGuard()
   const [dark, toggleTheme] = usePreference('jobfit.dark')
   return <ConfigProvider locale={zhCN} theme={{
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
