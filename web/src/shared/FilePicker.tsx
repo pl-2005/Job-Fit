@@ -16,8 +16,10 @@ export function FilePicker({ purpose, value, onChange, busy }: {
   busy: boolean
 }) {
   const [error, setError] = useState('')
+  const photo = purpose === 'photo'
   return <Flex vertical gap="small">
     <Upload multiple disabled={busy} accept={formats[purpose]} fileList={value}
+      listType={photo ? 'picture-card' : 'text'}
       beforeUpload={file => {
         const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
         if (!formats[purpose].split(',').includes(extension) || file.size > 20 * 1024 * 1024 || !file.size) {
@@ -27,7 +29,12 @@ export function FilePicker({ purpose, value, onChange, busy }: {
         return false
       }}
       onChange={({ fileList }) => onChange(fileList)}>
-      <Button icon={<UploadOutlined />} disabled={busy}>选择{purpose === 'photo' ? '照片' : '文件'}</Button>
+      {photo
+        ? <Flex vertical align="center" gap={4}>
+            <UploadOutlined style={{ fontSize: 22 }} />
+            <span>{busy ? '上传中' : '选择照片'}</span>
+          </Flex>
+        : <Button icon={<UploadOutlined />} disabled={busy}>选择文件</Button>}
     </Upload>
     {error && <Alert type="warning" title={error} closable onClose={() => setError('')} />}
   </Flex>
