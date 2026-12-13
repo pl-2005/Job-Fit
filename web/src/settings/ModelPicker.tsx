@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Checkbox, Flex, Input, Select, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { writer } from '../shared/api'
+import { SelectionCheckmark } from '../shared/selection'
 import { megaInputTokens, tokenLabel, type CatalogModel, type DraftProvider } from './models'
 
 type Result = { ok: boolean; models: CatalogModel[]; error?: { message: string } }
@@ -54,6 +55,7 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
     </Typography.Text>}
     <Select mode="multiple" aria-label="可用模型" allowClear disabled={capacity <= 0} maxCount={capacity}
       loading={query.isFetching} placeholder="搜索模型名称或标识，可多选"
+      menuItemSelectedIcon={({isSelected,disabled}) => <SelectionCheckmark checked={isSelected} disabled={disabled} />}
       showSearch={{optionFilterProp:'label'}} value={selected.map(m => m.id)}
       notFoundContent={query.isFetching ? '正在读取模型…' : '没有匹配的模型，可手动添加'}
       options={Array.from(available.values(),m => ({

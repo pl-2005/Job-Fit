@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Checkbox, Flex, Form, Input, InputNumber, Modal, Tooltip, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { writer } from '../shared/api'
+import { SelectionCheckmark } from '../shared/selection'
 import { capabilityNames, megaInputTokens, providerInput, protocols, verifiableCapabilities, type Capability, type Check, type DraftModel, type DraftProvider, type ValidationRun } from './models'
 
 type Fields = Pick<DraftModel,'label' | 'maxInputTokens'>
@@ -104,9 +105,11 @@ export function ModelDialog({ provider, model, save, close }: {
               color={state === 'passed' ? 'green' : state === 'failed' ? 'red'
                 : state === 'pending' ? 'primary' : 'default'}
               variant={state === 'passed' || state === 'failed' ? 'filled' : 'outlined'}
-              icon={state === 'passed' ? <CheckOutlined /> : state === 'failed' ? <CloseOutlined /> : undefined}
+              icon={<SelectionCheckmark checked={selected} disabled={busy} />}
               onClick={() => state === 'failed' ? retry(kind) : select(toggle(kind, selected))}>
               {capabilityNames[kind]}
+              {state === 'passed' && <CheckOutlined aria-hidden="true" />}
+              {state === 'failed' && <CloseOutlined aria-hidden="true" />}
             </Button>
           })}
         </Flex>

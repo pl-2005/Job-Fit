@@ -1,0 +1,214 @@
+.ant-checkbox.selection-check,
+.selection-check.selection-check-display {
+  --size: 22px;
+  --shadow: calc(var(--size) * .07) calc(var(--size) * .1);
+  --mark: #fff;
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  background-color: #4158d0;
+  background-image: linear-gradient(43deg, #4158d0 0%, #c850c0 46%, #ffcc70 100%);
+  box-shadow: 0 var(--shadow) #ffbeb8;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: .2s ease transform, .2s ease background-color, .2s ease box-shadow;
+}
+
+.selection-check.selection-check-display {
+  --size: 18px;
+  pointer-events: none;
+}
+
+.ant-checkbox-group:has(> .selection-check-label) {
+  row-gap: 8px;
+}
+
+.selection-check::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  width: calc(var(--size) * .7);
+  height: calc(var(--size) * .7);
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 var(--shadow) #ffbeb8;
+  content: '';
+  transform: translateY(-50%);
+  transition: .2s ease width, .2s ease height, .2s ease box-shadow;
+}
+
+/* Build the two moving strokes in the icon slot used by Ant Design. */
+.selection-check.ant-checkbox::after,
+.selection-check.selection-check-display::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: calc(var(--size) * .6);
+  height: calc(var(--size) * .3);
+  border: 0;
+  background:
+    linear-gradient(var(--mark), var(--mark)) left 0 bottom calc(var(--size) * .68) / 16.67% 100% no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left calc(var(--size) * .78) bottom 0 / 100% 33.33% no-repeat;
+  filter: drop-shadow(-1px 1px 2px rgb(0 0 0 / .23));
+  content: '';
+  opacity: 0;
+  /* The longer stroke shifts the rotated outline down within its box. */
+  transform: translate(-50%, -76%) rotateZ(-40deg);
+  transition: .2s ease background-position, .2s ease opacity;
+}
+
+.selection-check:is(.ant-checkbox, .selection-check-display):is(:has(> input:checked), [data-checked='true'], .ant-checkbox-indeterminate) {
+  box-shadow: 0 calc(var(--size) * .38) calc(var(--size) * .76) rgb(0 0 0 / .3),
+    0 calc(var(--size) * .3) calc(var(--size) * .24) rgb(0 0 0 / .22);
+}
+
+.selection-check:is(:has(> input:checked), [data-checked='true'], .ant-checkbox-indeterminate)::before {
+  width: 0;
+  height: 0;
+}
+
+.selection-check:is(:has(> input:checked:not(:indeterminate)), [data-checked='true'])::after {
+  background-position: left 0 bottom 0, left 0 bottom 0;
+  opacity: 1;
+}
+
+.selection-check.ant-checkbox-indeterminate::after {
+  top: 50%;
+  left: 50%;
+  width: 48%;
+  height: calc(var(--size) * .1);
+  border-radius: 2px;
+  background: var(--mark);
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+.selection-check:is(.ant-checkbox, .selection-check-display):is(:has(> input:disabled), [data-disabled='true']) {
+  opacity: .48;
+  box-shadow: none;
+}
+
+.ant-radio-group:has(> .selection-radio-label) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ant-radio-wrapper.selection-radio-label {
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 0;
+  color: #000;
+  font: 700 .875rem/1.5 "Space Grotesk", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme='dark'] .ant-radio-wrapper.selection-radio-label {
+  color: #e8e8e8;
+}
+
+.ant-radio-wrapper.selection-radio-label > .ant-radio + .ant-radio-label {
+  padding-inline: 0;
+}
+
+.ant-radio-wrapper.selection-radio-label > .ant-radio.selection-radio:has(> input) {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 2px 2px 0 #000;
+  transition: .2s ease transform, .2s ease box-shadow, .2s ease background-color;
+}
+
+.ant-radio-wrapper.selection-radio-label > .ant-radio.selection-radio:has(> input:checked) {
+  background-color: #ff90e8;
+}
+
+.selection-radio-label .ant-radio.selection-radio::after {
+  width: 10px;
+  height: 10px;
+  background: #000;
+  transition: .2s ease transform, .2s ease opacity;
+}
+
+.ant-radio-wrapper.selection-radio-label:has(input:disabled) {
+  opacity: .48;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .selection-check-label:hover .selection-check:has(> input:enabled:not(:checked, :indeterminate))::before,
+  .ant-select-item-option-active .selection-check-display[data-checked='false'][data-disabled='false']::before,
+  .ant-btn:enabled:hover .selection-check-display[data-checked='false']::before {
+    width: calc(var(--size) * .55);
+    height: calc(var(--size) * .55);
+    box-shadow: inset 0 var(--shadow) #ff9d96;
+  }
+
+  .selection-radio-label:hover .ant-radio.selection-radio:has(> input:enabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #000;
+  }
+}
+
+.selection-check-label:active .selection-check:has(> input:enabled),
+.ant-btn:enabled:active .selection-check-display {
+  transform: scale(.9);
+}
+
+.selection-radio-label:active .ant-radio.selection-radio:has(> input:enabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #000;
+}
+
+.selection-check.ant-checkbox:has(> input:focus-visible),
+.selection-radio-label .ant-radio.selection-radio:has(> input:focus-visible) {
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selection-check.ant-checkbox,
+  .selection-check.selection-check-display,
+  .selection-check::before,
+  .selection-check.ant-checkbox::after,
+  .selection-check.selection-check-display::after,
+  .ant-radio-wrapper.selection-radio-label > .ant-radio.selection-radio:has(> input),
+  .selection-radio-label .ant-radio.selection-radio::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .selection-check.ant-checkbox,
+  .selection-check.selection-check-display {
+    --mark: ButtonText;
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  .selection-check.ant-checkbox::after,
+  .selection-check.selection-check-display::after,
+  .selection-radio-label .ant-radio.selection-radio::after {
+    forced-color-adjust: none;
+  }
+
+  .selection-radio-label .ant-radio.selection-radio::after {
+    background: ButtonText;
+  }
+
+  .selection-check.ant-checkbox:has(> input:focus-visible),
+  .selection-radio-label .ant-radio.selection-radio:has(> input:focus-visible) {
+    outline-color: Highlight;
+    outline-offset: 3px;
+  }
+}

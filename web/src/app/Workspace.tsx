@@ -7,6 +7,7 @@ import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
 import { usePhotos } from '../profile/photos/queries'
 import { contentUrl } from '../shared/api'
+import { SelectionTheme } from '../shared/selection'
 import './workspace.css'
 
 function usePreference(key: string) {
@@ -152,6 +153,8 @@ export function Workspace() {
       },
     },
   }}>
-    <WorkspaceLayout dark={dark} toggleTheme={toggleTheme} />
+    <SelectionTheme>
+      <WorkspaceLayout dark={dark} toggleTheme={toggleTheme} />
+    </SelectionTheme>
   </ConfigProvider>
 }
