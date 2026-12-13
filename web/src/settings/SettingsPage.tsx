@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { read, writer } from '../shared/api'
-import { CheckTags, ModelDialog } from './ModelDialog'
+import { CapabilityToggle, CheckTags } from './CapabilityTags'
+import { ModelDialog } from './ModelDialog'
 import { ProviderDialog } from './ProviderDialog'
 import { Routing } from './Routing'
 import { VerifyDialog } from './VerifyDialog'
-import { addModels, enableInput, megaInputTokens, protocols, tokenLabel, upsert, withoutModels,
-  type CatalogModel, type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
+import { addModels, enableInput, megaInputTokens, protocols, providerInput, tokenLabel, upsert, withoutModels,
+  type Capability, type CatalogModel, type Check, type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
 
 type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } |
   { type: 'model'; provider: DraftProvider; model: DraftModel }
@@ -21,6 +22,9 @@ export default function SettingsPage() {
   const query = useQuery({ queryKey:key, queryFn:() => read<Settings>(path), retry:false })
   const [changes,setChanges] = useState<Draft>()
   const [editor,setEditor] = useState<Editor>()
+  const [testError,setTestError] = useState('')
+  const [testing,setTesting] = useState<Record<string,Capability[]>>({})
+  const [openModels,setOpenModels] = useState<string[]>([])
   const [verification,setVerification] = useState<{ providerId:string; modelIds:string[] }>()
   const save = useMutation({
     gcTime:0,
@@ -77,6 +81,36 @@ export default function SettingsPage() {
       return { ...base, models:change(base.models) }
     })
   }
+  /** 列表中长按能力后验证：单项只测该项，「全部能力」按未通过或未测试项依次测试。 */
+  async function testCapabilities(provider: DraftProvider, model: DraftModel, kinds: Capability[],
+    fromSummary = false) {
+    setTestError('')
+    if (fromSummary) setTesting(prev => ({ ...prev,
+      [model.id]: [...new Set([...(prev[model.id] ?? []), ...kinds])] }))
+    try {
+      for (const kind of kinds) {
+        try {
+          const result = await writer()<{ validationId:string; checks:Check[] }>('/settings/models/check','POST',{
+            model: { providerId:model.providerId, label:model.label, upstreamModelId:model.upstreamModelId,
+              maxInputTokens:model.maxInputTokens },
+            provider: providerInput(provider), capabilities:[kind],
+          })
+          patchModels(rows => rows.map(row => row.id === model.id ? {
+            ...row,
+            capabilities: [...row.capabilities.filter(c => !result.checks.some(r => r.kind === c.kind)), ...result.checks],
+            validationIds: [...(row.validationIds ?? []), result.validationId],
+            runs: [...(row.runs ?? []), { id:result.validationId, kind }],
+          } : row))
+        } finally {
+          if (fromSummary) setTesting(prev => ({ ...prev,
+            [model.id]: (prev[model.id] ?? []).filter(value => value !== kind) }))
+        }
+      }
+    } catch (error) { setTestError((error as Error).message) }
+    finally {
+      if (fromSummary) setTesting(prev => ({ ...prev, [model.id]: [] }))
+    }
+  }
   function action(label:string, icon:React.ReactNode, onClick:()=>void) {
     return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
       disabled={save.isPending} onClick={onClick} /></Tooltip>
@@ -99,6 +133,7 @@ export default function SettingsPage() {
       ? '生效版本已变化，草稿仍保留。请核对后放弃修改并载入新版本。'
       : '更改尚未启用。离开本页会丢失草稿，保存后需重新确认未发送的任务。'} />}
     {save.error && <Alert type="error" showIcon title={save.error.message} />}
+    {testError && <Alert type="error" showIcon closable title={testError} onClose={() => setTestError('')} />}
     {save.isSuccess && !changes && <Alert type="success" title="模型配置已启用" showIcon />}
     <Row gutter={[20,20]}>
       <Col xs={24} lg={14}>
@@ -125,7 +160,14 @@ export default function SettingsPage() {
               {draft.models.filter(m => m.providerId===p.id).map(m => <Flex key={m.id} align="center"
                 justify="space-between" gap="small" style={{marginTop:16}} wrap>
                 <Flex vertical gap={4}>
-                  <Typography.Text strong>{m.label}</Typography.Text>
+                  <Flex align="center" gap="small" wrap>
+                    <Typography.Text strong>{m.label}</Typography.Text>
+                    <CapabilityToggle checks={m.capabilities} expanded={openModels.includes(m.id)}
+                      disabled={save.isPending}
+                      onToggle={() => setOpenModels(prev => prev.includes(m.id)
+                        ? prev.filter(id => id !== m.id) : [...prev, m.id])}
+                      onTest={kinds => testCapabilities(p,m,kinds,true)} />
+                  </Flex>
                   <Flex align="center" gap="small" wrap>
                     <Typography.Text type="secondary">{[m.label !== m.upstreamModelId && m.upstreamModelId,
                       m.maxInputTokens && '最大输入 '+tokenLabel(m.maxInputTokens)+' tokens'].filter(Boolean).join(' · ')}</Typography.Text>
@@ -136,7 +178,8 @@ export default function SettingsPage() {
                       </Checkbox>
                     </Tooltip>
                   </Flex>
-                  <CheckTags checks={m.capabilities} />
+                  {openModels.includes(m.id) && <CheckTags checks={m.capabilities} disabled={save.isPending}
+                    testing={testing[m.id]} onTest={kind => testCapabilities(p,m,[kind])} />}
                 </Flex>
                 <Flex>
                   {!m.capabilities.length && <Button size="small" disabled={save.isPending}

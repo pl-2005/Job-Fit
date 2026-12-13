@@ -8,6 +8,12 @@ export const capabilityNames = {
   text: '文本', structured_output: '结构化输出', tool_calling: '工具调用', ocr: '视觉识别 / OCR',
   audio: '音频', video: '视频',
 }
+/** 能力用途说明，用于标签悬停提示。 */
+export const capabilityDescriptions = {
+  text: '纯文本处理', structured_output: '结构化结果',
+  tool_calling: '工具补查', ocr: '图片文字识别',
+  audio: '音频分析', video: '视频分析',
+} as const satisfies Record<keyof typeof capabilityNames,string>
 /** 当前支持在线验证的能力；音频和视频能力尚未接入验证。 */
 export const verifiableCapabilities = ['text','structured_output','tool_calling','ocr'] as const
 export const taskNames = {
@@ -78,6 +84,12 @@ export const groups: { purpose: Group; name: string; requires: Capability[] }[] 
 
 export function usable(model: Model, needs: Capability[]) {
   return needs.every(kind => model.capabilities.some(c => c.kind === kind && c.state === 'passed'))
+}
+
+/** 仍需测试的能力：未测试或未通过，已通过的项不重复测试。 */
+export function pendingCapabilities(checks: Check[]) {
+  return verifiableCapabilities.filter(kind =>
+    !checks.some(check => check.kind === kind && check.state === 'passed'))
 }
 
 export function modelName(settings: Settings, id?: string) {

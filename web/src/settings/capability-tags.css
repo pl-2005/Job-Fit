@@ -1,0 +1,19 @@
+.capability-tag {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.capability-tag.is-clickable { cursor: pointer }
+.capability-tag.is-clickable:focus-visible { outline: 2px solid #1677ff; outline-offset: 2px }
+.capability-tag-progress {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 0;
+  background: currentColor;
+  opacity: 0.25;
+  pointer-events: none;
+  animation: capability-tag-progress 0.6s linear forwards;
+}
+@keyframes capability-tag-progress { to { width: 100% } }

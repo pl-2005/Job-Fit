@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Checkbox, Flex, Modal, Progress, Typography } from 'antd'
 import { writer } from '../shared/api'
-import { CheckTags } from './ModelDialog'
+import { CheckTags } from './CapabilityTags'
 import { capabilityNames, providerInput, verifiableCapabilities, type Capability, type Check, type DraftModel,
   type DraftProvider } from './models'
 

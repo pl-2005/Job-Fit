@@ -1,19 +1,11 @@
 import { useState } from 'react'
-import { Alert, Button, Checkbox, Flex, Form, Input, InputNumber, Modal, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Button, Checkbox, Flex, Form, Input, InputNumber, Modal, Tooltip, Typography } from 'antd'
 import { CheckOutlined, CloseOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { writer } from '../shared/api'
 import { capabilityNames, megaInputTokens, providerInput, protocols, verifiableCapabilities, type Capability, type Check, type DraftModel, type DraftProvider, type ValidationRun } from './models'
 
 type Fields = Pick<DraftModel,'label' | 'maxInputTokens'>
 type Run = { id: string; kind?: Capability }
-
-export function CheckTags({ checks }: { checks: Check[] }) {
-  if (!checks.length) return <Typography.Text type="secondary">待验证能力</Typography.Text>
-  return <Flex gap={4} wrap>
-    {checks.map(c => <Tag key={c.kind} color={c.state === 'passed' ? 'success'
-      : c.state === 'failed' ? 'error' : 'default'}>{capabilityNames[c.kind]}</Tag>)}
-  </Flex>
-}
 
 /** 按能力验证当前模型参数，并将验证凭据暂存在设置草稿中。 */
 export function ModelDialog({ provider, model, save, close }: {
@@ -44,6 +36,12 @@ export function ModelDialog({ provider, model, save, close }: {
   }
   function toggle(kind: Capability, selected: boolean) {
     return verifiableCapabilities.filter(value => value === kind ? !selected : capabilities.includes(value))
+  }
+  /** 未通过项点击后直接回到已选的待验证状态，省去先取消再选的一次点击。 */
+  function retry(kind: Capability) {
+    setChecks(prev => prev.filter(c => c.kind !== kind))
+    setRuns(prev => prev.filter(run => run.kind !== kind))
+    setError('')
   }
   async function verify() {
     const input = await form.validateFields().catch(() => null)
@@ -107,7 +105,7 @@ export function ModelDialog({ provider, model, save, close }: {
                 : state === 'pending' ? 'primary' : 'default'}
               variant={state === 'passed' || state === 'failed' ? 'filled' : 'outlined'}
               icon={state === 'passed' ? <CheckOutlined /> : state === 'failed' ? <CloseOutlined /> : undefined}
-              onClick={() => select(toggle(kind, selected))}>
+              onClick={() => state === 'failed' ? retry(kind) : select(toggle(kind, selected))}>
               {capabilityNames[kind]}
             </Button>
           })}
