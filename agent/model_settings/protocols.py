@@ -95,14 +95,15 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
         if tool:
             return next(x["arguments"] for x in result["output"]
                         if x["type"] == "function_call" and x["name"] == "jobfit_check")
-        return "".join(p["text"] for m in result["output"] for p in m.get("content", [])
+        # 思考模型的 reasoning 项会把 content 置为 null，不能直接迭代。
+        return "".join(p["text"] for m in result["output"] for p in (m.get("content") or [])
                        if p["type"] == "output_text")
     if protocol == "openai_chat_completions":
         message = result["choices"][0]["message"]
         if tool:
             return next(x["function"]["arguments"] for x in message["tool_calls"]
                         if x["function"]["name"] == "jobfit_check")
-        return message["content"]
+        return message["content"] or ""
     if tool:
         return json.dumps(next(p["input"] for p in result["content"]
                                if p["type"] == "tool_use" and p["name"] == "jobfit_check"))
