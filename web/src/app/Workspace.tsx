@@ -52,7 +52,12 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   }
   return <Layout style={{ minHeight: '100vh' }}>
     {screens.sm && <Layout.Sider width={216} collapsedWidth={collapsedSiderWidth} theme="light" collapsible collapsed={collapsed}
-      trigger={null} style={{ background: token.colorBgContainer, borderInlineEnd: border }}>
+      trigger={null} style={{
+        background: token.colorBgContainer, borderInlineEnd: border,
+        // 窗口滚动时导航停留在视口内；flex 子项默认拉伸，需显式改回内容高度才能 sticky。
+        position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100vh',
+        overflowX: 'hidden', overflowY: 'auto',
+      }}>
       <Flex vertical align="start" gap={20} style={{ paddingBlock: 36, paddingInline: siderInlinePadding }}>
         <Flex align="center" gap={10} style={{ height: avatarSize, minWidth: avatarSize, maxWidth: '100%' }}>
           <Tooltip title="个人照片">
@@ -76,7 +81,10 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
         style={{ borderInlineEnd: 0 }} styles={{ itemContent: labelMotion }} />
     </Layout.Sider>}
     <Layout>
-      <Layout.Header style={{ background: token.colorBgContainer, borderBottom: border, paddingInline: screens.md ? 36 : 16 }}>
+      <Layout.Header style={{
+        background: token.colorBgContainer, borderBottom: border, paddingInline: screens.md ? 36 : 16,
+        position: 'sticky', top: 0, zIndex: 10,
+      }}>
         <Flex align="center" justify="space-between" gap="small" style={{ height: '100%' }}>
           <Flex align="center" gap="small" style={{ flex: 1, minWidth: 0 }}>
             {!screens.sm && <Button type="text" aria-label="打开导航" icon={<MenuOutlined />}
