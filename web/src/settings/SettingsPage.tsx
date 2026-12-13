@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Modal, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { read, writer } from '../shared/api'
 import { CapabilityToggle, CheckTags } from './CapabilityTags'
 import { ModelDialog } from './ModelDialog'
@@ -9,7 +9,7 @@ import { ProviderDialog } from './ProviderDialog'
 import { Routing } from './Routing'
 import { VerifyDialog } from './VerifyDialog'
 import { addModels, enableInput, megaInputTokens, protocols, providerInput, tokenLabel, upsert, withoutModels,
-  type Capability, type CatalogModel, type Check, type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
+  type Capability, type CatalogModel, type Check, type Draft, type DraftModel, type DraftProvider, type Purpose, type Settings } from './models'
 
 type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } |
   { type: 'model'; provider: DraftProvider; model: DraftModel }
@@ -26,12 +26,30 @@ export default function SettingsPage() {
   const [testing,setTesting] = useState<Record<string,Capability[]>>({})
   const [openModels,setOpenModels] = useState<string[]>([])
   const [verification,setVerification] = useState<{ providerId:string; modelIds:string[] }>()
+  const [tasksOpen,setTasksOpen] = useState(false)
+  const [tasksError,setTasksError] = useState('')
+  const [savePrompt,setSavePrompt] = useState(false)
   const save = useMutation({
     gcTime:0,
     mutationFn: () => writer()<Settings>(path,'PUT',enableInput(changes!)),
     onSuccess: result => {
       cache.setQueryData(key,result)
       setChanges(undefined)
+      cache.removeQueries({ queryKey:['sendPreview'] })
+    },
+    onError: () => cache.invalidateQueries({queryKey:key}),
+  })
+  /** 按任务配置直接写入生效配置，单次选择即完成启用。 */
+  const bind = useMutation({
+    gcTime:0,
+    mutationFn: ({ purpose, modelId }:{ purpose:Purpose; modelId?:string }) => {
+      const bindings = active.bindings.filter(b => b.purpose !== purpose)
+      if (modelId) bindings.push({ purpose, modelId })
+      return writer()<Settings>(path,'PUT',enableInput({ ...active, bindings }))
+    },
+    onSuccess: result => {
+      cache.setQueryData(key,result)
+      setTasksError('')
       cache.removeQueries({ queryKey:['sendPreview'] })
     },
     onError: () => cache.invalidateQueries({queryKey:key}),
@@ -53,6 +71,29 @@ export default function SettingsPage() {
   const verificationProvider = verification && draft.providers.find(p => p.id === verification.providerId)
   const verificationModels = verification ? draft.models.filter(m => verification.modelIds.includes(m.id)) : []
   const close = () => setEditor(undefined)
+  /** 进入按任务配置前，若有未保存草稿先提示保存并启用。 */
+  function openTasks() {
+    if (save.isPending) return
+    setTasksError('')
+    bind.reset()
+    if (!changes) { setTasksOpen(true); return }
+    if (conflict) {
+      setTasksError('生效版本已变化，请放弃修改并载入最新配置后再进入')
+      return
+    }
+    setSavePrompt(true)
+  }
+  /** 用户确认后保存并启用当前配置，成功才进入按任务配置。 */
+  async function saveAndOpenTasks() {
+    try {
+      await save.mutateAsync()
+      setSavePrompt(false)
+      setTasksOpen(true)
+    } catch {
+      setSavePrompt(false)
+      setTasksError('进入按任务配置前需要先保存并启用当前配置，请处理上方错误后重试')
+    }
+  }
   function update(value: Draft) {
     save.reset()
     setChanges(value)
@@ -133,6 +174,7 @@ export default function SettingsPage() {
       ? '生效版本已变化，草稿仍保留。请核对后放弃修改并载入新版本。'
       : '更改尚未启用。离开本页会丢失草稿，保存后需重新确认未发送的任务。'} />}
     {save.error && <Alert type="error" showIcon title={save.error.message} />}
+    {tasksError && <Alert type="error" showIcon closable title={tasksError} onClose={() => setTasksError('')} />}
     {testError && <Alert type="error" showIcon closable title={testError} onClose={() => setTestError('')} />}
     {save.isSuccess && !changes && <Alert type="success" title="模型配置已启用" showIcon />}
     <Row gutter={[20,20]}>
@@ -194,7 +236,11 @@ export default function SettingsPage() {
           </Flex>
         </Card>
       </Col>
-      <Col xs={24} lg={10}><Routing draft={draft} active={active} update={update} disabled={save.isPending} /></Col>
+      <Col xs={24} lg={10}><Routing draft={draft} active={active} update={update} disabled={save.isPending}
+        open={tasksOpen} opening={save.isPending} onOpen={openTasks}
+        onClose={() => setTasksOpen(false)}
+        bind={(purpose,modelId) => bind.mutate({purpose,modelId})}
+        binding={bind.isPending} bindError={bind.isError ? bind.error.message : ''} /></Col>
     </Row>
     {editor?.type==='provider' && <ProviderDialog provider={editor.provider} close={close}
       picking={editor.picking} models={draft.models} save={addProviderModels} />}
@@ -203,5 +249,10 @@ export default function SettingsPage() {
     {verification && verificationProvider && verificationModels.length > 0 &&
       <VerifyDialog provider={verificationProvider} models={verificationModels}
         close={() => setVerification(undefined)} apply={patchModels} />}
+    <Modal open={savePrompt} title="保存并启用当前配置？" okText="保存并启用" cancelText="取消"
+      confirmLoading={save.isPending} closable={!save.isPending} keyboard={!save.isPending}
+      mask={{ closable:!save.isPending }} onOk={saveAndOpenTasks}
+      onCancel={() => { if (!save.isPending) setSavePrompt(false) }}>
+    </Modal>
   </Flex>
 }
