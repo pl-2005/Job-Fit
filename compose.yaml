@@ -20,8 +20,6 @@ services:
       DB_HOST: postgres
       AGENT_PASSWORD: ${AGENT_PASSWORD}
       BUSINESS_URL: http://backend:8080
-      AGENT_TOKEN: ${AGENT_TOKEN:-}
-      BUSINESS_TOKEN: ${BUSINESS_TOKEN:-}
       EXTRACT_MODEL: ${EXTRACT_MODEL:-}
       EXTRACT_ENDPOINT: ${EXTRACT_ENDPOINT:-}
       EXTRACT_KEY: ${EXTRACT_KEY:-}
@@ -44,8 +42,6 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
       AGENT_URL: http://agent:8000
-      AGENT_TOKEN: ${AGENT_TOKEN:-}
-      BUSINESS_TOKEN: ${BUSINESS_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

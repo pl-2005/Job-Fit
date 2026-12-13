@@ -12,8 +12,6 @@ def agent_config() -> dict[str, str]:
         "AGENT_PORT": "8000",
         "BUSINESS_URL": "",
         "BACKEND_PORT": "8080",
-        "AGENT_TOKEN": "",
-        "BUSINESS_TOKEN": "",
         "EXTRACT_MODEL": "",
         "EXTRACT_KEY": "",
         "EXTRACT_ENDPOINT": "",

@@ -32,7 +32,7 @@ function Read-JobFitConfig([switch]$SettingsOnly, [switch]$BackendOnly) {
         foreach ($line in Get-Content -LiteralPath $path -Encoding utf8) {
             if ($line -match '^([A-Z_]+)=(.*)$') {
                 $key = $Matches[1]
-                if ($BackendOnly -and $key -notin 'BUSINESS_USER','BUSINESS_DB','BUSINESS_PASSWORD','DB_HOST','DB_PORT','BACKEND_HOST','BACKEND_PORT','AGENT_PORT','AGENT_TOKEN','BUSINESS_TOKEN','MINIO_ENDPOINT','MINIO_BUCKET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY') { continue }
+                if ($BackendOnly -and $key -notin 'BUSINESS_USER','BUSINESS_DB','BUSINESS_PASSWORD','DB_HOST','DB_PORT','BACKEND_HOST','BACKEND_PORT','AGENT_PORT','MINIO_ENDPOINT','MINIO_BUCKET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY') { continue }
                 if ($SettingsOnly -and $key.EndsWith('_PASSWORD')) { continue }
                 if ($file -eq '.env.example' -or $config.ContainsKey($key)) {
                     $config[$key] = $Matches[2].Trim() -replace "^'(.*)'$", '$1'

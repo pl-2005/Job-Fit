@@ -39,8 +39,7 @@ public class SessionController {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, ObjectMapper mapper, org.springframework.core.env.Environment env) throws Exception {
-        var businessToken = env.getProperty("BUSINESS_TOKEN","");
+    SecurityFilterChain security(HttpSecurity http, ObjectMapper mapper) throws Exception {
         var tokens = new HttpSessionCsrfTokenRepository();
         tokens.setHeaderName("X-CSRF-Token");
         return http.csrf(csrf -> csrf.csrfTokenRepository(tokens))
@@ -49,10 +48,9 @@ public class SessionController {
                 .authenticationEntryPoint((req, res, ex) -> reject(res, mapper, 401))
                 .accessDeniedHandler((req, res, ex) -> reject(res, mapper, 403)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(org.springframework.http.HttpMethod.GET,"/internal/v1/business/executions/**")
-                .access((a,c) -> new AuthorizationDecision(!businessToken.isBlank() &&
-                    !businessToken.equals(env.getProperty("AGENT_TOKEN")) &&
-                    ("Bearer " + businessToken).equals(c.getRequest().getHeader("Authorization"))))
+                .requestMatchers(org.springframework.http.HttpMethod.GET,
+                    "/internal/v1/business/executions/*/materials/*",
+                    "/internal/v1/business/executions/*/send-authorization").permitAll()
                 .requestMatchers("/", "/index.html", "/assets/**", "/actuator/health").permitAll()
                 .requestMatchers("/api/v1/session").access((a, c) -> new AuthorizationDecision(local(c.getRequest())))
                 .requestMatchers("/api/v1/profile", "/api/v1/profile/**", "/api/v1/files/**",

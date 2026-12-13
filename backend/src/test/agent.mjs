@@ -12,6 +12,10 @@ export async function testAgent(t, settings, backendPort) {
     '-v','ON_ERROR_STOP=1','-c',statement],{env:{...process.env,PGPASSWORD:AGENT_PASSWORD}})
   sql('create schema '+schema)
   const provider = createServer(async (req,res) => {
+    // Removing internal service credentials must not remove provider authentication.
+    const valid = req.url === '/responses' ? req.headers.authorization === 'Bearer fixture'
+      : req.headers['x-goog-api-key'] === 'fixture'
+    if (!valid) { res.writeHead(401).end(); return }
     let body = ''
     for await (const chunk of req) body += chunk
     res.setHeader('Content-Type','application/json')
@@ -24,11 +28,11 @@ export async function testAgent(t, settings, backendPort) {
   await once(provider,'listening')
   const endpoint = 'http://127.0.0.1:'+provider.address().port
   const port = 40000 + Math.floor(Math.random()*8000)
-  const auth = { AGENT_TOKEN:randomUUID(), BUSINESS_TOKEN:randomUUID(), AGENT_URL:'http://127.0.0.1:'+port }
+  const agentUrl = 'http://127.0.0.1:'+port
   const agent = spawn(process.platform==='win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python',
     ['-m','uvicorn','main:app','--host','127.0.0.1','--port',String(port)],{
       cwd:new URL('../../../agent/',import.meta.url),windowsHide:true,stdio:'inherit',
-      env:{...process.env,...auth,DB_HOST,DB_PORT,AGENT_USER,AGENT_DB,AGENT_PASSWORD,
+      env:{...process.env,DB_HOST,DB_PORT,AGENT_USER,AGENT_DB,AGENT_PASSWORD,
         BUSINESS_URL:'http://127.0.0.1:'+backendPort,PGOPTIONS:'-c search_path='+schema,
         OCR_ENDPOINT:endpoint,OCR_MODEL:'test',OCR_KEY:'fixture',
         EXTRACT_ENDPOINT:endpoint,EXTRACT_MODEL:'test',EXTRACT_KEY:'fixture'} })
@@ -43,7 +47,7 @@ export async function testAgent(t, settings, backendPort) {
   })
   for (let n=0;n<80;n++) {
     if (agent.exitCode!==null) throw Error('Agent exited')
-    if ((await fetch(auth.AGENT_URL+'/health').catch(()=>null))?.ok) return auth
+    if ((await fetch(agentUrl+'/health').catch(()=>null))?.ok) return { AGENT_URL: agentUrl }
     await delay(250)
   }
   throw Error('Test agent failed')

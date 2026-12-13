@@ -2,7 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Job-Fit Java 与 Python 内部 RPC",
-    "version": "1.1.0"
+    "version": "1.1.0",
+    "description": "本机回环或受信任内网中的双向 RPC 无需服务身份认证。材料访问和发送仍须通过业务授权校验。"
   },
   "servers": [
     {
@@ -71,9 +72,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -145,9 +143,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -235,9 +230,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -335,9 +327,6 @@
           "400": {
             "$ref": "#/components/responses/Http400"
           },
-          "401": {
-            "$ref": "#/components/responses/Http401"
-          },
           "403": {
             "$ref": "#/components/responses/Http403"
           },
@@ -404,9 +393,6 @@
           "400": {
             "$ref": "#/components/responses/Http400"
           },
-          "401": {
-            "$ref": "#/components/responses/Http401"
-          },
           "403": {
             "$ref": "#/components/responses/Http403"
           },
@@ -451,9 +437,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -558,9 +541,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -770,9 +750,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -995,9 +972,6 @@
           "400": {
             "$ref": "#/components/responses/Http400"
           },
-          "401": {
-            "$ref": "#/components/responses/Http401"
-          },
           "403": {
             "$ref": "#/components/responses/Http403"
           },
@@ -1031,9 +1005,6 @@
         "responses": {
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -1146,9 +1117,6 @@
           },
           "400": {
             "$ref": "#/components/responses/Http400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Http401"
           },
           "403": {
             "$ref": "#/components/responses/Http403"
@@ -2921,7 +2889,7 @@
           "name",
           "arguments"
         ],
-        "description": "服务身份和任务元数据由 Python 注入。Java 额外按工具名称校验 7.3-tool-contracts.json 中的 parameters。业务校验失败返回 200 rejected，外层结构无效时返回 400。"
+        "description": "任务元数据由 Python 注入。Java 额外按工具名称校验 7.3-tool-contracts.json 中的 parameters。业务校验失败返回 200 rejected，外层结构无效时返回 400。"
       },
       "ToolResponse": {
         "oneOf": [
@@ -4736,25 +4704,9 @@
         ]
       }
     },
-    "securitySchemes": {
-      "ServiceToken": {
-        "type": "http",
-        "scheme": "bearer"
-      }
-    },
     "responses": {
       "Http400": {
         "description": "请求格式或参数错误",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "Http401": {
-        "description": "需要有效身份",
         "content": {
           "application/json": {
             "schema": {
@@ -4845,9 +4797,5 @@
       }
     }
   },
-  "security": [
-    {
-      "ServiceToken": []
-    }
-  ]
+  "security": []
 }

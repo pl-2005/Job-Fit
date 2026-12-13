@@ -62,6 +62,13 @@ test('review is isolated, versioned, atomic and traceable', async t => {
     const url = '/confirmations/'+task.pendingConfirmationIds[0]
     const preview = await call(url)
     assert.equal(preview.materials[0].id,request.unitIds[0])
+    // Anonymous internal requests reach the task checks. A preview alone authorizes no material.
+    const callback = new URL('/internal/v1/business/executions/' + task.id + '/',base)
+    const query = '?confirmationId=' + preview.id
+    const material = new URL('materials/' + request.unitIds[0] + query,callback)
+    const permission = new URL('send-authorization' + query + '&inputHash=' + preview.inputHash,callback)
+    assert.equal((await fetch(material)).status,404)
+    assert.equal((await fetch(permission)).status,404)
     const decision = {expectedVersion:1,action:'confirm',inputHash:preview.inputHash}
     await call(url+'/decision',{...decision,inputHash:'0'.repeat(64)},409)
     await call(url+'/decision',decision,202)
@@ -69,6 +76,7 @@ test('review is isolated, versioned, atomic and traceable', async t => {
       await new Promise(resolve=>setTimeout(resolve,400))
       const state = await call('/tasks/'+task.id)
       if (state.state==='completed') {
+        assert.equal((await fetch(material)).status,404)
         const replay = await fetch(base+'/tasks/'+task.id+'/events?after=1',{headers:{cookie},signal:AbortSignal.timeout(6000)})
         assert.match(await replay.text(),/"state":"completed"/)
         return

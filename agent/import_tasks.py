@@ -2,7 +2,6 @@
 import base64
 import hashlib
 import json
-import secrets
 from datetime import datetime, timezone
 from typing import Literal
 from urllib.parse import urlsplit, quote
@@ -11,7 +10,7 @@ from uuid import UUID, NAMESPACE_URL, uuid5, uuid4
 import httpx
 import psycopg
 from psycopg.types.json import Jsonb
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from pydantic import BaseModel, Field
 
 if __package__:
@@ -22,15 +21,7 @@ else:
 config = agent_config()
 
 
-def authenticate(authorization: str = Header(default="")):
-    token = config["AGENT_TOKEN"]
-    if not token or token == config["BUSINESS_TOKEN"] or not secrets.compare_digest(
-        authorization.encode(), ("Bearer " + token).encode()
-    ):
-        raise HTTPException(403)
-
-
-router = APIRouter(prefix="/internal/v1/agent", dependencies=[Depends(authenticate)])
+router = APIRouter(prefix="/internal/v1/agent")
 Purpose = Literal["import_extract", "ocr"]
 
 
@@ -112,7 +103,6 @@ class Execution:
         self.request = request
         self.client = client
         self.url = config["BUSINESS_URL"].rstrip("/") + "/internal/v1/business/executions/" + str(request.attemptId)
-        self.auth = {"Authorization": "Bearer " + config["BUSINESS_TOKEN"]}
         self.query = {"confirmationId": str(request.confirmationId)}
         self.target = route(request.operation)
         if self.target != request.route:
@@ -120,14 +110,14 @@ class Execution:
 
     def read(self, material):
         result = self.client.get(self.url + "/materials/" + str(material.refId),
-                                 headers=self.auth, params=self.query).raise_for_status().content
+                                 params=self.query).raise_for_status().content
         if len(result) != material.byteSize or hashlib.sha256(result).hexdigest() != material.sha256:
             raise ValueError("material changed")
         return result
 
     def send(self, path, headers, payload):
         params = dict(self.query, inputHash=self.request.inputHash)
-        current = self.client.get(self.url + "/send-authorization", headers=self.auth,
+        current = self.client.get(self.url + "/send-authorization",
                                   params=params).raise_for_status().json()
         if current != dict(params, route=self.target):
             raise ValueError("authorization changed")

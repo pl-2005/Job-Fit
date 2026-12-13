@@ -24,7 +24,7 @@
 | 用途 | 配置 |
 | --- | --- |
 | 文件与照片 | 在用户控制的 MinIO 建好私有桶。Java 使用 `MINIO_ENDPOINT`、`MINIO_BUCKET`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。私网使用 HTTPS，仅本机环回测试支持 HTTP。未绑定上传默认 24 小时后回收 |
-| Java 与 Agent | 设置两个不同的随机服务令牌 `AGENT_TOKEN`、`BUSINESS_TOKEN`，运行 `./scripts/start-agent.ps1`。模型密钥只交给 Python |
+| Java 与 Agent | 运行 `./scripts/start-agent.ps1`。两个服务通过本机回环或 Compose 内网通信，双向 RPC 均无需身份认证。请勿向不受信任的网络开放内部接口。用户确认、材料范围校验和模型供应商密钥仍然生效 |
 | 在线文字提取 | `EXTRACT_ENDPOINT` 为 Responses 兼容服务基础地址（含版本路径，不含 /responses），`EXTRACT_MODEL` 为模型标识，`EXTRACT_KEY` 为密钥 |
 | 扫描页 OCR | `OCR_ENDPOINT` 为 Gemini Generate Content 兼容服务基础地址（含版本路径，不含 /models），另设 `OCR_MODEL` 和 `OCR_KEY` |
 
