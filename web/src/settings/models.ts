@@ -27,6 +27,16 @@ export type Model = {
   id: string; providerId: string; label: string; upstreamModelId: string; maxInputTokens: number | null
   capabilities: Check[]
 }
+export type CatalogModel = { id: string; label: string; maxInputTokens: number | null }
+
+export function addModels(draft: Draft, provider: DraftProvider, selected: CatalogModel[]): Draft {
+  const next = updateProvider(draft,provider)
+  const additions = selected.map(({id,label,maxInputTokens}) => ({
+    id:crypto.randomUUID(), providerId:provider.id, upstreamModelId:id, label, maxInputTokens, capabilities:[],
+  }))
+  return {...next, models:[...next.models,...additions]}
+}
+
 export type Binding = { purpose: Purpose; modelId: string }
 export type Settings = {
   activeRevision: number | null

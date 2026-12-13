@@ -6,11 +6,11 @@ import { read, writer } from '../shared/api'
 import { CheckTags, ModelDialog } from './ModelDialog'
 import { ProviderDialog } from './ProviderDialog'
 import { Routing } from './Routing'
-import { enableInput, protocols, updateProvider, upsert, withoutModels,
+import { addModels, enableInput, protocols, upsert, withoutModels,
   type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
 
-type Editor = { type: 'provider'; provider?: DraftProvider } |
-  { type: 'model'; provider: DraftProvider; model?: DraftModel }
+type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } |
+  { type: 'model'; provider: DraftProvider; model: DraftModel }
 const key = ['settings','models'] as const
 const path = '/settings/models'
 
@@ -59,7 +59,7 @@ export default function SettingsPage() {
   }
   return <Flex vertical gap="large">
     <Flex align="center" justify="space-between" gap="small" wrap>
-      <Flex gap="small" align="center">
+      <Flex gap="small" align="center" wrap>
         <Button icon={<ArrowLeftOutlined />} type="text" aria-label="返回我的资料" href="#/" />
         <Typography.Title level={2} style={{margin:0}}>模型服务</Typography.Title>
         <Tag color={active.activeRevision ? 'success' : 'default'}>{active.activeRevision ? '已启用 · v'+active.activeRevision : '未配置'}</Tag>
@@ -86,7 +86,7 @@ export default function SettingsPage() {
               <Flex align="start" justify="space-between" gap="small" wrap>
                 <Flex vertical gap={4} style={{minWidth:0}}>
                   <Typography.Text strong>{p.name}</Typography.Text>
-                  <Typography.Text type="secondary">{protocols[p.protocol].label} · {p.endpoint}</Typography.Text>
+                  <Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>{protocols[p.protocol].label} · {p.endpoint}</Typography.Text>
                   <Typography.Text type="secondary">API Key {p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}</Typography.Text>
                 </Flex>
                 <Flex align="center">
@@ -95,17 +95,20 @@ export default function SettingsPage() {
                     <Button type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} aria-label="移除供应商" />
                   </Popconfirm>
                   <Button icon={<PlusOutlined />} disabled={save.isPending}
-                    onClick={() => setEditor({type:'model',provider:p})}>添加模型</Button>
+                    onClick={() => setEditor({type:'provider',provider:p,picking:true})}>添加模型</Button>
                 </Flex>
               </Flex>
               {draft.models.filter(m => m.providerId===p.id).map(m => <Flex key={m.id} align="center"
                 justify="space-between" gap="small" style={{marginTop:16}} wrap>
                 <Flex vertical gap={4}>
                   <Typography.Text strong>{m.label}</Typography.Text>
-                  <Typography.Text type="secondary">{m.upstreamModelId}{m.maxInputTokens ? ' · '+m.maxInputTokens+' tokens' : ''}</Typography.Text>
+                  <Typography.Text type="secondary">{[m.label !== m.upstreamModelId && m.upstreamModelId,
+                    m.maxInputTokens && m.maxInputTokens+' tokens'].filter(Boolean).join(' · ')}</Typography.Text>
                   <CheckTags checks={m.capabilities} />
                 </Flex>
                 <Flex>
+                  {!m.capabilities.length && <Button size="small" disabled={save.isPending}
+                    onClick={() => setEditor({type:'model',provider:p,model:m})}>验证能力</Button>}
                   {action('编辑模型',<EditOutlined />,() => setEditor({type:'model',provider:p,model:m}))}
                   <Popconfirm title="移除此模型和关联绑定？" onConfirm={() => update(withoutModels(draft,[m.id]))}>
                     <Button aria-label="删除模型" type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} />
@@ -119,7 +122,8 @@ export default function SettingsPage() {
       <Col xs={24} lg={10}><Routing draft={draft} active={active} update={update} disabled={save.isPending} /></Col>
     </Row>
     {editor?.type==='provider' && <ProviderDialog provider={editor.provider} close={close}
-      save={p => update(updateProvider(draft,p))} />}
+      picking={editor.picking} models={draft.models}
+      save={(p,items) => update(addModels(draft,p,items))} />}
     {editor?.type==='model' && <ModelDialog provider={editor.provider} model={editor.model} close={close}
       save={m => update({...draft,models:upsert(draft.models,m)})} />}
   </Flex>

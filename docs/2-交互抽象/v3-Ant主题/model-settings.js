@@ -143,6 +143,59 @@
       dialog.showModal();
     }
 
+    function modelPicker(fields, notice, provider) {
+      const known = new Set(draft.models.filter(m => m.providerId === provider?.id).map(m => m.upstreamModelId));
+      const search = input('search', '', '搜索样例模型');
+      search.required = false;
+      const list = element('fieldset', '', 'model-checks');
+      list.append(element('legend', '可用模型（可多选）'));
+      const filter = () => {
+        for (const row of list.querySelectorAll('label')) {
+          row.style.display = row.textContent.toLowerCase().includes(search.value.toLowerCase()) ? '' : 'none';
+        }
+      };
+      const add = (id, checked = false) => {
+        const box = element('input');
+        Object.assign(box, { type:'checkbox', name:'models', value:id, checked, disabled:known.has(id) });
+        list.append(field(id + (box.disabled ? '（已添加）' : ''), box));
+        known.add(id);
+      };
+      ['example-text', 'example-vision', 'example-multimodal'].forEach(id => add(id));
+      search.addEventListener('input', filter);
+      const manual = input('alias', '', '输入模型名称或别名');
+      manual.required = false;
+      manual.maxLength = 200;
+      fields.append(field('搜索模型', search), list, button('刷新列表', () => {
+        search.value = '';
+        filter();
+        notice.textContent = '样例列表已刷新，保留已选模型。';
+      }), field('手动添加模型', manual), button('加入选择', () => {
+        const id = manual.value.trim();
+        if (!id || known.has(id)) {
+          notice.textContent = '请输入未添加的模型名称。';
+          return;
+        }
+        add(id, true);
+        manual.value = search.value = notice.textContent = '';
+        filter();
+      }));
+      return () => list.querySelectorAll('input').forEach(box => { box.checked = false; });
+    }
+
+    function addSelected(values, providerId) {
+      for (const id of values.getAll('models')) {
+        draft.models.push({ id:crypto.randomUUID(), providerId, name:id.slice(0,120), upstreamModelId:id, checks:[] });
+      }
+    }
+
+    function pickModels(origin, provider) {
+      editDialog('添加模型', (fields, notice) => modelPicker(fields, notice, provider), values => {
+        if (!values.has('models')) return '请选择模型。';
+        addSelected(values, provider.id);
+        announce('模型已加入草稿，请编辑模型并验证能力。');
+      }, origin);
+    }
+
     function editProvider(origin, provider) {
       editDialog(provider ? '编辑供应商' : '添加供应商', (fields, notice) => {
         const preset = select('preset', protocols, provider?.preset || 'openai_responses');
@@ -168,6 +221,9 @@
         });
         fields.append(field('协议预设', preset), field('供应商名称', name), field('API 地址', endpoint),
           field('接口协议', protocol), field('API Key', key), test);
+        const clear = modelPicker(fields, notice, provider);
+        endpoint.addEventListener('input', clear);
+        preset.addEventListener('change', clear);
       }, values => {
         const connectionFields = ['preset', 'name', 'baseUrl', 'protocol'];
         const entry = Object.fromEntries(connectionFields.map(name => [name, values.get(name).trim()]));
@@ -179,17 +235,19 @@
           if (changedConnection) {
             for (const model of draft.models.filter(item => item.providerId === provider.id)) model.checks = [];
           }
-        } else draft.providers.push({ id: crypto.randomUUID(), ...entry });
+        } else {
+          provider = { id: crypto.randomUUID(), ...entry };
+          draft.providers.push(provider);
+        }
+        addSelected(values, provider.id);
         announce('供应商配置已更新，保存并启用后生效。');
       }, origin);
     }
 
     function editModel(origin, provider, model) {
       let validated = [...(model?.checks || [])];
-      editDialog(model ? '编辑模型' : '添加模型', (fields, notice) => {
+      editDialog('编辑模型', (fields, notice) => {
         const name = input('name', model?.name, '模型显示名称');
-        const upstream = input('upstreamModelId', model?.upstreamModelId, '实际请求的模型 ID');
-        upstream.addEventListener('input', () => { validated = []; });
         const validation = element('fieldset', '', 'model-checks');
         validation.append(element('legend', '能力样例'));
         const inputs = checks.map(([id, caption, hint]) => {
@@ -198,7 +256,7 @@
           validation.append(field(caption + ' · ' + hint, box));
           return box;
         });
-        fields.append(field('显示名称', name), field('上游模型 ID', upstream), validation,
+        fields.append(field('显示名称', name), element('small', model.upstreamModelId), validation,
           button('验证能力', () => {
             if (!fields.closest('form').reportValidity()) return;
             validated = inputs.filter(box => box.checked).map(box => box.value);
@@ -206,11 +264,8 @@
           }));
       }, values => {
         const name = values.get('name').trim();
-        const upstreamModelId = values.get('upstreamModelId').trim();
-        if (!name || !upstreamModelId) return '请填写显示名称与上游模型 ID。';
-        const entry = { name, upstreamModelId, checks: validated };
-        if (model) Object.assign(model, entry);
-        else draft.models.push({ id: crypto.randomUUID(), providerId: provider.id, ...entry });
+        if (!name) return '请填写显示名称。';
+        Object.assign(model, { name, checks:validated });
         announce('模型配置已更新，保存并启用后生效。');
       }, origin);
     }
@@ -274,7 +329,7 @@
         summary.append(element('strong', provider.name), element('small', provider.protocol + ' · ' + provider.baseUrl),
           element('small', '交互预览不保存 API Key'));
         row.append(summary, button('编辑供应商', event => editProvider(event.currentTarget, provider), { icon: 'edit' }),
-          button('添加模型', event => editModel(event.currentTarget, provider), { icon: 'add' }));
+          button('添加模型', event => pickModels(event.currentTarget, provider), { icon: 'add' }));
         section.append(row);
         for (const model of draft.models.filter(item => item.providerId === provider.id)) {
           const modelRow = element('div', '', 'model-row model-item');
