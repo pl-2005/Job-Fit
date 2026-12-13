@@ -2109,6 +2109,19 @@
                     "maxLength": 160,
                     "description": "去除首尾空白后必须非空，且不得与另一家公司重名。"
                   },
+                  "website": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "notes": {
                     "anyOf": [
                       {
@@ -2224,6 +2237,19 @@
                     "minLength": 1,
                     "maxLength": 160,
                     "description": "去除首尾空白后必须非空，且不得与另一家公司重名。"
+                  },
+                  "website": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri",
+                        "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "notes": {
                     "anyOf": [
@@ -11202,6 +11228,19 @@
             "minLength": 1,
             "maxLength": 160
           },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notes": {
             "anyOf": [
               {
@@ -11223,6 +11262,7 @@
           "id",
           "version",
           "name",
+          "website",
           "notes",
           "jobCount"
         ]

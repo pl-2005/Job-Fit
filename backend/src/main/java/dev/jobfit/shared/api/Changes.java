@@ -1,5 +1,6 @@
 package dev.jobfit.shared.api;
 
+import java.net.URI;
 import java.util.*;
 
 /** 解析部分更新，区分省略字段和显式清空。 */
@@ -32,6 +33,17 @@ public record Changes(Map<String,Object> fields) {
 
     public UUID id(String key, UUID previous) {
         return fields.containsKey(key) ? uuid(fields.get(key)) : previous;
+    }
+
+    public String httpUrl(String key, String previous, String label) {
+        String value = text(key, previous, 2048);
+        if (value == null) return null;
+        try {
+            URI uri = URI.create(value);
+            if (uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) ||
+                    "http".equalsIgnoreCase(uri.getScheme()))) return value;
+        } catch (IllegalArgumentException ignored) {}
+        throw ApiError.invalid("请填写完整的 HTTP 或 HTTPS " + label);
     }
 
     public static UUID uuid(Object value) {

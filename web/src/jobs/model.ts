@@ -6,7 +6,9 @@ export const statuses = {
   offer: '已获 Offer', rejected: '未通过', withdrawn: '已撤回',
 }
 export const progress = Object.entries(statuses).map(([value,label]) => ({ value,label }))
-export type Company = { id: string; name: string; version: number; jobCount: number; notes: string | null }
+export type Company = {
+  id: string; name: string; version: number; jobCount: number; website: string | null; notes: string | null
+}
 export type Job = {
   id: string; version: number; companyId: string; title: string; status: keyof typeof statuses
   location: string | null; url: string | null; notes: string | null; jd: string | null; jdRevisionId: string | null

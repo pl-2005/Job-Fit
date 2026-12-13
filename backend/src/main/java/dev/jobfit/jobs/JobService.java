@@ -27,13 +27,14 @@ public class JobService {
 
     Company.View company(UUID key, UUID id, Changes input) {
         boolean create = id == null;
-        if (create) input.allow("name","notes");
-        else input.allow("expectedVersion","name","notes");
+        if (create) input.allow("name","website","notes");
+        else input.allow("expectedVersion","name","website","notes");
         return commands.execute(create ? "createCompany" : "updateCompany", key, Arrays.asList(id,input),
             create ? 201 : 200, () -> {
                 var company = create ? new Company() : repository.get(Company.class,id,true);
                 if (!create) input.checkVersion(company.version);
                 company.name = input.required("name", company.name);
+                company.website = input.httpUrl("website", company.website, "公司官网");
                 company.notes = input.text("notes", company.notes, 50000);
                 company.version++;
                 try {

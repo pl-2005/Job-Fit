@@ -13,11 +13,14 @@ export function CompanyEditor({ current, close, saved }: Editor<Company>) {
   const save = useCommand<Company>('jobs', saved)
   return <Modal open title={current ? '编辑公司' : '新建公司'} onCancel={close}
     confirmLoading={save.isPending} okText="保存" onOk={form.submit}>
-    <Form name="company" form={form} layout="vertical" initialValues={current} onFinish={({name,notes}) => save.mutate({
+    <Form name="company" form={form} layout="vertical" initialValues={current} onFinish={({name,website,notes}) => save.mutate({
       path: current ? '/companies/' + current.id : '/companies', method: current ? 'PATCH' : 'POST',
-      body: { expectedVersion: current?.version, name: name.trim(), notes: nullable(notes) },
+      body: { expectedVersion: current?.version, name: name.trim(), website: nullable(website), notes: nullable(notes) },
     })}>
       <Form.Item name="name" label="公司名称" rules={required}><Input maxLength={160} /></Form.Item>
+      <Form.Item name="website" label="公司官网">
+        <Input placeholder="https://" maxLength={2048} allowClear />
+      </Form.Item>
       <Form.Item name="notes" label="备注"><Input.TextArea rows={3} maxLength={50000} /></Form.Item>
       {save.error && <Alert type="error" title={save.error.message} />}
     </Form>
