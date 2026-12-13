@@ -48,6 +48,10 @@ class PhotoService {
         return photo;
     }
 
+    View retained(UUID id) {
+        return view(em.find(Photo.class,id));
+    }
+
     private View view(Photo photo) {
         return new View(photo.id,files.info(photo.assetId),photo.label);
     }

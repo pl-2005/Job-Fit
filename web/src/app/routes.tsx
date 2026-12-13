@@ -6,6 +6,9 @@ const Photos = lazy(() => import('../profile/photos/PhotosPage'))
 const Import = lazy(() => import('../profile/imports/ImportPage'))
 const Review = lazy(() => import('../profile/imports/ReviewPage'))
 const Settings = lazy(() => import('../settings/SettingsPage'))
+const Resumes = lazy(() => import('../resumes/ResumesPage'))
+const Jobs = lazy(() => import('../jobs/JobsPage'))
+const Setup = lazy(() => import('../resumes/SetupPage'))
 
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -15,6 +18,18 @@ function subscribe(callback: () => void) {
 /** 从 URL 片段同步派生懒加载页面、面包屑和菜单选中项。 */
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const resume = hash.match(/^#\/resumes(?:\/(jobs|new|[0-9a-f-]{36}))?(?:\?job=([0-9a-f-]{36}))?$/)
+  if (resume) {
+    const section = resume[1]
+    const title = section === 'jobs' ? '公司与职位' : section === 'new' ? '新建简历' : '简历设置'
+    const page = !section ? <Resumes /> : section === 'jobs' ? <Jobs /> :
+      <Setup key={hash} id={section === 'new' ? undefined : section} jobId={resume[2]} />
+    return {
+      route: 'resumes',
+      breadcrumbs: section ? [{ title: '简历工作台', href: '#/resumes' }, { title }] : [{ title: '简历工作台' }],
+      page: <Suspense fallback={<Skeleton active />}>{page}</Suspense>,
+    }
+  }
   const match = hash.match(/^#\/imports(?:\/([0-9a-f-]{36})(\/review)?)?$/)
   const id = match?.[1]
   const photos = hash === '#/photos'

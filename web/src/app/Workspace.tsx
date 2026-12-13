@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout, Menu, Tooltip, Typography, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { FileTextOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, MoonOutlined,
@@ -19,7 +19,7 @@ function usePreference(key: string) {
 
 const navigation = [
   { key: 'profile', icon: <UserOutlined />, label: '我的资料' },
-  { key: 'resumes', icon: <FileTextOutlined />, label: '简历工作台', disabled: true, title: '开发中' },
+  { key: 'resumes', icon: <FileTextOutlined />, label: '简历工作台' },
   { key: 'applications', icon: <ScheduleOutlined />, label: '投递与复盘', disabled: true, title: '开发中' },
   { key: 'settings', icon: <SettingOutlined />, label: '模型服务' },
 ]
@@ -38,6 +38,8 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const { breadcrumbs, page, route } = useRoute()
+  const pageTitle = breadcrumbs.at(-1)?.title
+  useEffect(() => { document.title = 'Job-Fit · ' + pageTitle }, [pageTitle])
   const profile = useProfile()
   const photos = usePhotos()
   const avatar = photos.data?.find(photo => photo.id === profile.data?.profile.avatarPhotoId)
@@ -48,7 +50,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   const items = collapsed ? navigation.map(item => ({ ...item, label: <Tooltip title={item.label}>{item.label}</Tooltip> })) : navigation
   function navigate(key: string) {
     setDrawer(false)
-    location.hash = key === 'settings' ? '#/settings/models' : '#/'
+    location.hash = key === 'settings' ? '#/settings/models' : key === 'resumes' ? '#/resumes' : '#/'
   }
   return <Layout style={{ minHeight: '100vh' }}>
     {screens.sm && <Layout.Sider width={216} collapsedWidth={collapsedSiderWidth} theme="light" collapsible collapsed={collapsed}
