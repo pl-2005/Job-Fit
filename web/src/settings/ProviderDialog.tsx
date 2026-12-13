@@ -48,18 +48,12 @@ function ProviderForm({provider,save,close,...picker}: Pick<Props,'provider'|'sa
     okText="保存到草稿" mask={{closable:false}}>
     <Form layout="vertical" form={form} autoComplete="off"
       initialValues={{ name:provider?.name, protocol:provider?.protocol ?? 'openai_responses',
-        endpoint:provider?.endpoint ?? protocols.openai_responses.endpoint }}
+        endpoint:provider?.endpoint }}
       onValuesChange={change => {
         if ('apiKey' in change || 'endpoint' in change || 'protocol' in change) {
           setReady(false)
           setRevision(r=>r+1)
           picker.onChange([])
-        }
-        if (change.protocol) {
-          const current = form.getFieldValue('endpoint')
-          if (Object.values(protocols).some(p => p.endpoint === current)) {
-            form.setFieldValue('endpoint', protocols[change.protocol as Protocol].endpoint)
-          }
         }
         if ('endpoint' in change || 'protocol' in change) form.setFieldValue('apiKey','')
       }}
@@ -79,7 +73,7 @@ function ProviderForm({provider,save,close,...picker}: Pick<Props,'provider'|'sa
           } catch { /* Show the same field error for malformed URLs. */ }
           throw Error('请输入 HTTPS 地址，本机回环地址可使用 HTTP')
         } }]}>
-        <Input maxLength={2048} />
+        <Input maxLength={2048} placeholder="例如：https://api.openai.com/v1" />
       </Form.Item>
       <Form.Item name="apiKey" label="API Key" rules={[{ required: !keepKey, whitespace:true, message:'请输入 API Key' }]}>
         <Input.Password onChange={e=>{if ((e.nativeEvent as InputEvent).inputType === 'insertFromPaste') setReady(true)}}

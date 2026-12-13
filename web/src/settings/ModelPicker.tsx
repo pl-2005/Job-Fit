@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Flex, Input, Select, Typography } from 'antd'
+import { Alert, Button, Checkbox, Flex, Input, Select, Typography } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { writer } from '../shared/api'
-import type { CatalogModel, DraftProvider } from './models'
+import { megaInputTokens, tokenLabel, type CatalogModel, type DraftProvider } from './models'
 
 type Result = { ok: boolean; models: CatalogModel[]; error?: { message: string } }
 
@@ -25,7 +25,8 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
     queryKey:['provider-models',scope], enabled:!!connection, queryFn:()=>discover(connection!),
     retry:false, gcTime:0, refetchOnWindowFocus:false, refetchOnReconnect:false,
   })
-  const available = new Map([...selected,...(query.data ?? [])].map(m => [m.id,m]))
+  const catalog = new Map((query.data ?? []).map(m => [m.id,m]))
+  const available = new Map([...catalog.values(),...selected].map(m => [m.id,m]))
   const known = new Set(existing)
   const full = selected.length >= capacity
   const value = manual?.trim() ?? ''
@@ -36,6 +37,8 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
       setManual('')
     }
   }
+  const mark = (id:string, checked:boolean) => onChange(selected.map(m => m.id === id
+    ? {...m, maxInputTokens:checked ? megaInputTokens : catalog.get(id)?.maxInputTokens ?? null} : m))
 
   return <Flex vertical gap="small">
     <Flex align="center" justify="space-between">
@@ -53,9 +56,23 @@ export function ModelPicker({ connection, existing, capacity, selected, onChange
       notFoundContent={query.isFetching ? '正在读取模型…' : '没有匹配的模型，可手动添加'}
       options={Array.from(available.values(),m => ({
         value:m.id, disabled:known.has(m.id),
-        label:(m.label === m.id ? m.id : m.label+' · '+m.id)+(known.has(m.id) ? '（已添加）' : ''),
+        label:(m.label === m.id ? m.id : m.label+' · '+m.id)
+          +(m.maxInputTokens ? ' · 最大输入 '+tokenLabel(m.maxInputTokens) : '')
+          +(known.has(m.id) ? '（已添加）' : ''),
       }))}
       onChange={(ids:string[])=>onChange(ids.map(id=>available.get(id)!))} />
+    {selected.length > 0 && <Flex vertical gap={4}>
+      {selected.map(m => <Flex key={m.id} align="center" justify="space-between" gap="small">
+        <Typography.Text type="secondary" style={{minWidth:0,overflowWrap:'anywhere'}}>
+          {m.label === m.id ? m.id : m.label+' · '+m.id}
+          {m.maxInputTokens && m.maxInputTokens !== megaInputTokens && ' · 最大输入 '+tokenLabel(m.maxInputTokens)}
+        </Typography.Text>
+        <Checkbox checked={m.maxInputTokens === megaInputTokens} aria-label={'标记 '+m.id+' 支持 1M 输入'}
+          onChange={e => mark(m.id,e.target.checked)}>
+          1M
+        </Checkbox>
+      </Flex>)}
+    </Flex>}
     {full && <Typography.Text type="warning">配置最多可包含 100 个模型</Typography.Text>}
     {manual === undefined ? <Flex><Button type="link" onClick={()=>setManual('')}>手动添加模型</Button></Flex> :
       <Flex vertical gap={4}>

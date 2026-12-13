@@ -29,6 +29,14 @@ export type Model = {
 }
 export type CatalogModel = { id: string; label: string; maxInputTokens: number | null }
 
+export const megaInputTokens = 1_000_000
+
+export function tokenLabel(n: number) {
+  if (n >= 1_000_000 && n % 1_000_000 === 0) return n / 1_000_000 + 'M'
+  if (n >= 1000 && n % 1000 === 0) return n / 1000 + 'K'
+  return String(n)
+}
+
 export function addModels(draft: Draft, provider: DraftProvider, selected: CatalogModel[]): Draft {
   const next = updateProvider(draft,provider)
   const additions = selected.map(({id,label,maxInputTokens}) => ({
@@ -47,7 +55,9 @@ export type Settings = {
 }
 
 export type DraftProvider = Provider & { apiKey?: string }
-export type DraftModel = Model & { validationIds?: string[] }
+// A validation run is tied to one capability so unchecking it can drop that run.
+export type ValidationRun = { id: string; kind: Capability }
+export type DraftModel = Model & { validationIds?: string[]; runs?: ValidationRun[] }
 export type Draft = Omit<Settings, 'providers' | 'models'> & { providers: DraftProvider[]; models: DraftModel[] }
 
 export const groups: { purpose: Group; name: string; requires: Capability[] }[] = [
@@ -81,7 +91,7 @@ export function updateProvider(draft: Draft, provider: DraftProvider) {
   return {
     ...draft, providers: upsert(draft.providers,provider),
     models: draft.models.map(m => invalidate && m.providerId === provider.id
-      ? { ...m, capabilities: [], validationIds: [] } : m),
+      ? { ...m, capabilities: [], validationIds: [], runs: [] } : m),
   }
 }
 
@@ -103,7 +113,7 @@ export function enableInput(draft: Draft) {
   return {
     expectedActiveRevision: draft.activeRevision,
     providers: draft.providers.map(providerInput),
-    models: draft.models.map(({ capabilities, ...model }) => model),
+    models: draft.models.map(({ capabilities, runs, ...model }) => model),
     bindings: draft.bindings,
   }
 }

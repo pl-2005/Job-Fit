@@ -100,11 +100,13 @@ def validated(db, model, provider, secret, previous):
             if not verified:
                 raise SettingsError("能力验证已过期或配置发生变化，请重新验证",409,"VALIDATION_STALE")
             checks.update({c["kind"]:c for c in verified["checks"]})
-    elif previous and previous["providerId"] == str(provider.id) and previous["upstreamModelId"] == model.upstreamModelId:
+    # Keep capabilities verified by the active config when only some were re-checked.
+    if previous and previous["providerId"] == str(provider.id) and previous["upstreamModelId"] == model.upstreamModelId:
         old = existing(db, provider.id)
         if (old and old["protocol"] == provider.protocol and old["endpoint"] == provider.endpoint
                 and previous["maxInputTokens"] == model.maxInputTokens and vault.decrypt(provider,old) == secret):
-            checks = {c["kind"]:c for c in previous["capabilities"]}
+            for check in previous["capabilities"]:
+                checks.setdefault(check["kind"], check)
     return checks
 
 

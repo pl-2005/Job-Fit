@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Col, Empty, Flex, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { read, writer } from '../shared/api'
 import { CheckTags, ModelDialog } from './ModelDialog'
 import { ProviderDialog } from './ProviderDialog'
 import { Routing } from './Routing'
-import { addModels, enableInput, protocols, upsert, withoutModels,
+import { addModels, enableInput, megaInputTokens, protocols, tokenLabel, upsert, withoutModels,
   type Draft, type DraftModel, type DraftProvider, type Settings } from './models'
 
 type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } |
@@ -52,6 +52,10 @@ export default function SettingsPage() {
   function removeProvider(id:string) {
     const ids = draft.models.filter(m => m.providerId === id).map(m => m.id)
     update({ ...withoutModels(draft,ids), providers:draft.providers.filter(p => p.id !== id) })
+  }
+  function markInput(m:DraftModel, checked:boolean) {
+    update({ ...draft, models:upsert(draft.models,
+      { ...m, maxInputTokens:checked ? megaInputTokens : null, capabilities:[], validationIds:[], runs:[] }) })
   }
   function action(label:string, icon:React.ReactNode, onClick:()=>void) {
     return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
@@ -102,8 +106,16 @@ export default function SettingsPage() {
                 justify="space-between" gap="small" style={{marginTop:16}} wrap>
                 <Flex vertical gap={4}>
                   <Typography.Text strong>{m.label}</Typography.Text>
-                  <Typography.Text type="secondary">{[m.label !== m.upstreamModelId && m.upstreamModelId,
-                    m.maxInputTokens && m.maxInputTokens+' tokens'].filter(Boolean).join(' · ')}</Typography.Text>
+                  <Flex align="center" gap="small" wrap>
+                    <Typography.Text type="secondary">{[m.label !== m.upstreamModelId && m.upstreamModelId,
+                      m.maxInputTokens && '最大输入 '+tokenLabel(m.maxInputTokens)+' tokens'].filter(Boolean).join(' · ')}</Typography.Text>
+                    <Tooltip title="标记最大输入为 1,000,000 tokens">
+                      <Checkbox checked={m.maxInputTokens === megaInputTokens} disabled={save.isPending}
+                        aria-label={'标记 '+m.upstreamModelId+' 支持 1M 输入'} onChange={e => markInput(m,e.target.checked)}>
+                        1M
+                      </Checkbox>
+                    </Tooltip>
+                  </Flex>
                   <CheckTags checks={m.capabilities} />
                 </Flex>
                 <Flex>

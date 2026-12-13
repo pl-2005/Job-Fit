@@ -20,11 +20,18 @@ function digits(encoded) {
 }
 
 export function fixtureProvider() {
+  let flaky = 0
   return createServer(async (req,res) => {
     const anthropic = req.headers['x-api-key'] === 'fixture' && req.headers['anthropic-version']==='2023-06-01'
     const openai = req.headers.authorization === 'Bearer fixture'
     if (!openai && !anthropic) { res.writeHead(401).end(); return }
     res.setHeader('Content-Type','application/json')
+    // Fail the first request so capability probes must retry.
+    if (req.url.startsWith('/flaky/')) {
+      flaky += 1
+      if (flaky === 1) { res.writeHead(503).end('{"error":"fixture"}'); return }
+      req.url = req.url.slice('/flaky'.length)
+    }
     if (req.url === '/empty/models') return res.end('{"data":[]}')
     if (req.url === '/aliases/models') return res.end('{"models":["custom","custom",{"id":"small","max_input_tokens":-1}]}')
     if (req.url.startsWith('/cycle/models')) return res.end('{"data":[{"id":"a"}],"has_more":true,"last_id":"a"}')

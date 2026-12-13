@@ -42,6 +42,11 @@ export async function configure(call, endpoint) {
   const check = details => call('/settings/providers/check',{providerId:providers[0].id,...details})
   assert.equal((await check({})).models.length,2)
   assert.deepEqual(await check({endpoint:endpoint+'/empty',apiKey:'fixture'}),{ok:true,models:[],error:null})
+  // The provider answers 503 once; the probe retries instead of reporting a failure.
+  const retried = await call(path+'/check',{
+    model:{providerId:providers[0].id,label:'Test',upstreamModelId:'test'},
+    provider:{...providers[0],endpoint:endpoint+'/flaky'},capabilities:['text']})
+  assert.deepEqual(retried.checks.map(c=>c.state),['passed'])
   const aliases = await check({endpoint:endpoint+'/aliases',apiKey:'fixture'})
   assert.deepEqual(aliases.models, ['custom','small'].map(id=>({id,label:id,maxInputTokens:null})))
   for (const details of [{apiKey:'wrong'}, {endpoint:endpoint+'/bad',apiKey:'fixture'},
@@ -54,6 +59,14 @@ export async function configure(call, endpoint) {
   await call('/settings/providers/check',{providerId:providers[0].id,endpoint:endpoint+'/another'},422)
   await call(path,{...cleaned,bindings:[{purpose:'interview_media',modelId:models[0].id}]},422,'PUT')
   assert.equal((await call(path)).activeRevision,1)
+  // Re-checking one capability keeps the other active results without retesting them.
+  const increment = await call(path+'/check',{
+    model:{providerId:providers[0].id,label:'Test',upstreamModelId:'test'},
+    provider:providers[0],capabilities:['text']})
+  const merged = await call(path,{...cleaned, models:cleaned.models.map(m => m.id === models[0].id
+    ? {...m, validationIds:[increment.validationId]} : m)},200,'PUT')
+  assert.equal(merged.models.find(m=>m.id===models[0].id).capabilities.length,4)
+  cleaned.expectedActiveRevision = merged.activeRevision
   return async (text=0,vision=1) => {
     const bindings = [
       {purpose:'default_text', modelId:models[text].id},

@@ -1,12 +1,24 @@
 """Provider wire formats shared by capability probes, extraction and OCR."""
 import base64
 import json
+import logging
 import secrets
 import struct
+import time
 import zlib
 from datetime import datetime, timezone
+from time import monotonic
 
 import httpx
+
+log = logging.getLogger(__name__)
+
+# Attempts per capability. Providers intermittently answer with a transient
+# error or a malformed output; retrying turns those into a stable result.
+ATTEMPTS = 3
+ATTEMPT_TIMEOUT = 20.0
+TOTAL_TIMEOUT = 80.0
+RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
 
 def image_sample():
@@ -36,7 +48,8 @@ def headers(protocol, key):
     return {"Authorization": "Bearer " + key}
 
 
-def generate(client, route, key, instructions, text="", *, image=None, structured=False, tool=False):
+def generate(client, route, key, instructions, text="", *, image=None, structured=False, tool=False,
+             timeout=None):
     protocol = route["protocol"]
     payload = {"model": route["upstreamModelId"]}
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"],
@@ -75,7 +88,8 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
     else:
         raise ValueError("Unsupported protocol")
 
-    result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload).raise_for_status().json()
+    result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
+                         timeout=timeout).raise_for_status().json()
     if protocol == "openai_responses":
         if tool:
             return next(x["arguments"] for x in result["output"]
@@ -94,31 +108,82 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
     return "".join(p["text"] for p in result["content"] if p["type"] == "text")
 
 
-def _probe(client, target, key, kind):
+def _probe(client, target, key, kind, timeout):
     if kind == "ocr":
         code, image = image_sample()
-        answer = generate(client, target, key, "只返回图中四位数字。", image=image)
+        answer = generate(client, target, key, "只返回图中四位数字。", image=image, timeout=timeout)
         return answer.strip() == code
     if kind == "text":
-        answer = generate(client, target, key, "只回复 JOBFIT_OK", "连接测试")
+        answer = generate(client, target, key, "只回复 JOBFIT_OK", "连接测试", timeout=timeout)
         return answer.strip() == "JOBFIT_OK"
     if kind in ("structured_output", "tool_calling"):
         tool = kind == "tool_calling"
         prompt = "调用 jobfit_check，参数 ok 为 true" if tool else '只返回 JSON 对象 {"ok":true}'
-        answer = generate(client, target, key, prompt, "验证能力", structured=not tool, tool=tool)
+        answer = generate(client, target, key, prompt, "验证能力", structured=not tool, tool=tool,
+                          timeout=timeout)
         return json.loads(answer).get("ok") is True
     return False
+
+
+def permanent(error):
+    # A 4xx such as 401 or 400 will not improve on retry; transport errors,
+    # rate limits, server errors and unexpected payloads may.
+    return (isinstance(error, httpx.HTTPStatusError)
+            and error.response.status_code not in RETRY_STATUS)
+
+
+def retry_after(error):
+    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 429:
+        try:
+            return min(max(float(error.response.headers.get("Retry-After", "")), 0), 5)
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def describe(error):
+    if isinstance(error, httpx.HTTPStatusError):
+        return "HTTP " + str(error.response.status_code)
+    return type(error).__name__ if error else "unexpected response"
+
+
+def check(client, target, key, kind, deadline):
+    # Retry a failed sample with a fresh one. The OCR sample is regenerated, so
+    # an unlucky code does not fail the capability.
+    if monotonic() >= deadline:
+        return False, TimeoutError("capability check deadline reached")
+    error = None
+    for attempt in range(ATTEMPTS):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            break
+        try:
+            if _probe(client, target, key, kind, min(ATTEMPT_TIMEOUT, remaining)):
+                return True, error
+            error = None
+        except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError, StopIteration) as exc:
+            error = exc
+            if permanent(exc):
+                break
+        if attempt + 1 == ATTEMPTS:
+            break
+        pause = retry_after(error) if error else None
+        pause = 0.4 * (2 ** attempt) if pause is None else pause
+        if monotonic() + pause >= deadline:
+            break
+        time.sleep(pause)
+    return False, error
 
 
 def probe(provider, key, model, capabilities):
     target = dict(protocol=provider.protocol, endpoint=provider.endpoint, upstreamModelId=model.upstreamModelId)
     checks = []
-    with httpx.Client(timeout=20, trust_env=False) as client:
+    deadline = monotonic() + TOTAL_TIMEOUT
+    with httpx.Client(timeout=ATTEMPT_TIMEOUT, trust_env=False) as client:
         for kind in dict.fromkeys(capabilities):
-            try:
-                passed = _probe(client, target, key, kind)
-            except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError, StopIteration):
-                passed = False
+            passed, error = check(client, target, key, kind, deadline)
+            if not passed:
+                log.warning("capability probe %s failed: %s", kind, describe(error))
             checks.append(dict(kind=kind, state="passed" if passed else "failed",
                                checkedAt=datetime.now(timezone.utc).isoformat(), limits={}))
     return checks
