@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SlidersOutlined } from '@ant-design/icons'
-import { Button, Card, Drawer, Flex, Select, Typography } from 'antd'
-import { bound, capabilityNames, effective, groups, modelName, taskNames, usable,
+import { Button, Card, Col, Drawer, Flex, Row, Select, Typography } from 'antd'
+import { bound, capabilityNames, effective, groups, modelName, taskModules, taskNames, usable,
   type Capability, type Draft, type Purpose, type Settings } from './models'
 
 /** 按已通过的能力筛选可绑定模型，并展示任务实际采用的路由。 */
@@ -35,6 +35,11 @@ export function Routing({ draft, active, update, disabled }: {
       <Typography.Text type="secondary">当前生效 · {modelName(active,effective(active,purpose))}</Typography.Text>
     </Flex>
   }
+  const modules = new Map<string, typeof draft.capabilitiesByPurpose>()
+  for (const item of draft.capabilitiesByPurpose) {
+    const name = taskModules[item.purpose] ?? '其他任务'
+    modules.set(name,[...(modules.get(name) ?? []),item])
+  }
   return <Flex vertical gap="middle">
     <Card title="默认模型" extra={<Button icon={<SlidersOutlined />}
       onClick={() => setTasksOpen(true)}>按任务配置</Button>}>
@@ -43,10 +48,17 @@ export function Routing({ draft, active, update, disabled }: {
       </Flex>
     </Card>
     <Drawer open={tasksOpen} onClose={() => setTasksOpen(false)} placement="right"
-      title="按任务配置" size="min(480px, 100vw)" mask={{ closable:true }}>
+      title="按任务配置" size="min(720px, 100vw)" mask={{ closable:true }}>
       <Flex vertical gap="large">
         <Typography.Text type="secondary">未单独指定的任务跟随默认模型。</Typography.Text>
-        {draft.capabilitiesByPurpose.map(item => picker(item.purpose,taskNames[item.purpose],item.requires))}
+        {[...modules].map(([name,items]) => <Flex key={name} vertical gap="middle">
+          <Typography.Title level={5} style={{margin:0}}>{name}</Typography.Title>
+          <Row gutter={[16,16]}>
+            {items.map(item => <Col key={item.purpose} xs={24} md={12}>
+              {picker(item.purpose,taskNames[item.purpose],item.requires)}
+            </Col>)}
+          </Row>
+        </Flex>)}
       </Flex>
     </Drawer>
   </Flex>

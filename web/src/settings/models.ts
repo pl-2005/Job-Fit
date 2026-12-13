@@ -16,6 +16,14 @@ export const taskNames = {
   chat_compress: '压缩会话', chat_recall: '召回上下文', pdf_adjust: '调整 PDF 排版',
   interview_text: '整理面试文本', interview_media: '分析面试音视频',
 }
+/** 任务所属业务模块，用于设置抽屉按模块分组展示。 */
+export const taskModules = {
+  import_extract: '我的资料', ocr: '我的资料',
+  job_analyze: '简历工作台', evidence_lookup: '简历工作台', resume_generate: '简历工作台',
+  resume_revise: '简历工作台', chat_compress: '简历工作台', chat_recall: '简历工作台',
+  pdf_adjust: '简历工作台',
+  interview_text: '面试复盘', interview_media: '面试复盘',
+} as const satisfies Record<keyof typeof taskNames,string>
 export type Protocol = keyof typeof protocols
 export type Capability = keyof typeof capabilityNames
 export type Task = keyof typeof taskNames
