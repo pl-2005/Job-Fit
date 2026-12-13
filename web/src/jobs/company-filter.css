@@ -1,0 +1,173 @@
+/* From Uiverse.io by SmookyDev - https://uiverse.io/SmookyDev/dull-wasp-37
+   MIT License, Copyright (c) SmookyDev (SMOOKY DEV) */
+
+.company-filter-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 44px;
+  padding-inline: 14px;
+  font-weight: 500;
+  text-align: start;
+  transition: border-color 0.7s ease, color 0.7s ease;
+}
+
+/* 公司按钮：扩散色块从公司名前的小色块位置展开。 */
+.company-filter-button::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 14px;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--company-filter-fill, #e6f4ff);
+  transform: translateY(100%) scale(1);
+  transform-origin: center;
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.company-filter-button:hover::after,
+.company-filter-button:focus-visible::after {
+  transform: translateY(100%) scale(140);
+}
+
+.company-filter-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.company-filter-leading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.company-filter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+/* 未选中的公司行悬停时，文字和计数换成更醒目的主题色。 */
+.ant-btn.company-filter-button:not(.is-all):not(.is-selected):hover .company-filter-label,
+.ant-btn.company-filter-button:not(.is-all):not(.is-selected):focus-visible .company-filter-label,
+.ant-btn.company-filter-button:not(.is-all):not(.is-selected):hover .company-filter-count,
+.ant-btn.company-filter-button:not(.is-all):not(.is-selected):focus-visible .company-filter-count {
+  color: var(--company-filter-hover-text, #0958d9);
+}
+
+/* 暗色主题的底色更深，悬停文字改用高对比的实色白。 */
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):hover .company-filter-label,
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):focus-visible .company-filter-label,
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):hover .company-filter-count,
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):focus-visible .company-filter-count {
+  color: var(--company-filter-text-solid, #ffffff);
+}
+
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):hover .company-filter-dot,
+:root[data-theme='dark'] .ant-btn.company-filter-button:not(.is-all):not(.is-selected):focus-visible .company-filter-dot {
+  background: var(--company-filter-text-solid, #ffffff);
+}
+
+.company-filter-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--company-filter-dot, #0958d9);
+  transition: transform 0.7s ease, background-color 0.3s ease;
+}
+
+/* 小色块移出省略号容器，放大时左侧不会被裁切。 */
+.company-filter-button:hover .company-filter-dot,
+.company-filter-button:focus-visible .company-filter-dot {
+  transform: scale(1.6);
+}
+
+.company-filter-count {
+  flex: none;
+  color: var(--company-filter-count, #595959);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s ease;
+}
+
+/* 全部职位：胶囊按钮，悬停时渐变底色从左侧滑入。
+   内边距与描边和其他公司行保持一致，小色块与文字才能上下对齐。 */
+.ant-btn.company-filter-button.is-all {
+  border: 1px solid transparent;
+  border-radius: 50px;
+  padding-inline: 14px;
+  color: var(--company-filter-text, #262626);
+  background: var(--company-filter-bg, #ffffff);
+  box-shadow: var(--company-filter-shadow);
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.ant-btn.company-filter-button.is-all::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(to right,
+    var(--company-filter-gradient-from, #0958d9), var(--company-filter-gradient-to, #3c89e8));
+  transform: translateX(-100%);
+  transition: transform 0.4s ease-in-out;
+  pointer-events: none;
+}
+
+.ant-btn.company-filter-button.is-all::after {
+  display: none;
+}
+
+.ant-btn.company-filter-button.is-all:hover,
+.ant-btn.company-filter-button.is-all:focus-visible,
+.ant-btn.company-filter-button.is-all.is-selected {
+  color: var(--company-filter-text-solid, #ffffff);
+  background: var(--company-filter-bg, #ffffff);
+  box-shadow: var(--company-filter-shadow-hover);
+}
+
+.ant-btn.company-filter-button.is-all:active {
+  transform: scale(0.9);
+}
+
+.ant-btn.company-filter-button.is-all:hover::before,
+.ant-btn.company-filter-button.is-all:focus-visible::before,
+.ant-btn.company-filter-button.is-all.is-selected::before {
+  transform: translateX(0);
+}
+
+.ant-btn.company-filter-button.is-all:hover .company-filter-dot,
+.ant-btn.company-filter-button.is-all:focus-visible .company-filter-dot,
+.ant-btn.company-filter-button.is-all.is-selected .company-filter-dot {
+  background: var(--company-filter-text-solid, #ffffff);
+}
+
+.ant-btn.company-filter-button.is-all:hover .company-filter-count,
+.ant-btn.company-filter-button.is-all:focus-visible .company-filter-count,
+.ant-btn.company-filter-button.is-all.is-selected .company-filter-count {
+  color: var(--company-filter-text-solid, #ffffff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .company-filter-button,
+  .company-filter-button::after,
+  .company-filter-button::before,
+  .company-filter-dot,
+  .company-filter-count {
+    transition-duration: 0.01ms;
+  }
+}

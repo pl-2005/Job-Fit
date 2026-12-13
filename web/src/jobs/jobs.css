@@ -1,0 +1,79 @@
+/* 公司与职位页：滚动页面时公司筛选和右侧标题保持吸顶，只有职位卡片滚动。 */
+
+/* 标记停在文档流中（吸顶栏离开前的位置），用于判断公司栏是否已经吸顶。 */
+.jobs-companies-marker {
+  height: 1px;
+  margin-bottom: -1px;
+  pointer-events: none;
+}
+
+/* 公司标题与右侧“全部职位”标题同字号、同高，两栏标题在吸顶时齐平；
+   卡片头不显示分隔线，标题下方保持通透。 */
+.jobs-companies > .ant-card .ant-card-head {
+  min-height: 32px;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.jobs-companies > .ant-card .ant-card-head-title {
+  font-size: 20px;
+  line-height: 32px;
+}
+
+/* 工具栏标题与进度选择同为 32px 高。 */
+.jobs-toolbar .ant-typography {
+  line-height: 32px;
+}
+
+/* 57px 是 PageHeader 在内容宽度大于 560px 时的高度（8px 上下内边距 + 40px 标题行 + 1px 描边），
+   双栏布局在 md 及以上出现，此时内容宽度始终大于 560px。 */
+@media (min-width: 768px) {
+  .jobs-page {
+    --jobs-sticky-top: calc(var(--workspace-header-height, 64px) + 57px);
+  }
+
+  /* 两条吸顶栏的标题行都紧贴页头下边框，标题高度保持一致；
+     底部 8px 内边距承接滚过的卡片，负外边距让未吸顶时的位置不变。 */
+  .jobs-toolbar,
+  .jobs-companies {
+    position: sticky;
+    top: var(--jobs-sticky-top);
+    margin-block: 0 -8px;
+    background: var(--jobs-bg);
+  }
+
+  .jobs-toolbar {
+    z-index: 4;
+    padding-bottom: 8px;
+  }
+
+  /* 公司栏吸顶；公司较多时在卡片内部滚动，搜索框和底部按钮不会把卡片撑出视口。 */
+  .jobs-companies {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8px;
+    max-height: calc(100vh - var(--jobs-sticky-top) - 16px);
+  }
+
+  .jobs-companies > .ant-card {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    transition: border-top-color 0.2s ease, border-radius 0.2s ease;
+  }
+
+  /* 吸顶时与页头下边框融合：去掉上边框与上方圆角。 */
+  .jobs-companies.is-stuck > .ant-card {
+    border-top-color: transparent;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .jobs-companies > .ant-card .ant-card-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
