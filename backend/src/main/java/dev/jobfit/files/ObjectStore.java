@@ -2,6 +2,8 @@ package dev.jobfit.files;
 
 import dev.jobfit.shared.api.ApiError;
 import io.minio.*;
+import io.minio.errors.ErrorResponseException;
+import io.minio.errors.MinioException;
 import java.io.*;
 import java.net.URI;
 import java.util.*;
@@ -34,9 +36,21 @@ class ObjectStore {
             "尚未配置私有 MinIO，请检查后端对象存储设置" : "无法读写私有 MinIO，请检查服务、存储桶和权限", Map.of());
     }
 
+    private void ensureBucketExists() throws MinioException {
+        if (client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) return;
+
+        try {
+            client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+        } catch (ErrorResponseException e) {
+            // Another upload may have created the bucket after the existence check.
+            if (!"BucketAlreadyOwnedByYou".equals(e.errorResponse().code())) throw e;
+        }
+    }
+
     void put(Asset asset, InputStream input) {
         if (client == null) throw unavailable();
         try {
+            ensureBucketExists();
             client.putObject(PutObjectArgs.builder().bucket(bucket).object(asset.storageKey)
                 .stream(input, asset.byteSize, -1L).contentType(asset.mimeType).build());
             if (client.statObject(StatObjectArgs.builder().bucket(bucket).object(asset.storageKey).build()).size()

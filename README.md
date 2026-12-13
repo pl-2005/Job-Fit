@@ -23,7 +23,7 @@
 
 | 用途 | 配置 |
 | --- | --- |
-| 文件与照片 | 在用户控制的 MinIO 建好私有桶。Java 使用 `MINIO_ENDPOINT`、`MINIO_BUCKET`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。私网使用 HTTPS，仅本机环回测试支持 HTTP。未绑定上传默认 24 小时后回收 |
+| 文件与照片 | Java 使用 `MINIO_ENDPOINT`、`MINIO_BUCKET`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。上传前检查目标桶，缺失时创建私有桶。凭据需要桶检查及对象读写和删除权限，自动建桶还需要建桶权限。私网使用 HTTPS，仅本机环回测试支持 HTTP。未绑定上传默认 24 小时后回收 |
 | Java 与 Agent | 运行 `./scripts/start-agent.ps1`。两个服务通过本机回环或 Compose 内网通信，双向 RPC 均无需身份认证。请勿向不受信任的网络开放内部接口。用户确认、材料范围校验和模型供应商密钥仍然生效 |
 
 ### 模型服务
@@ -61,7 +61,7 @@ node --test backend/src/test/*.test.mjs
 npm --prefix web run build
 ```
 
-扩展联调需要本机 `minio`、`mc` 和已安装依赖的 Agent。测试使用独立的临时桶、数据库 schema 和环回模拟供应商，不调用实际模型。在单独的 PowerShell 会话中执行以下命令。
+扩展联调需要本机 `minio` 和已安装依赖的 Agent。测试使用独立的临时 MinIO 实例，由 Java 服务在上传时建桶，并使用独立的数据库 schema 和环回模拟供应商。在单独的 PowerShell 会话中执行以下命令。
 
 ```powershell
 Push-Location backend
