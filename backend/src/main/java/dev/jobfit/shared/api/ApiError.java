@@ -19,6 +19,8 @@ public record ApiError(String code, String message, String traceId, boolean retr
         final int status;
         final ApiError error;
 
+        public boolean isConflict() { return status == 409; }
+
         public Failure(int status, String code, String message, Map<String, ?> details) {
             super(message);
             this.status = status;

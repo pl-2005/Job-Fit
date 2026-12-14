@@ -2,6 +2,8 @@ package dev.jobfit.imports;
 
 import static dev.jobfit.imports.ImportData.*;
 import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.agent.AgentGateway;
+import dev.jobfit.shared.agent.Decision;
 import dev.jobfit.shared.command.CommandLog;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -17,9 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** 协调导入任务的预览确认、异步调度和结果接纳。 */
 @Service
-class ImportTasks {
-    record Request(String purpose, UUID batchId, List<UUID> unitIds) {}
-    record Decision(int expectedVersion,String action,String inputHash) {}
+public class ImportTasks {
+    public record Request(String purpose, UUID batchId, List<UUID> unitIds) {}
     record Material(UUID id,String kind,UUID revisionId,String label,String sha256,
                     Map<String,Object> locator,String previewText) {}
     record Preview(UUID id, UUID unitId, String purpose, Map<String,Object> route,
@@ -106,7 +107,7 @@ class ImportTasks {
         return hash(json.writeValueAsBytes(List.of(t.batchId,t.batchVersion,t.purpose,t.route,scope)));
     }
 
-    View create(UUID key,Request r) {
+    public View create(UUID key,Request r) {
         if (r.purpose()==null || !Set.of("ocr","import_extract","import_parse").contains(r.purpose()) || r.batchId()==null
             || r.unitIds()==null || r.unitIds().isEmpty() || r.unitIds().size()>10000 ||
             r.unitIds().stream().anyMatch(Objects::isNull) || new HashSet<>(r.unitIds()).size()!=r.unitIds().size())
@@ -135,7 +136,26 @@ class ImportTasks {
         },View::id,ref -> view(task(json.readValue(ref,UUID.class)))));
     }
 
-    Preview preview(UUID id) {
+    public View get(UUID id) { return view(task(id)); }
+
+    private ImportTask authorized(UUID id, UUID confirmation) {
+        var t = task(id);
+        if (!confirmation.equals(t.confirmationId) || !t.state.equals("running")) throw ApiError.missing();
+        check(t);
+        return t;
+    }
+
+    public byte[] material(UUID id, UUID confirmation, UUID ref) {
+        return content(authorized(id,confirmation),ref);
+    }
+
+    public Map<String,Object> authorize(UUID id, UUID confirmation, String inputHash) {
+        var t = authorized(id,confirmation);
+        if (!t.inputHash.equals(inputHash)) throw ApiError.missing();
+        return Map.of("confirmationId",confirmation,"inputHash",inputHash,"route",t.route);
+    }
+
+    public Preview preview(UUID id) {
         var t = byConfirmation(id);
         var scope = materials(t);
         if (!t.inputHash.equals(digest(t,scope))) throw conflict();
@@ -143,7 +163,7 @@ class ImportTasks {
             t.state.equals("awaiting_confirmation") ? "pending" : t.state.equals("skipped") ? "skipped" : "confirmed",t.version);
     }
 
-    View decide(UUID key,UUID id,Decision decision) {
+    public View decide(UUID key,UUID id,Decision decision) {
         if ("confirm".equals(decision.action())) {
             var current = byConfirmation(id);
             if (current.state.equals("awaiting_confirmation") && !current.route.equals(agent.route(current.purpose)))
