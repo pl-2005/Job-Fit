@@ -4015,6 +4015,11 @@
                     "minItems": 0,
                     "maxItems": 100
                   },
+                  "directSend": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "仅简历语言会话可设为 true，直接提交本轮任务。"
+                  },
                   "recallQuery": {
                     "type": "string",
                     "minLength": 1,
@@ -4026,7 +4031,7 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "minItems": 20,
+                    "minItems": 0,
                     "maxItems": 100,
                     "uniqueItems": true
                   }
@@ -5244,6 +5249,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Final"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Http400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Http401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Http403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Http404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Http409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Http413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Http415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Http422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Http429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          }
+        }
+      }
+    },
+    "/jobs/{jobId}/archive-tasks": {
+      "get": {
+        "operationId": "listArchiveTasks",
+        "summary": "查看未结束或失败的投递归档任务",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "可恢复的归档任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
                 }
               }
             }
@@ -7508,8 +7575,8 @@
                         "targetFollowUpIndex"
                       ]
                     },
-                    "minItems": 1000,
-                    "maxItems": 100
+                    "minItems": 0,
+                    "maxItems": 1000
                   }
                 },
                 "required": [
@@ -9992,6 +10059,186 @@
         ]
       }
     },
+    "/companies/{companyId}/delete": {
+      "post": {
+        "operationId": "deleteCompany",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "已完成"
+          },
+          "400": {
+            "$ref": "#/components/responses/Http400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Http401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Http403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Http404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Http409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Http413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Http415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Http422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Http429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
+    },
+    "/jobs/{jobId}/delete": {
+      "post": {
+        "operationId": "deleteJob",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "已完成"
+          },
+          "400": {
+            "$ref": "#/components/responses/Http400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Http401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Http403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Http404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Http409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Http413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Http415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Http422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Http429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
+    },
     "/applications/{applicationId}/delete": {
       "post": {
         "operationId": "deleteApplication",
@@ -10268,8 +10515,8 @@
                                 "interviewedOn"
                               ]
                             },
-                            "minItems": 1000,
-                            "maxItems": 1
+                            "minItems": 1,
+                            "maxItems": 1000
                           }
                         },
                         "required": [
@@ -11368,6 +11615,34 @@
               }
             ]
           },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "resumes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "applications": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "archives": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "resumes",
+              "applications",
+              "rounds",
+              "archives"
+            ]
+          },
           "lastChannel": {
             "anyOf": [
               {
@@ -11393,6 +11668,7 @@
           "status",
           "jdRevisionId",
           "lastAppliedOn",
+          "dependencies",
           "lastChannel"
         ]
       },
@@ -12157,6 +12433,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "modelName": {
+            "type": ["string", "null"],
+            "description": "本轮任务绑定的模型名称，用户消息为空。"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -13386,7 +13666,7 @@
                     ]
                   },
                   "minItems": 0,
-                  "maxItems": 100
+                  "maxItems": 200
                 },
                 "error": {
                   "anyOf": [
@@ -13481,8 +13761,8 @@
                       "retry_unknown"
                     ]
                   },
-                  "minItems": 7,
-                  "maxItems": 100
+                  "minItems": 0,
+                  "maxItems": 7
                 },
                 "waitingFor": {
                   "anyOf": [
