@@ -30,6 +30,20 @@ class JobController {
         return service.company(key,id,new Changes(body));
     }
 
+    @PostMapping("/companies/{id}/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteCompany(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID id,
+            @RequestBody Map<String,Object> body) {
+        service.delete(key,id,new Changes(body),true);
+    }
+
+    @PostMapping("/jobs/{id}/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteJob(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID id,
+            @RequestBody Map<String,Object> body) {
+        service.delete(key,id,new Changes(body),false);
+    }
+
     @GetMapping("/jobs")
     Window<Job.View> jobs(@RequestParam(required=false) UUID companyId, @RequestParam(required=false) String status,
             @RequestParam(required=false) UUID cursor, @RequestParam(defaultValue="30") int limit) {

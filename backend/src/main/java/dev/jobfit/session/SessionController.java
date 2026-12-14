@@ -57,7 +57,8 @@ public class SessionController {
                 .requestMatchers("/", "/index.html", "/assets/**", "/actuator/health").permitAll()
                 .requestMatchers("/api/v1/session").access((a, c) -> new AuthorizationDecision(local(c.getRequest())))
                 .requestMatchers("/api/v1/profile", "/api/v1/profile/**", "/api/v1/files/**",
-                    "/api/v1/companies/**", "/api/v1/jobs/**", "/api/v1/resumes/**",
+                    "/api/v1/applications/**", "/api/v1/rounds/**", "/api/v1/materials/**",
+                    "/api/v1/questions/**", "/api/v1/text-revisions/**", "/api/v1/companies/**", "/api/v1/jobs/**", "/api/v1/resumes/**",
                     "/api/v1/analyses/**", "/api/v1/resume-languages/*/draft",
                     "/api/v1/sessions/**", "/api/v1/suggestions/*/decision",
                     "/api/v1/templates", "/api/v1/resume-languages/*/finals", "/api/v1/resume-languages/*/word-finals",

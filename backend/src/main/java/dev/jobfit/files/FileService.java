@@ -125,6 +125,14 @@ public class FileService {
         return store.get(ready(id,false).storageKey);
     }
 
+    public InputStream range(UUID id,long start,long size) {
+        return store.range(ready(id,false).storageKey,start,size);
+    }
+
+    public void release(UUID id) {
+        ready(id,true).expiresAt = Instant.now();
+    }
+
     /** 先标记过期文件为待删除，再清理对象。对象存储删除失败时留待下轮重试。 */
     @Scheduled(fixedDelay = 3600000, initialDelay = 60000)
     void cleanup() {
@@ -134,6 +142,8 @@ public class FileService {
             var key = tx.execute(s -> {
                 var a = em.find(Asset.class,id,LockModeType.PESSIMISTIC_WRITE);
                 if (a.expiresAt == null || a.expiresAt.isAfter(Instant.now())) return null;
+                if (!em.createNativeQuery("select 1 from file_job where not released and (source_id=?1 or target_id=?1)")
+                        .setParameter(1,id).getResultList().isEmpty()) return null;
                 a.state = "pending_delete";
                 return a.storageKey;
             });

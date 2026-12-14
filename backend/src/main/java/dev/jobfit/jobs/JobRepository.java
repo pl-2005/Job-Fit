@@ -27,6 +27,22 @@ class JobRepository {
         return Window.read(rows, limit, c -> c.id, Company::view);
     }
 
+    // 等待并发子项写入释放父行锁后，使用新语句快照重新统计。
+    <T> T forDeletion(Class<T> type,UUID id) {
+        var row=get(type,id,true);
+        em.refresh(row);
+        return row;
+    }
+
+    void delete(Company company) { em.remove(company); }
+
+    void delete(Job job) {
+        job.currentJdRevisionId=null;
+        em.flush();
+        em.createQuery("delete from JobJdRevision where jobId=:job").setParameter("job",job.id).executeUpdate();
+        em.remove(job);
+    }
+
     void save(Company company) {
         if (!em.contains(company)) em.persist(company);
         em.flush();

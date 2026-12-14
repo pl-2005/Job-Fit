@@ -65,6 +65,21 @@ class ObjectStore {
         } catch (Exception e) { throw unavailable(); }
     }
 
+    InputStream range(String key,long start,long size) {
+        if (client == null) throw unavailable();
+        try {
+            return client.getObject(GetObjectArgs.builder().bucket(bucket).object(key).offset(start).length(size).build());
+        } catch (Exception e) { throw unavailable(); }
+    }
+
+    void copy(String source,String target) {
+        if (client == null) throw unavailable();
+        try {
+            client.copyObject(CopyObjectArgs.builder().bucket(bucket).object(target)
+                .source(SourceObject.builder().bucket(bucket).object(source).build()).build());
+        } catch (Exception e) { throw unavailable(); }
+    }
+
     void remove(String key) {
         if (client == null) throw unavailable();
         try {

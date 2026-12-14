@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 public class ResumeTasks {
     public record Request(String purpose,UUID resumeId,UUID jdRevisionId,UUID expectedJdRevisionId,
                           UUID analysisId,List<String> languages,List<UUID> sessionIds) {}
-    record Action(int expectedVersion,String action,List<EvidenceContinuation.Answer> answers) {}
+    public record Action(int expectedVersion,String action,List<EvidenceContinuation.Answer> answers) {}
     record Preview(UUID id,UUID unitId,String purpose,Map<String,Object> route,List<ResumeScope.Material> materials,
                    String inputHash,String state,int version) {}
 
@@ -26,9 +26,11 @@ public class ResumeTasks {
     private final TransactionTemplate tx;
     private final ObjectMapper json;
     private final EvidenceContinuation continuation;
+    private final EvidenceTools tools;
 
     ResumeTasks(ResumeTaskStore store,ResumeRepository resumes,ResumeScope scope,AgentGateway agent,
-                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation) {
+                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation,EvidenceTools tools) {
+        this.tools = tools;
         this.store = store;
         this.resumes = resumes;
         this.scope = scope;
@@ -37,6 +39,33 @@ public class ResumeTasks {
         this.tx = tx;
         this.json = json;
         this.continuation = continuation;
+    }
+
+    record Log(String seq,java.time.Instant at,String phase,String summary,UUID unitId,UUID attemptId,
+               String stage,Integer elapsedMs,String toolName,Integer callCount,String stopReason,String errorCode) {}
+
+    @Transactional
+    public Object log(UUID taskId) {
+        var task = store.get(taskId,false);
+        var logs = new ArrayList<Log>();
+        for (var u : task.units) {
+            int count = 0;
+            UUID round = null;
+            for (var c : tools.calls(task.id)) {
+                if (!c.roundId.equals(round)) {
+                    round = c.roundId;
+                    count = 0;
+                }
+                var matched = c.response.get("data") instanceof Map<?,?> data && data.get("matches") instanceof List<?> rows
+                    ? "命中 "+rows.size()+" 条" : "已读取授权字段";
+                logs.add(new Log(""+(logs.size()+1),c.createdAt,"tool",
+                    matched,
+                    u.id,c.attemptId,task.purpose,null,c.toolName,++count,null,null));
+            }
+            logs.add(new Log(""+(logs.size()+1),task.updatedAt,u.state,u.language==null?"任务状态":u.language,
+                u.id,u.attemptId,task.purpose,null,null,count,u.stopReason,u.errorCode));
+        }
+        return new dev.jobfit.shared.api.Window<>(logs,null);
     }
 
     public boolean owns(UUID id) { return store.find("task.id",id)!=null; }
@@ -113,7 +142,7 @@ public class ResumeTasks {
     }
 
     @Transactional
-    Object act(UUID key,UUID taskId,UUID unitId,Action action) {
+    public Object act(UUID key,UUID taskId,UUID unitId,Action action) {
         return commands.execute("taskUnitAction",key,List.of(taskId,unitId,action),202,() -> {
             var task = store.get(taskId,true);
             var unit = task.units.stream().filter(u -> u.id.equals(unitId)).findFirst().orElseThrow(ApiError::missing);

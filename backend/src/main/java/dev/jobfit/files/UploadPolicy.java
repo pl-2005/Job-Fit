@@ -15,7 +15,9 @@ final class UploadPolicy {
         if (file.isEmpty() || name.isBlank() || name.length() > 255 || name.matches("(?s).*[\\\\/\\p{Cntrl}].*"))
             throw ApiError.invalid("文件为空或名称无效");
         String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        if ("import".equals(purpose) && DOCUMENTS.contains(ext)) {
+        boolean external="application_external".equals(purpose) && Set.of("doc","docx","pdf").contains(ext);
+        if (external) AttachmentPolicy.document(file,ext);
+        if (external || "import".equals(purpose) && DOCUMENTS.contains(ext)) {
             return switch (ext) {
                 case "pdf" -> "application/pdf";
                 case "txt", "md" -> "text/plain";
@@ -27,7 +29,7 @@ final class UploadPolicy {
                 default -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             };
         }
-        if ("photo".equals(purpose) && Set.of("jpg","jpeg","png","webp").contains(ext)) {
+        if (("photo".equals(purpose) || "interview".equals(purpose)) && Set.of("jpg","jpeg","png","webp").contains(ext)) {
             try (var stream = file.getInputStream(); var input = new MemoryCacheImageInputStream(stream)) {
                 var readers = ImageIO.getImageReaders(input);
                 if (!readers.hasNext()) throw ApiError.invalid("无法读取照片");
@@ -43,6 +45,7 @@ final class UploadPolicy {
                 } finally { reader.dispose(); }
             } catch (IOException e) { throw ApiError.invalid("照片损坏，请重新选择"); }
         }
+        if ("interview".equals(purpose)) return AttachmentPolicy.interview(file,ext);
         throw new ApiError.Failure(415, "INVALID_FORMAT", "不支持该文件类型或用途", Map.of());
     }
 }

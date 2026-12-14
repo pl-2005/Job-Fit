@@ -46,6 +46,26 @@ public class JobService {
             }, Company.View::id, ref -> repository.get(Company.class,json.readValue(ref,UUID.class),false).view());
     }
 
+    void delete(UUID key,UUID id,Changes input,boolean company) {
+        input.allow("expectedVersion");
+        commands.execute(company?"deleteCompany":"deleteJob",key,List.of(id,input),204,() -> {
+            if (company) {
+                var row=repository.forDeletion(Company.class,id);
+                input.checkVersion(row.version);
+                if (row.jobCount>0) throw new ApiError.Failure(409,"COMPANY_NOT_EMPTY",
+                    "请先清理公司下的职位",Map.of("jobCount",row.jobCount));
+                repository.delete(row);
+            } else {
+                var row=repository.forDeletion(Job.class,id);
+                input.checkVersion(row.version);
+                if (!row.dependencies().empty()) throw new ApiError.Failure(409,"JOB_NOT_EMPTY",
+                    "职位仍有关联数据，请刷新后先清理子项",Map.of("dependencies",row.dependencies()));
+                repository.delete(row);
+            }
+            return id;
+        },v -> v,ref -> id);
+    }
+
     Window<Job.View> jobs(UUID companyId, String status, UUID cursor, int limit) {
         return repository.jobs(companyId,status,cursor,limit);
     }
@@ -53,6 +73,13 @@ public class JobService {
     Job.View get(UUID id) {
         var job = repository.get(Job.class,id,false);
         return job.view(repository.jd(job));
+    }
+
+    public void lock(UUID id) { repository.get(Job.class,id,true); }
+
+    public void firstApplication(UUID id) {
+        var job = repository.get(Job.class,id,true);
+        if ("not_applied".equals(job.status)) job.apply(new Changes(Map.of("status","applied")));
     }
 
     public record Description(UUID revisionId, String body) {}
@@ -78,7 +105,7 @@ public class JobService {
                 if (!create) input.checkVersion(job.version);
                 job.companyId = input.id("companyId",job.companyId);
                 if (job.companyId == null) throw ApiError.invalid("请选择公司");
-                repository.get(Company.class,job.companyId,false);
+                repository.get(Company.class,job.companyId,true);
                 job.apply(input);
                 String body = input.text("jd", repository.jd(job), 100000);
                 repository.save(job,body);

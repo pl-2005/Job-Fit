@@ -15,7 +15,7 @@ FROM eclipse-temurin:21-jre AS jre
 FROM mcr.microsoft.com/playwright/java:v1.56.0-noble
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk PATH="/opt/java/openjdk/bin:${PATH}" HOME=/home/pwuser
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY --from=build /backend/target/jobfit.jar /jobfit.jar
 USER pwuser
 ENTRYPOINT ["java", "-jar", "/jobfit.jar"]

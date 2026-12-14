@@ -19,6 +19,31 @@ class Job {
     UUID currentJdRevisionId;
     Instant updatedAt;
     int version;
+    @org.hibernate.annotations.Formula("(select a.applied_on from application a where a.job_id=id order by a.applied_on desc,a.id limit 1)")
+    LocalDate lastAppliedOn;
+    @org.hibernate.annotations.Formula("(select a.channel from application a where a.job_id=id order by a.applied_on desc,a.id limit 1)")
+    String lastChannel;
+
+    @org.hibernate.annotations.Formula("(select count(*) from resume r where r.job_id=id)")
+    long resumeCount;
+    @org.hibernate.annotations.Formula("(select count(*) from application a where a.job_id=id)")
+    long applicationCount;
+    @org.hibernate.annotations.Formula("(select count(*) from interview_round r where r.job_id=id and r.position is not null)")
+    long roundCount;
+    @org.hibernate.annotations.Formula("""
+        (select count(*) from application_task t where t.job_id=id and t.purpose='application_archive'
+         and (t.state in ('queued','running') or exists
+            (select 1 from file_job f where f.task_id=t.id and not f.released)))
+        """)
+    long archiveCount;
+
+    record Dependencies(long resumes,long applications,long rounds,long archives) {
+        boolean empty() { return resumes+applications+rounds+archives==0; }
+    }
+
+    Dependencies dependencies() {
+        return new Dependencies(resumeCount,applicationCount,roundCount,archiveCount);
+    }
 
     @Entity(name="JobJdRevision")
     @Table(name="job_jd_revision")
@@ -31,10 +56,11 @@ class Job {
     }
 
     record View(UUID id, int version, UUID companyId, String title, String location, String url,
-                String notes, String jd, String status, UUID jdRevisionId, LocalDate lastAppliedOn, String lastChannel) {}
+                String notes, String jd, String status, UUID jdRevisionId, LocalDate lastAppliedOn, String lastChannel,
+                Dependencies dependencies) {}
 
     View view(String jd) {
-        return new View(id, version, companyId, title, location, url, notes, jd, status, currentJdRevisionId, null, null);
+        return new View(id, version, companyId, title, location, url, notes, jd, status, currentJdRevisionId, lastAppliedOn, lastChannel, dependencies());
     }
 
     static String status(String value) {
