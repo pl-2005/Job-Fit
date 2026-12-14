@@ -4,6 +4,7 @@ import dev.jobfit.shared.agent.AgentGateway;
 import dev.jobfit.shared.api.ApiError;
 import java.time.Instant;
 import java.util.*;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -113,6 +114,14 @@ class ResumeDispatcher {
             if (Set.of("completed","awaiting_input").contains(reply.path("phase").asString()))
                 db.sql("insert into resume_cleanup(attempt_id) values(?) on conflict do nothing").param(attempt).update();
         } catch (RuntimeException e) {
+            if ("INVALID_RESULT".equals(error)) {
+                var validator = Arrays.stream(e.getStackTrace())
+                    .filter(frame -> frame.getClassName().startsWith("dev.jobfit.resumes."))
+                    .limit(3).map(frame -> frame.getClassName()+"."+frame.getMethodName()+":"+frame.getLineNumber())
+                    .toList();
+                LoggerFactory.getLogger(ResumeDispatcher.class).warn("Rejected Agent result for attempt {} ({}) at {}",
+                    attempt,e.getClass().getSimpleName(),validator);
+            }
             String code = e instanceof ApiError.Failure failure && failure.isConflict() ? "STALE" : error;
             try { tx.executeWithoutResult(s -> fail(store.byAttempt(attempt),code)); }
             catch (ApiError.Failure removed) { /* 已删除或已更换尝试 */ }
