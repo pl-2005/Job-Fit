@@ -1,0 +1,63 @@
+.chat-history {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 43dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 4px 6px;
+}
+
+.chat-history > * { flex: none }
+.chat-message { align-self: flex-start; max-width: 92% }
+.chat-message.user { align-self: flex-end }
+.chat-message .ant-typography-secondary { font-size: 12px }
+
+.chat-bubble {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--ant-color-border-secondary, #dedede);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.user .chat-bubble {
+  margin-inline-start: auto;
+  background: #e1ecde;
+  border-color: transparent;
+}
+
+[data-theme='dark'] .user .chat-bubble { background: #223e32 }
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .sticky-panel.draft-chat { position: static }
+}
+
+@media (min-width: 992px) {
+  .draft-chat > .ant-card {
+    display: flex;
+    flex-direction: column;
+    /* 扣除页面底部留白（56px）与卡片底部间距（8px），滚到底部时不被挤出吸顶位置。 */
+    height: calc(100dvh - var(--page-panel-top) - 64px);
+    overflow: auto;
+  }
+
+  .draft-chat > .ant-card > .ant-card-body,
+  .draft-chat .chat-session,
+  .draft-chat .chat-conversation,
+  .draft-chat .chat-history {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+
+  .draft-chat .chat-history {
+    flex-basis: 120px;
+    min-height: 120px;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+}

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Collapse, Empty, Flex, Input, Select, Tag, Typography } from 'antd'
-import { CommentOutlined } from '@ant-design/icons'
+import './conversation.css'
+import { CommentOutlined, SendOutlined } from '@ant-design/icons'
 import { ApiError, read, writer } from '../../shared/api'
 import type { Task } from '../../shared/useTask'
 import { TaskStatus } from '../agent/TaskStatus'
@@ -11,6 +12,7 @@ import { usePages, type Line, type Session, type Turn } from './model'
 import { SuggestionCard } from './SuggestionCard'
 
 export function Conversation({session,draft,resumeId}:{session:Session;draft:Draft;resumeId:string}) {
+  const directSend=session.targetKind==='resume_language'
   const path='/sessions/'+session.id
   const inputKey='unsent:'+session.id
   const [text,setText]=useState(()=>sessionStorage.getItem(inputKey) ?? '')
@@ -41,10 +43,11 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const send=useMutation({
     mutationFn:async(intent:'compress'|'revise'|'regenerate')=>{
       const turn=await write<Turn>(path+'/turns','POST',{
-        intent,baseRevisionId:draft.id,...(intent==='revise'?{
+        intent,directSend,baseRevisionId:draft.id,...(intent==='revise'?{
           message:text,sectionIds:scope,quotedMessageIds:quotes.map(m=>m.id),recallQuery:search.trim()||undefined,
         }:{}),
       })
+      if (directSend) return turn
       const pending=await read<Task>('/tasks/'+turn.taskId)
       cache.setQueryData(['task',turn.taskId],pending)
       return turn
@@ -58,7 +61,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
         setSearch('')
       }
       await cache.invalidateQueries({queryKey:['chat']})
-      agent.show()
+      if (!directSend) agent.show()
     },
     onError:(error,intent)=>{
       if (error instanceof ApiError && error.code==='COMPRESSION_REQUIRED' && intent!=='compress') {
@@ -107,21 +110,21 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
     if (turns.hasNextPage) void turns.fetchNextPage()
   }
   const problem=messages.error || turns.error || send.error
-  return <Flex vertical gap="small">
-    <div ref={scroll} role="log" aria-live="polite" style={{maxHeight:'43vh',overflow:'auto',overflowWrap:'anywhere'}}
+  return <Flex className="chat-conversation" vertical gap="small">
+    <div ref={scroll} className="chat-history" role="log" aria-live="polite"
       onScroll={e=>{if (e.currentTarget.scrollTop<8) older()}}>
       {messages.hasNextPage && <Button type="link" loading={messages.isFetchingNextPage} onClick={older}>更早的消息</Button>}
       {!last && <Empty image={<CommentOutlined style={{fontSize:46}} />} styles={{image:{height:52}}}
         description="从左侧当前稿开始对话" />}
       {messages.rows.slice().reverse().map(m=>{
         const turn=turns.rows.find(t=>t.id===m.turnId)
-        return <div key={m.id} data-message={m.id} style={{paddingBlock:8}}>
-          <Flex justify="space-between" align="center">
-            <Typography.Text strong>{m.role==='user'?'我':'助手'} · {m.seq}</Typography.Text>
+        return <div key={m.id} data-message={m.id} className={'chat-message '+m.role}>
+          <Flex justify="space-between" align="center" gap="small" wrap>
+            <Typography.Text type="secondary">{m.role==='user'?'我':m.modelName || '模型名称未知'} · {m.seq}</Typography.Text>
             <Button type="link" size="small" disabled={quotes.some(q=>q.id===m.id)}
               onClick={()=>setQuotes([...quotes,m])}>引用此消息</Button>
           </Flex>
-          <Typography.Paragraph style={{whiteSpace:'pre-wrap'}}>{m.text}</Typography.Paragraph>
+          <p className="chat-bubble">{m.text}</p>
           {m.role==='user' && turn?.state==='skipped' && <Tag>已跳过</Tag>}
           {m.role==='user' && turn?.state==='failed' && <Tag color="error">生成失败</Tag>}
           {m.role==='assistant' && turn?.suggestions.map(item=><SuggestionCard key={item.id}
@@ -139,15 +142,15 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
         <Input placeholder="从本会话查找原文关键词" value={search} maxLength={2000} onChange={e=>setSearch(e.target.value)} />
         <Button disabled={busy || send.isPending} onClick={()=>send.mutate('regenerate')}>重新起草全文</Button>
       </Flex>}]} />
-    <Flex gap="small" wrap>{quotes.map(m=><Tag key={m.id} closable onClose={()=>setQuotes(quotes.filter(q=>q!==m))}>
-      引用 {m.seq} · {m.text.slice(0,16)}</Tag>)}</Flex>
+    {!!quotes.length && <Flex gap="small" wrap>{quotes.map(m=><Tag key={m.id} closable onClose={()=>setQuotes(quotes.filter(q=>q!==m))}>
+      引用 {m.seq} · {m.text.slice(0,16)}</Tag>)}</Flex>}
     <Input.TextArea placeholder={session.targetKind==='pdf_draft'?'例如，将段距缩小到 6 pt，精简项目描述':'例如，精简项目描述，突出我的具体贡献'}
       aria-label="改稿要求" value={text}
       disabled={send.isPending} maxLength={30000} onChange={e=>change(e.target.value)} autoSize={{minRows:3,maxRows:8}} />
     <Flex wrap gap="small" justify="space-between">
       <Button disabled={busy || send.isPending || !last} onClick={()=>send.mutate('compress')}>压缩上下文</Button>
-      <Button type="primary" disabled={busy || !text.trim()} loading={send.isPending}
-        onClick={()=>send.mutate('revise')}>预览发送</Button>
+      <Button type="primary" icon={<SendOutlined />} disabled={busy || !text.trim()} loading={send.isPending}
+        onClick={()=>send.mutate('revise')}>{directSend?'发送':'预览发送'}</Button>
     </Flex>
   </Flex>
 }

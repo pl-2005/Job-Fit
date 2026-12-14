@@ -95,15 +95,27 @@ class ChatController {
         },SessionView::id,this::replay);
     }
 
+    record HistoryLine(UUID id,UUID turnId,String seq,String role,String text,String modelName) {}
+    record RoutedMessage(Message message,Map<String,Object> route) {
+        HistoryLine view() {
+            var m=message;
+            var name="assistant".equals(m.role) ? (String)route.get("modelName") : null;
+            return new HistoryLine(m.id,m.turnId,""+m.seq,m.role,m.content,name);
+        }
+    }
+
     @GetMapping("/sessions/{id}/messages")
-    Window<Line> messages(@PathVariable UUID id,@RequestParam(required=false) UUID cursor,
+    Window<HistoryLine> messages(@PathVariable UUID id,@RequestParam(required=false) UUID cursor,
                           @RequestParam(defaultValue="30") int limit) {
         turns.session(id,false);
         var row=cursor==null?null:em.find(Message.class,cursor);
         if (cursor!=null && (row==null || !row.sessionId.equals(id))) throw ApiError.missing();
-        var q=em.createQuery("from ChatMessage where sessionId=:id and seq<:seq order by seq desc",Message.class)
+        var q=em.createQuery("""
+            select m,r.route from ChatMessage m join ChatTurn t on t.id=m.turnId
+            join ResumeTask r on r.id=t.taskId
+            where m.sessionId=:id and m.seq<:seq order by m.seq desc""",RoutedMessage.class)
             .setParameter("id",id).setParameter("seq",row==null?Long.MAX_VALUE:row.seq);
-        return Window.read(q,limit,m -> m.id,Message::view);
+        return Window.read(q,limit,rowData -> rowData.message.id,RoutedMessage::view);
     }
 
     @GetMapping("/sessions/{id}/turns")

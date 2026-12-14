@@ -36,7 +36,7 @@ export function SessionPanel({resumeId,languageId,draft,targetKind='resume_langu
   const list=active && !sessions.rows.some(s=>s.id===active.id)?[active,...sessions.rows]:sessions.rows
   return <Card size="small" title={targetKind==='pdf_draft'?'PDF 排版对话':'简历对话'} extra={<Button icon={<PlusOutlined />} type="text"
     aria-label="新建会话" onClick={()=>create.mutate()} loading={create.isPending}>新对话</Button>}>
-    <Flex vertical gap="middle">
+    <Flex className="chat-session" vertical gap="middle">
       {create.error && <Alert type="error" title={create.error.message} />}
       {!sessions.data || chosen && !listed && saved.isPending ? <Loading queries={[sessions]} /> :
         active ? <>
