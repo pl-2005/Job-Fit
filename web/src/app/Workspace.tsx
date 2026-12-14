@@ -103,12 +103,12 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
           </Flex>
         </Flex>
       </Layout.Header>
-      {!screens.sm && <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" width={260}
+      {!screens.sm && <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" size={260}
         title="Job-Fit" styles={{ body: { paddingInline: 0, paddingBlock: 8 } }}>
         <Menu mode="inline" aria-label="主导航" selectedKeys={[route]} items={navigation}
           onClick={({ key }) => navigate(key)} style={{ borderInlineEnd: 0 }} />
       </Drawer>}
-      <Layout.Content className="workspace-content">{page}</Layout.Content>
+      <Layout.Content id="workspace-content" className="workspace-content">{page}</Layout.Content>
     </Layout>
   </Layout>
 }
@@ -131,11 +131,21 @@ function useCompositionSubmitGuard() {
   }, [])
 }
 
+/**
+ * 页面内容里的浮层挂到内容区，使页面滚动时下拉框随内容处在吸顶页头下方；
+ * 页头内（吸顶栏）以及弹窗、抽屉、侧栏中的浮层仍挂到 body，避免被遮挡。
+ */
+function popupContainer(node?: HTMLElement) {
+  const content = document.getElementById('workspace-content')
+  if (!content || !node || !content.contains(node) || node.closest('.page-header')) return document.body
+  return content
+}
+
 /** 为工作台统一提供 Ant Design 语言和主题，主题偏好在浏览器中保存。 */
 export function Workspace() {
   useCompositionSubmitGuard()
   const [dark, toggleTheme] = usePreference('jobfit.dark')
-  return <ConfigProvider locale={zhCN} theme={{
+  return <ConfigProvider locale={zhCN} getPopupContainer={popupContainer} theme={{
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
       borderRadius: 8,

@@ -1,3 +1,8 @@
+.workspace-content {
+  /* 宽屏页头高度为 40px 标题行、上下各 8px 内边距和 1px 描边。 */
+  --page-panel-top: calc(var(--workspace-header-height, 64px) + 57px);
+}
+
 .page-header-marker {
   height: 1px;
   margin-bottom: -1px;
@@ -7,7 +12,8 @@
 .page-header {
   position: sticky;
   top: var(--workspace-header-height, 0px);
-  z-index: 5;
+  /* 高于页面内容中的 Ant Design 浮层（默认 1050–1100），滚动时下拉框从页头下方滑过。 */
+  z-index: 1200;
   container-type: inline-size;
   margin-bottom: 24px;
   padding-block: 8px;
