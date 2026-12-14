@@ -43,12 +43,14 @@ public class SessionController {
     SecurityFilterChain security(HttpSecurity http, ObjectMapper mapper) throws Exception {
         var tokens = new HttpSessionCsrfTokenRepository();
         tokens.setHeaderName("X-CSRF-Token");
-        return http.csrf(csrf -> csrf.csrfTokenRepository(tokens))
+        String tools = "/internal/v1/business/executions/*/tools";
+        return http.csrf(csrf -> csrf.csrfTokenRepository(tokens).ignoringRequestMatchers(tools))
             .requestCache(cache -> cache.disable())
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((req, res, ex) -> reject(res, mapper, 401))
                 .accessDeniedHandler((req, res, ex) -> reject(res, mapper, 403)))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(org.springframework.http.HttpMethod.POST,tools).permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
                     "/internal/v1/business/executions/*/materials/*",
                     "/internal/v1/business/executions/*/send-authorization").permitAll()
@@ -56,6 +58,10 @@ public class SessionController {
                 .requestMatchers("/api/v1/session").access((a, c) -> new AuthorizationDecision(local(c.getRequest())))
                 .requestMatchers("/api/v1/profile", "/api/v1/profile/**", "/api/v1/files/**",
                     "/api/v1/companies/**", "/api/v1/jobs/**", "/api/v1/resumes/**",
+                    "/api/v1/analyses/**", "/api/v1/resume-languages/*/draft",
+                    "/api/v1/sessions/**", "/api/v1/suggestions/*/decision",
+                    "/api/v1/templates", "/api/v1/resume-languages/*/finals", "/api/v1/resume-languages/*/word-finals",
+                    "/api/v1/finals/**", "/api/v1/final-downloads", "/api/v1/pdf-drafts/**",
                     "/api/v1/imports/**", "/api/v1/import-text-revisions/**", "/api/v1/tasks/**",
                     "/api/v1/confirmations/**", "/api/v1/settings/**").access((a, c) ->
                     new AuthorizationDecision(local(c.getRequest()) && c.getRequest().isRequestedSessionIdValid()))

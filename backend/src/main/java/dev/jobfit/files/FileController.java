@@ -25,7 +25,9 @@ class FileController {
     @GetMapping("/{id}/content")
     ResponseEntity<InputStreamResource> download(@PathVariable UUID id) {
         var info = files.info(id);
-        var disposition = "photo".equals(info.purpose()) ? ContentDisposition.inline() : ContentDisposition.attachment();
+        boolean inline = "photo".equals(info.purpose()) || ("generated".equals(info.purpose()) &&
+            "application/pdf".equals(info.mimeType()));
+        var disposition = inline ? ContentDisposition.inline() : ContentDisposition.attachment();
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(info.mimeType()))
             .contentLength(info.byteSize()).header(HttpHeaders.CONTENT_DISPOSITION,
                 disposition.filename(info.name(), StandardCharsets.UTF_8).build().toString())

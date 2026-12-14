@@ -55,6 +55,14 @@ public class JobService {
         return job.view(repository.jd(job));
     }
 
+    public record Description(UUID revisionId, String body) {}
+
+    public Description description(UUID id) {
+        var job = repository.get(Job.class,id,true);
+        if (job.currentJdRevisionId == null) throw ApiError.invalid("请先补充 JD");
+        return new Description(job.currentJdRevisionId,repository.jd(job));
+    }
+
     public void requireDescription(UUID id) {
         if (repository.get(Job.class,id,true).currentJdRevisionId == null)
             throw ApiError.invalid("请先在职位中补充岗位描述（JD）");

@@ -80,6 +80,39 @@ public class FileService {
 
     public Info info(UUID id) { return ready(id,false).info(); }
 
+    public static String digest(byte[] bytes) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+
+    public byte[] verified(UUID id) {
+        var a = ready(id,false);
+        try (var in=store.get(a.storageKey)) {
+            var bytes=in.readAllBytes();
+            if (a.byteSize==bytes.length && digest(bytes).equals(a.sha256)) return bytes;
+        } catch (IOException e) {
+            throw new ApiError.Failure(503,"FILE_UNREADABLE","无法读取存储文件",Map.of());
+        }
+        throw new ApiError.Failure(409,"FILE_CHANGED","文件完整性校验失败，请重新生成",Map.of());
+    }
+
+    /** 渲染产物先暂存并回读校验，业务发布时再绑定。未发布资产沿用过期清理。 */
+    public UUID generated(String name,String mime,byte[] bytes) {
+        var a = new Asset();
+        a.name=name;
+        a.mimeType=mime;
+        a.purpose="generated";
+        a.byteSize=bytes.length;
+        a.sha256=digest(bytes);
+        tx.executeWithoutResult(s -> em.persist(a));
+        store.put(a,new ByteArrayInputStream(bytes));
+        try (var in=store.get(a.storageKey)) {
+            if (!digest(in.readAllBytes()).equals(a.sha256)) throw new IOException();
+        } catch (IOException e) { throw new IllegalStateException("文件回读校验失败",e); }
+        tx.executeWithoutResult(s -> em.find(Asset.class,a.id).state="ready");
+        return a.id;
+    }
+
     /** 锁定尚未绑定且用途匹配的文件，清除过期时间以供业务记录长期引用。 */
     public Info bind(UUID id, String purpose) {
         var a = ready(id,true);

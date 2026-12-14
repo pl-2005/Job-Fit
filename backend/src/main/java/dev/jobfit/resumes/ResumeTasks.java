@@ -1,0 +1,153 @@
+package dev.jobfit.resumes;
+
+import dev.jobfit.shared.agent.AgentGateway;
+import dev.jobfit.shared.agent.Decision;
+import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.command.CommandLog;
+import java.util.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class ResumeTasks {
+    public record Request(String purpose,UUID resumeId,UUID jdRevisionId,UUID expectedJdRevisionId,
+                          UUID analysisId,List<String> languages,List<UUID> sessionIds) {}
+    record Action(int expectedVersion,String action,List<EvidenceContinuation.Answer> answers) {}
+    record Preview(UUID id,UUID unitId,String purpose,Map<String,Object> route,List<ResumeScope.Material> materials,
+                   String inputHash,String state,int version) {}
+
+    private final ResumeTaskStore store;
+    private final ResumeRepository resumes;
+    private final ResumeScope scope;
+    private final AgentGateway agent;
+    private final CommandLog commands;
+    private final TransactionTemplate tx;
+    private final ObjectMapper json;
+    private final EvidenceContinuation continuation;
+
+    ResumeTasks(ResumeTaskStore store,ResumeRepository resumes,ResumeScope scope,AgentGateway agent,
+                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation) {
+        this.store = store;
+        this.resumes = resumes;
+        this.scope = scope;
+        this.agent = agent;
+        this.commands = commands;
+        this.tx = tx;
+        this.json = json;
+        this.continuation = continuation;
+    }
+
+    public boolean owns(UUID id) { return store.find("task.id",id)!=null; }
+    public boolean confirmation(UUID id) { return store.find("confirmationId",id)!=null; }
+    public boolean attempt(UUID id) { return store.find("attemptId",id)!=null; }
+
+    @Transactional
+    public Object view(UUID id) { return store.get(id,false).view(); }
+
+    public Object create(UUID key, Request request) {
+        if (request.resumeId==null || request.purpose==null ||
+            !Set.of("job_analyze","evidence_lookup","resume_generate").contains(request.purpose))
+            throw ApiError.invalid("简历任务无效");
+        boolean generate = request.purpose.equals("resume_generate");
+        if (generate && (request.languages==null || request.languages.isEmpty() || request.languages.size()>2 ||
+            request.languages.stream().anyMatch(l -> !"zh-CN".equals(l) && !"en".equals(l)) ||
+            new HashSet<>(request.languages).size()!=request.languages.size() || request.jdRevisionId!=null ||
+            request.sessionIds!=null && !request.sessionIds.isEmpty())) throw ApiError.invalid("请选择初稿语言");
+        if (!generate && (request.jdRevisionId==null || request.languages!=null || request.expectedJdRevisionId!=null ||
+            request.sessionIds!=null || request.purpose.equals("job_analyze")!=(request.analysisId==null)))
+            throw ApiError.invalid("请核对岗位与分析版本");
+        var route = agent.route(request.purpose);
+        return tx.execute(s -> commands.execute("createTask",key,request,202,() -> {
+            var resume = resumes.get(request.resumeId,true);
+            var task = new ResumeTask();
+            task.resumeId = resume.id;
+            task.resumeVersion = resume.version;
+            task.route = route;
+            task.purpose = request.purpose;
+            task.jdRevisionId = generate ? request.expectedJdRevisionId : request.jdRevisionId;
+            task.analysisId = request.purpose.equals("job_analyze") ? resume.currentAnalysisId : request.analysisId;
+            var snapshot = scope.snapshot(task,resume);
+            if (generate) {
+                for (String lang : request.languages) {
+                    var branch = resume.languages.stream().filter(l -> l.language.equals(lang)).findFirst()
+                        .orElseThrow(() -> ApiError.invalid("简历未启用该语言"));
+                    if (branch.currentRevisionId!=null)
+                        throw new ApiError.Failure(409,"DRAFT_EXISTS","该语言已有草稿，不能覆盖",Map.of());
+                    task.add(branch);
+                }
+            } else task.add(null);
+            task.units.forEach(u -> u.inputHash = snapshot.digest(u));
+            store.add(task);
+            return task.view();
+        },ResumeTask.View::id,this::replay));
+    }
+
+    private ResumeTask.View replay(String ref) { return store.get(json.readValue(ref,UUID.class),false).view(); }
+
+    @Transactional
+    public Object preview(UUID id) {
+        var u = store.byConfirmation(id,false);
+        return new Preview(id,u.id,u.task.purpose,u.task.route,store.verified(u).materials(),u.inputHash,
+            switch(u.state) {case "awaiting_confirmation" -> "pending"; case "skipped" -> "skipped"; default -> "confirmed";},
+            u.attemptNo);
+    }
+
+    public Object decide(UUID key,UUID id,Decision decision) {
+        boolean confirm = "confirm".equals(decision.action());
+        if (!confirm && !"skip".equals(decision.action())) throw ApiError.invalid("请确认或跳过");
+        if (confirm) {
+            var unit = tx.execute(s -> store.byConfirmation(id,false));
+            if ("awaiting_confirmation".equals(unit.state) && !unit.task.route.equals(agent.route(unit.task.purpose)))
+                throw ResumeScope.stale();
+        }
+        return tx.execute(s -> commands.execute("decideConfirmation",key,List.of(id,decision),202,() -> {
+            var u = store.byConfirmation(id,true);
+            if (!u.state.equals("awaiting_confirmation") || u.attemptNo!=decision.expectedVersion() ||
+                !u.inputHash.equals(decision.inputHash())) throw ResumeScope.stale();
+            if (confirm) store.verified(u);
+            u.transition(confirm ? "queued" : "skipped");
+            return u.task.view();
+        },ResumeTask.View::id,this::replay));
+    }
+
+    @Transactional
+    Object act(UUID key,UUID taskId,UUID unitId,Action action) {
+        return commands.execute("taskUnitAction",key,List.of(taskId,unitId,action),202,() -> {
+            var task = store.get(taskId,true);
+            var unit = task.units.stream().filter(u -> u.id.equals(unitId)).findFirst().orElseThrow(ApiError::missing);
+            if (task.version!=action.expectedVersion || !unit.step().allowedActions().contains(action.action))
+                throw ResumeScope.stale();
+            store.checkLatest(task);
+            if (!unit.localRender) store.verified(unit);
+            if ("resume".equals(action.action)) {
+                continuation.resume(unit,action.answers);
+            } else if ("skip".equals(action.action)) {
+                unit.stopReason = "skipped";
+                unit.transition("completed");
+            } else if ("reconcile".equals(action.action)) {
+                unit.errorCode = null;
+                unit.transition("running");
+            } else unit.retry();
+            return task.view();
+        },ResumeTask.View::id,this::replay);
+    }
+
+    @Transactional
+    public byte[] material(UUID attempt,UUID confirmation,UUID ref) {
+        var u = store.authorized(attempt,confirmation);
+        return store.verified(u).materials().stream().filter(m -> m.id().equals(ref))
+            .filter(m -> !u.task.purpose.equals("evidence_lookup") || !m.kind().equals("fact"))
+            .findFirst().orElseThrow(ApiError::missing).bytes();
+    }
+
+    @Transactional
+    public Map<String,Object> authorize(UUID attempt,UUID confirmation,String inputHash) {
+        var u = store.authorized(attempt,confirmation);
+        if (!u.inputHash.equals(inputHash)) throw ApiError.missing();
+        store.verified(u);
+        return Map.of("confirmationId",confirmation,"inputHash",inputHash,"route",u.task.route);
+    }
+
+}
