@@ -29,7 +29,7 @@ export function Supplement({unit,busy,act}:{
         </Flex>)}
         <Flex><Button disabled={busy} onClick={()=>act(unit.id,'skip')}>跳过缺口，使用已有证据</Button></Flex>
       </Flex>} />
-    <Modal open={open} title="补充材料" onCancel={()=>setOpen(false)} onOk={form.submit}
+    <Modal open={open} zIndex={1100} title="补充材料" onCancel={()=>setOpen(false)} onOk={form.submit}
       okText={save?'保存项目并预览发送':'预览发送'}>
       <Form form={form} layout="vertical" onFinish={submit}>
         <Form.Item label={waiting.questions[question]?.prompt} name="text"

@@ -110,5 +110,5 @@ function HoldTag({ label, icon, tip, color, ariaLabel, ariaExpanded, disabled, b
     {holding && <span className="capability-tag-progress" aria-hidden="true" />}
     {label}
   </Tag>
-  return tip ? <Tooltip title={running ? '测试中…' : tip}>{tag}</Tooltip> : tag
+  return tip ? <Tooltip placement="bottom" title={running ? '测试中…' : tip}>{tag}</Tooltip> : tag
 }

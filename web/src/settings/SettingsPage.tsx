@@ -16,7 +16,6 @@ type Editor = { type: 'provider'; provider?: DraftProvider; picking?: boolean } 
   { type: 'model'; provider: DraftProvider; model: DraftModel }
 const key = ['settings','models'] as const
 const path = '/settings/models'
-const back = { href: '#/', label: '返回我的资料' }
 
 /** 以生效版本为草稿基线，统一提交供应商、模型和任务绑定。 */
 export default function SettingsPage() {
@@ -64,7 +63,7 @@ export default function SettingsPage() {
   },[changes])
 
   if (!query.data) return <>
-    <PageHeader title="模型服务" back={back} />
+    <PageHeader title="模型服务" />
     {query.isPending ? <Skeleton active /> :
       <Result status="warning" title="无法读取模型服务" subTitle={query.error?.message}
         extra={<Button onClick={() => query.refetch()}>重试</Button>} />}
@@ -158,10 +157,10 @@ export default function SettingsPage() {
     }
   }
   function action(label:string, icon:React.ReactNode, onClick:()=>void) {
-    return <Tooltip title={label}><Button type="text" icon={icon} aria-label={label}
+    return <Tooltip placement="bottom" title={label}><Button type="text" icon={icon} aria-label={label}
       disabled={save.isPending} onClick={onClick} /></Tooltip>
   }
-  const header = <PageHeader title="模型服务" back={back}>
+  const header = <PageHeader title="模型服务">
     <Tag color={active.activeRevision ? 'success' : 'default'}>{active.activeRevision ? '已启用 · v'+active.activeRevision : '未配置'}</Tag>
     {changes && <Popconfirm title="放弃草稿并载入生效配置？" onConfirm={() => {setChanges(undefined); save.reset()}}>
         <Button disabled={save.isPending}>放弃修改</Button>
@@ -191,7 +190,7 @@ export default function SettingsPage() {
                 </Flex>
                 <Flex align="center">
                   {action('编辑供应商',<EditOutlined />,() => setEditor({type:'provider',provider:p}))}
-                  <Popconfirm title="移除此供应商、所属模型和绑定？" onConfirm={() => removeProvider(p.id)}>
+                  <Popconfirm placement="bottom" title="移除此供应商、所属模型和绑定？" onConfirm={() => removeProvider(p.id)}>
                     <Button type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} aria-label="移除供应商" />
                   </Popconfirm>
                   <Button icon={<PlusOutlined />} disabled={save.isPending}
@@ -212,7 +211,7 @@ export default function SettingsPage() {
                   <Flex align="center" gap="small" wrap>
                     <Typography.Text type="secondary">{[m.label !== m.upstreamModelId && m.upstreamModelId,
                       m.maxInputTokens && '最大输入 '+tokenLabel(m.maxInputTokens)+' tokens'].filter(Boolean).join(' · ')}</Typography.Text>
-                    <Tooltip title="标记最大输入为 1,000,000 tokens">
+                    <Tooltip placement="bottom" title="标记最大输入为 1,000,000 tokens">
                       <Checkbox checked={m.maxInputTokens === megaInputTokens} disabled={save.isPending}
                         aria-label={'标记 '+m.upstreamModelId+' 支持 1M 输入'} onChange={e => markInput(m,e.target.checked)}>
                         1M
@@ -226,7 +225,7 @@ export default function SettingsPage() {
                   {!m.capabilities.length && <Button size="small" disabled={save.isPending}
                     onClick={() => setEditor({type:'model',provider:p,model:m})}>验证能力</Button>}
                   {action('编辑模型',<EditOutlined />,() => setEditor({type:'model',provider:p,model:m}))}
-                  <Popconfirm title="移除此模型和关联绑定？" onConfirm={() => update(withoutModels(draft,[m.id]))}>
+                  <Popconfirm placement="bottom" title="移除此模型和关联绑定？" onConfirm={() => update(withoutModels(draft,[m.id]))}>
                     <Button aria-label="删除模型" type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} />
                   </Popconfirm>
                 </Flex>

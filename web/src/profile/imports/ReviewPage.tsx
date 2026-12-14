@@ -112,7 +112,7 @@ export default function ReviewPage({ id }: { id: string }) {
       <Checkbox checked={!!pending.length && checked.length===pending.length}
         indeterminate={!!checked.length && checked.length<pending.length}
         onChange={e => setSelected(e.target.checked ? pending.map(c => c.id) : [])}>全选（{checked.length}/{pending.length}）</Checkbox>
-      <Popconfirm title={'确认应用 ' + checked.length + ' 项决定？'} description="替换仅修改选定的字段。"
+      <Popconfirm placement="bottom" title={'确认应用 ' + checked.length + ' 项决定？'} description="替换仅修改选定的字段。"
         onConfirm={() => change.mutate({ path:'/apply',data:{expectedVersion:current.version, choices:decisions},
           onSuccess: result => {
             setSelected([]); setChoices({})

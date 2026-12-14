@@ -35,7 +35,7 @@ function Sources({ batch }: { batch: Batch }) {
     </Flex>
     <Collapse defaultActiveKey={batch.sources[0]?.id} items={batch.sources.map((s,index) => ({
       key: s.id, label: sourceName(s,index) + '（' + s.units.length + '）',
-      extra: <Popconfirm title="移除来源并作废相关待核对项？" onConfirm={() => change.mutate({
+      extra: <Popconfirm placement="bottom" title="移除来源并作废相关待核对项？" onConfirm={() => change.mutate({
         path: '/sources', method: 'PATCH', data: { ...version, removeSourceIds: [s.id] },
       })}><Button type="text" danger icon={<DeleteOutlined />} aria-label="移除来源"
         onClick={e => e.stopPropagation()} /></Popconfirm>,
@@ -68,7 +68,7 @@ function Sources({ batch }: { batch: Batch }) {
         path: '/local', data: { ...version, unitIds: ready }, onSuccess: () => { location.hash = reviewUrl(batch.id) },
       })}>本地分行核对</Button>
       {batch.state === 'review' && <Button href={reviewUrl(batch.id)}>继续核对</Button>}
-      <Popconfirm title="放弃本批次未应用的内容？" onConfirm={() => change.mutate({
+      <Popconfirm placement="bottom" title="放弃本批次未应用的内容？" onConfirm={() => change.mutate({
         path: '/discard', data: version, onSuccess: () => { localStorage.removeItem(activeBatch); location.hash = '#/imports' },
       })}><Button danger>放弃导入</Button></Popconfirm>
     </Flex>

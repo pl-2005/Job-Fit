@@ -25,7 +25,7 @@ export function Confirmation({task,decide,busy,error,close}: {
   const language = previews?.map(p => task.units.find(u => u.id===p.unitId)?.target.language)
     .map(code => code && labels[code]).filter(Boolean).join('、')
   const message = query.error?.message || error
-  return <Modal open width={760} title={'发送前核对 · '+steps[task.purpose as Purpose]}
+  return <Modal open width={760} zIndex={1100} title={'发送前核对 · '+steps[task.purpose as Purpose]}
     onCancel={()=>previews ? decide(previews,'skip') : close()} closable={!busy} mask={{closable:false}} keyboard={!busy}
     footer={<Flex gap="small" justify="end" wrap>
       <Button disabled={busy} onClick={() => previews ? decide(previews,'skip') : close()}>

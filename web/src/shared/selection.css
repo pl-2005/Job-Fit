@@ -31,18 +31,12 @@
 
 .selection-check::before {
   position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  width: calc(var(--size) * .7);
-  height: calc(var(--size) * .7);
-  margin: 0 auto;
+  inset: 0;
   border-radius: 50%;
   background: #fff;
-  box-shadow: inset 0 var(--shadow) #ffbeb8;
   content: '';
-  transform: translateY(-50%);
-  transition: .2s ease width, .2s ease height, .2s ease box-shadow;
+  transform: scale(.66);
+  transition: .2s ease transform;
 }
 
 /* Build the two moving strokes in the icon slot used by Ant Design. */
@@ -72,8 +66,7 @@
 }
 
 .selection-check:is(:has(> input:checked), [data-checked='true'], .ant-checkbox-indeterminate)::before {
-  width: 0;
-  height: 0;
+  transform: scale(0);
 }
 
 .selection-check:is(:has(> input:checked:not(:indeterminate)), [data-checked='true'])::after {
@@ -150,9 +143,7 @@
   .selection-check-label:hover .selection-check:has(> input:enabled:not(:checked, :indeterminate))::before,
   .ant-select-item-option-active .selection-check-display[data-checked='false'][data-disabled='false']::before,
   .ant-btn:enabled:hover .selection-check-display[data-checked='false']::before {
-    width: calc(var(--size) * .55);
-    height: calc(var(--size) * .55);
-    box-shadow: inset 0 var(--shadow) #ff9d96;
+    transform: scale(.55);
   }
 
   .selection-radio-label:hover .ant-radio.selection-radio:has(> input:enabled) {
