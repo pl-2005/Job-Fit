@@ -3,7 +3,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.11 /uv /bin/uv
 WORKDIR /agent
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
-COPY main.py config.py import_tasks.py executions.py ./
+COPY evaluate.py main.py config.py import_tasks.py executions.py ./
+COPY observability/ observability/
 COPY model_settings/ model_settings/
 COPY resume_agent/ resume_agent/
 RUN install -d -m 700 -o 10001 /agent/.secrets

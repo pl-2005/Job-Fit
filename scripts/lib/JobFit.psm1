@@ -3,7 +3,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $serviceKeys = @{
     backend = @('BUSINESS_USER','BUSINESS_DB','BUSINESS_PASSWORD','DB_HOST','DB_PORT','BACKEND_HOST','BACKEND_PORT','AGENT_PORT','MINIO_ENDPOINT','MINIO_BUCKET','MINIO_ACCESS_KEY','MINIO_SECRET_KEY')
-    agent   = @('DB_HOST','DB_PORT','AGENT_DB','AGENT_USER','AGENT_PASSWORD','AGENT_PORT','BACKEND_PORT')
+    agent   = @('DB_HOST','DB_PORT','AGENT_DB','AGENT_USER','AGENT_PASSWORD','AGENT_PORT','BACKEND_PORT',
+                'LANGSMITH_TRACING','LANGSMITH_API_KEY','LANGSMITH_PROJECT','LANGSMITH_ENDPOINT','LANGSMITH_WORKSPACE_ID')
 }
 
 function Assert-Success {
@@ -38,7 +39,7 @@ function Read-JobFitConfig([switch]$SettingsOnly, [ValidateSet('all', 'backend',
             if ($line -match '^([A-Z_]+)=(.*)$') {
                 $key = $Matches[1]
                 if ($keys -and $key -notin $keys) { continue }
-                if ($SettingsOnly -and $key.EndsWith('_PASSWORD')) { continue }
+                if ($SettingsOnly -and ($key.EndsWith('_PASSWORD') -or $key -eq 'LANGSMITH_API_KEY')) { continue }
                 if ($file -eq '.env.example' -or $config.ContainsKey($key)) {
                     $config[$key] = $Matches[2].Trim() -replace "^'(.*)'$", '$1'
                 }

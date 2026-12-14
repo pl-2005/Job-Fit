@@ -11,6 +11,11 @@ from time import monotonic
 
 import httpx
 
+if "." in __package__:
+    from ..observability import model_call, span
+else:
+    from observability import model_call, span
+
 log = logging.getLogger(__name__)
 
 # Attempts per capability. Providers intermittently answer with a transient
@@ -94,8 +99,14 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
     else:
         raise ValueError("Unsupported protocol")
 
-    result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
-                         timeout=timeout).raise_for_status().json()
+    with model_call(route, instructions) as record:
+        result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
+                             timeout=timeout).raise_for_status().json()
+        record(result)
+        return _parse(result, protocol, tool, functions)
+
+
+def _parse(result, protocol, tool, functions):
     if isinstance(tool, list):
         if protocol == "openai_responses":
             calls = [x for x in result["output"] if x.get("type") == "function_call"]
@@ -196,6 +207,7 @@ def check(client, target, key, kind, deadline):
     return False, error
 
 
+@span("model_probe", root=True)
 def probe(provider, key, model, capabilities):
     """在共享时间预算内验证选定的模型能力，并汇总各项能力的状态。"""
     target = dict(protocol=provider.protocol, endpoint=provider.endpoint, upstreamModelId=model.upstreamModelId)
@@ -203,7 +215,12 @@ def probe(provider, key, model, capabilities):
     deadline = monotonic() + TOTAL_TIMEOUT
     with httpx.Client(timeout=ATTEMPT_TIMEOUT, trust_env=False) as client:
         for kind in dict.fromkeys(capabilities):
-            passed, error = check(client, target, key, kind, deadline)
+            with span("verify_capability") as run:
+                passed, error = check(client, target, key, kind, deadline)
+                if run:
+                    run["extra"]["metadata"]["capability"] = kind
+                    if not passed:
+                        run["error"] = "verification_failed"
             if not passed:
                 log.warning("capability probe %s failed: %s", kind, describe(error))
             checks.append(dict(kind=kind, state="passed" if passed else "failed",

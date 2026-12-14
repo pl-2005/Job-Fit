@@ -5,6 +5,11 @@ from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
 
+if "." in __package__:
+    from ..observability import node, span
+else:
+    from observability import node, span
+
 from .models import Analysis, ARGUMENTS, Findings, Initial, TOOLS
 from .revision import compress, revise
 
@@ -49,6 +54,7 @@ def run_resume(execution):
         raw = execution.read(ref).decode()
         docs.setdefault(ref.kind, []).append(raw if ref.kind == "jd" else json.loads(raw))
 
+    @node
     def analyze(_):
         jd = docs["jd"][0]
         answer = Analysis.model_validate_json(execution.send(RULES + ANALYZE, jd, structured=True))
@@ -60,6 +66,7 @@ def run_resume(execution):
                              locator=dict(startOffset=start, endOffset=start + len(item.quote))))
         return {"result": dict(languageHint=answer.languageHint, requirements=rows)}
 
+    @node
     def decide(state):
         remaining = state["remaining"]
         prompt = RULES + LOOKUP
@@ -79,17 +86,20 @@ def run_resume(execution):
         results["stopReason"] = ("budget_exhausted" if not remaining else "needs_user") if results["gaps"] else "sufficient"
         return {"result": results}
 
+    @node
     def lookup(state):
         name, arguments = state["call"]
         args = ARGUMENTS[name].model_validate(arguments).model_dump(mode="json", exclude_unset=True)
         payload = dict(taskId=str(req.taskId), unitId=str(req.unitId), confirmationId=str(req.confirmationId),
                        roundId=params["roundId"], name=name, arguments=args, callId=str(uuid4()))
-        reply = execution.client.post(execution.url + "/tools", json=payload).raise_for_status().json()
-        if reply["callId"] != payload["callId"]:
-            raise ValueError("tool reply mismatch")
+        with span(name, "tool"):
+            reply = execution.client.post(execution.url + "/tools", json=payload).raise_for_status().json()
+            if reply["callId"] != payload["callId"]:
+                raise ValueError("tool reply mismatch")
         entry = dict(name=name, arguments=args, data=reply["data"])
         return {"history": [*state["history"], entry], "remaining": reply["remaining"]}
 
+    @node
     def generate(_):
         language = params["language"]
         text = encode(dict(language=language, facts=docs["fact"], analysis=docs.get("summary", [])))
@@ -105,6 +115,7 @@ def run_resume(execution):
 
     graph = StateGraph(State)
     if req.operation in ("resume_revise", "chat_compress", "pdf_adjust"):
+        @node
         def chat(_):
             docs["message"] = sorted(docs.get("message", []), key=lambda m: int(m["seq"]))
             text = encode(docs)

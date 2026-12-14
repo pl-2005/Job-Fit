@@ -4,15 +4,17 @@ import psycopg
 from fastapi import FastAPI, HTTPException
 
 if __package__:
+    from .observability import lifespan
     from .config import agent_config
     from .executions import router
     from .model_settings import api as settings
 else:
+    from observability import lifespan
     from config import agent_config
     from executions import router
     from model_settings import api as settings
 
-app = FastAPI(title="Job-Fit Agent", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, title="Job-Fit Agent", docs_url=None, redoc_url=None, openapi_url=None)
 config = agent_config()
 app.include_router(router)
 app.include_router(settings.router)

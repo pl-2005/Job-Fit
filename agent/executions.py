@@ -15,11 +15,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from pydantic import BaseModel, Field
 
 if __package__:
+    from .observability import attempt, span
     from . import import_tasks
     from .resume_agent import run_resume
     from .config import agent_config
     from .model_settings import protocols, registry
 else:
+    from observability import attempt, span
     import import_tasks
     from resume_agent import run_resume
     from config import agent_config
@@ -114,6 +116,7 @@ def save(request, phase, output=None, code=None):
     with database() as db:
         db.execute("update import_execution set snapshot=%s,checkpoint=%s where id=%s and not cleared",
                    (Jsonb(snapshot),Jsonb(checkpoint) if checkpoint else None,request.attemptId))
+    return snapshot["phase"]
 
 
 class CapacityError(ValueError):
@@ -132,6 +135,7 @@ class Execution:
             raise ValueError("route changed")
         self.limit = None if request.operation in ("ocr","import_extract") else registry.input_limit(self.target["modelId"])
 
+    @span("read_material", "retriever")
     def read(self, material):
         """读取授权材料，并用确认时的大小和 SHA-256 摘要校验内容。"""
         result = self.client.get(self.url + "/materials/" + str(material.refId),
@@ -158,6 +162,11 @@ class Execution:
 
 def run(request):
     """执行一次已接收的尝试，传输异常时保留结果未知的状态。"""
+    with attempt(request) as metadata:
+        execute(request, metadata)
+
+
+def execute(request, metadata):
     try:
         save(request, "running")
         with httpx.Client(timeout=90, trust_env=False, follow_redirects=False) as client:
@@ -168,12 +177,16 @@ def run(request):
                 output = import_tasks.extract(execution)
             else:
                 output = run_resume(execution)
-        save(request, "completed", output)
+        metadata["phase"] = save(request, "completed", output)
     except httpx.TransportError:
+        metadata["phase"] = "unknown"
+        metadata["reason"] = "transport"
         save(request, "unknown")
     except CapacityError:
+        metadata.update(phase="failed", reason="INPUT_TOO_LARGE")
         save(request, "failed", code="INPUT_TOO_LARGE")
     except Exception as error:
+        metadata.update(phase="failed", reason="execution_failed")
         frame = traceback.extract_tb(error.__traceback__)[-1]
         logging.getLogger(__name__).warning("Execution %s failed: %s at %s:%s, status=%s",
             request.operation, type(error).__name__, frame.name, frame.lineno,

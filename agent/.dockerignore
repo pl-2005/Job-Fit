@@ -2,9 +2,12 @@
 !pyproject.toml
 !uv.lock
 !main.py
+!evaluate.py
 !config.py
 !import_tasks.py
 !executions.py
+!observability/
+!observability/*.py
 !resume_agent/
 !resume_agent/*.py
 !model_settings/

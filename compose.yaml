@@ -20,6 +20,11 @@ services:
       DB_HOST: postgres
       AGENT_PASSWORD: ${AGENT_PASSWORD}
       BUSINESS_URL: http://backend:8080
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-job-fit-dev}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}
+      LANGSMITH_WORKSPACE_ID: ${LANGSMITH_WORKSPACE_ID:-}
     volumes:
       - agent-secrets:/agent/.secrets
     depends_on:

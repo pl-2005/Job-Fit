@@ -8,6 +8,7 @@ dependencies = [
     "uvicorn>=0.34,<1",
     "pydantic>=2,<3",
     "psycopg[binary]>=3.2,<4",
+    "langsmith>=0.16.12,<0.17",
     "langgraph>=1,<2",
     "langchain>=1,<2",
     "cryptography>=45,<49",
