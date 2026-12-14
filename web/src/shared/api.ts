@@ -50,7 +50,7 @@ export async function readPages<T>(path: string) {
 export type Asset = { id: string; name: string; byteSize: number; mimeType: string }
 export const contentUrl = (id: string) => '/api/v1/files/' + id + '/content'
 
-export function upload(file: File, purpose: 'import' | 'photo', key: string) {
+export function upload(file: File, purpose: 'import' | 'photo' | 'application_external' | 'interview', key: string) {
   const body = new FormData()
   body.append('file', file)
   body.append('purpose', purpose)

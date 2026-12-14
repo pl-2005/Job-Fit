@@ -21,7 +21,7 @@ function usePreference(key: string) {
 const navigation = [
   { key: 'profile', icon: <UserOutlined />, label: '我的资料' },
   { key: 'resumes', icon: <FileTextOutlined />, label: '简历工作台' },
-  { key: 'applications', icon: <ScheduleOutlined />, label: '投递与复盘', disabled: true, title: '开发中' },
+  { key: 'applications', icon: <ScheduleOutlined />, label: '投递与复盘' },
   { key: 'settings', icon: <SettingOutlined />, label: '模型服务' },
 ]
 
@@ -52,7 +52,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   const items = collapsed ? navigation.map(item => ({ ...item, label: <Tooltip title={item.label}>{item.label}</Tooltip> })) : navigation
   function navigate(key: string) {
     setDrawer(false)
-    location.hash = key === 'settings' ? '#/settings/models' : key === 'resumes' ? '#/resumes' : '#/'
+    location.hash = key === 'settings' ? '#/settings/models' : key === 'applications' ? '#/applications' : key === 'resumes' ? '#/resumes' : '#/'
   }
   return <Layout className="workspace" style={{ minHeight: '100vh' }}>
     {screens.sm && <Layout.Sider width={216} collapsedWidth={collapsedSiderWidth} theme="light" collapsible collapsed={collapsed}

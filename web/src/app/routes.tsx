@@ -7,6 +7,7 @@ const Import = lazy(() => import('../profile/imports/ImportPage'))
 const Review = lazy(() => import('../profile/imports/ReviewPage'))
 const Settings = lazy(() => import('../settings/SettingsPage'))
 const Resumes = lazy(() => import('../resumes/ResumesPage'))
+const Applications = lazy(() => import('../applications/JobPage'))
 const Jobs = lazy(() => import('../jobs/JobsPage'))
 const Setup = lazy(() => import('../resumes/SetupPage'))
 const Drafts = lazy(() => import('../resumes/agent/DraftsPage'))
@@ -21,6 +22,23 @@ function subscribe(callback: () => void) {
 /** 从 URL 片段同步派生懒加载页面、面包屑和菜单选中项。 */
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const application = hash.match(/^#\/applications(?:\/([0-9a-f-]{36})(?:\/rounds\/([0-9a-f-]{36}))?)?(\?.*)?$/)
+  if (application) {
+    const [,jobId,roundId,raw = ''] = application
+    const params = new URLSearchParams(raw)
+    params.delete('question')
+    const query = params.size ? '?'+params.toString() : ''
+    const root = '#/applications'
+    return {
+      route:'applications',
+      breadcrumbs:[{title:'投递与复盘',href:root+query},
+        ...(jobId ? [{title:'职位详情',href:root+'/'+jobId+query}] : []),
+        ...(roundId ? [{title:'面试复盘'}] : [])],
+      page:<Suspense fallback={<Skeleton active />}>{jobId
+        ? <Applications key={jobId} jobId={jobId} roundId={roundId} query={query} />
+        : <Jobs applications />}</Suspense>,
+    }
+  }
   const output = hash.match(/^#\/resumes\/([0-9a-f-]{36})\/finals(?:\/([0-9a-f-]{36}))?$/)
   if (output) {
     const [,id,pdfId]=output

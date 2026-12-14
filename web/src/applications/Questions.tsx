@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, Button, Card, Checkbox, Empty, Flex, Form, Input, Modal, Popconfirm, Tag, Typography } from 'antd'
+import { read } from '../shared/api'
+import { Loading } from '../shared/Page'
+import { useCommand } from '../shared/useCommand'
+import { lines, useRows, type Question, type Source } from './model'
+
+const sections={answerSummary:'我的回答摘要',evaluation:'评价',suggestedAnswer:'建议回答'}
+const keys=Object.keys(sections) as (keyof typeof sections)[]
+
+function Origin({source,close}:{source:Source;close:()=>void}) {
+  const query=useQuery({queryKey:['text',source.textRevisionId],gcTime:0,
+    queryFn:()=>read<{text:string}>('/text-revisions/'+source.textRevisionId)})
+  const chars=Array.from(query.data?.text??'')
+  const {startOffset:start,endOffset:end}=source.locator
+  return <Modal title="提取时的原文" open footer={null} onCancel={close} width={680}>
+    {query.data?<div style={{whiteSpace:'pre-wrap',maxHeight:'60vh',overflow:'auto',overflowWrap:'anywhere'}}>
+      {chars.slice(0,start).join('')}<mark ref={el=>{el?.scrollIntoView({block:'center'})}}>
+        {chars.slice(start,end).join('')}</mark>{chars.slice(end).join('')}
+    </div>:<Loading queries={[query]} />}
+  </Modal>
+}
+
+function Editor({round,rows,close}:{round:string;rows:Question[];close:()=>void}) {
+  const [form]=Form.useForm()
+  const save=useCommand<Question>('applications',close)
+  const [first]=rows
+  const merging=rows.length>1
+  const parts=rows.flatMap(row=>[row.question,...row.followUps].map((text,i)=>({
+    text,sourceQuestionId:row.id,sourceFollowUpIndex:i?i-1:null,
+  })))
+  const path='/rounds/'+round
+  return <Modal open title={merging?'合并问题':first?'编辑问题':'添加问题'} onCancel={close}
+    onOk={form.submit} confirmLoading={save.isPending} okText={merging?'合并并替换原题':'保存'} width={680}>
+    <Form layout="vertical" form={form} initialValues={{topic:first?.topic,question:first?.question,
+      followUps:parts.slice(1).map(p=>p.text).join('\n'),
+      ...Object.fromEntries(keys.map(k=>[k,rows.map(r=>r[k]).filter(Boolean).join('\n')]))}}
+      onFinish={v=>{
+        const merged={topic:v.topic?.trim()||null,question:v.question.trim(),followUps:lines(v.followUps),
+          ...Object.fromEntries(keys.map(k=>[k,v[k]?.trim()||null]))}
+        const sources=rows.map(r=>({id:r.id,expectedVersion:r.version}))
+        const sourceMappings=parts.flatMap(({text,...part},i)=>{
+          const index=merged.followUps.indexOf(text)
+          if(i && index<0 && merged.question!==text) return []
+          return [{...part,targetFollowUpIndex:i && index>=0?index:null}]
+        })
+        save.mutate(merging?{path:path+'/question-merges',method:'POST',body:{merged,sources,sourceMappings}}:
+          {path:first?'/questions/'+first.id:path+'/questions',method:first?'PATCH':'POST',body:{...merged,expectedVersion:first?.version}})
+      }}>
+      {merging && <Alert title="首题作为主问题，其余问题并入追问。保留原文的追问会继承出处。" />}
+      <Form.Item name="topic" label="主题"><Input maxLength={160} /></Form.Item>
+      <Form.Item name="question" label="问题" rules={[{required:true,whitespace:true}]}>
+        <Input.TextArea rows={2} maxLength={10000} />
+      </Form.Item>
+      <Form.Item name="followUps" label="追问" extra="每行一条"><Input.TextArea rows={3} /></Form.Item>
+      {keys.map(k=><Form.Item key={k} name={k} label={sections[k]}><Input.TextArea rows={2} maxLength={20000} /></Form.Item>)}
+      {save.error && <Alert title={save.error.message} type="error" />}
+    </Form>
+  </Modal>
+}
+
+export function Questions({round,focus}:{round:string;focus:string|null}) {
+  const list=useRows<Question>('/rounds/'+round+'/questions')
+  const [editing,edit]=useState<Question[]>()
+  const [source,show]=useState<Source>()
+  const [selected,pick]=useState<string[]>([])
+  const remove=useCommand('applications',()=>pick([]))
+  const rows=list.data
+  useEffect(()=>{
+    if (focus && rows) document.getElementById(focus)?.scrollIntoView({block:'center'})
+  },[focus,rows])
+  if(!rows)return <Loading queries={[list]} />
+  return <Card title={'本轮问题（'+rows.length+'）'} extra={<Flex wrap gap="small">
+    <Button disabled={selected.length<2} onClick={()=>edit(selected.flatMap(id=>rows.filter(q=>q.id===id)))}>合并所选</Button>
+    <Button type="primary" onClick={()=>edit([])}>添加问题</Button>
+  </Flex>}>
+    <Flex vertical gap="middle">
+      {!rows.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="可手动添加问题，也可以从上方素材整理" />}
+      {rows.map((q,i)=><Card id={q.id} key={q.id} size="small"
+        title={<Checkbox checked={selected.includes(q.id)}
+          onChange={e=>pick(e.target.checked?[...selected,q.id]:selected.filter(id=>id!==q.id))}>
+          问题 {i+1} {q.topic && <Tag>{q.topic}</Tag>}</Checkbox>}
+        extra={<Flex><Button type="link" onClick={()=>edit([q])}>编辑</Button>
+          <Popconfirm placement="bottom" title="删除问题及其出处引用？" onConfirm={()=>remove.mutate({
+            path:'/questions/'+q.id+'/delete',method:'POST',body:{expectedVersion:q.version}})}>
+            <Button type="text" danger>删除</Button>
+          </Popconfirm></Flex>}>
+        <Flex vertical gap="small">
+          <Typography.Text strong>{q.question}</Typography.Text>
+          {q.followUps.map((s,j)=><Typography.Text key={j}>追问 {j+1} · {s}</Typography.Text>)}
+          {keys.map(k=>q[k] && <div key={k}><Typography.Text type="secondary">{sections[k]}</Typography.Text>
+            <div style={{whiteSpace:'pre-wrap'}}>{q[k]}</div></div>)}
+          {!!q.sources.length && <Flex wrap gap="small">{q.sources.map((s,j)=>
+            <Button key={j} type="link" onClick={()=>show(s)}>{s.followUpIndex===null?'主问题':'追问 '+(s.followUpIndex+1)} · 查看原文</Button>)}</Flex>}
+        </Flex>
+      </Card>)}
+      {remove.error && <Alert type="error" title={remove.error.message} />}
+    </Flex>
+    {source && <Origin source={source} close={()=>show(undefined)} />}
+    {editing && <Editor round={round} rows={editing} close={()=>{edit(undefined);pick([])}} />}
+  </Card>
+}

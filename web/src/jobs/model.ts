@@ -11,6 +11,8 @@ export type Company = {
 }
 export type Job = {
   id: string; version: number; companyId: string; title: string; status: keyof typeof statuses
+  dependencies: { resumes:number; applications:number; rounds:number; archives:number }
+  lastAppliedOn: string | null; lastChannel: string | null
   location: string | null; url: string | null; notes: string | null; jd: string | null; jdRevisionId: string | null
 }
 export type Directory = { companies: Company[]; jobs: Job[] }

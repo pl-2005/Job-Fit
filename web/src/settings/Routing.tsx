@@ -15,15 +15,14 @@ export function Routing({ draft, active, update, disabled, open, opening, onOpen
     const id = live ? effective(active,purpose) : bound(draft,purpose)
     const choices = source.models.filter(m => usable(m,needs))
     const invalid = !!id && !choices.some(m => m.id === id)
-    const unsupported = purpose === 'interview_media'
     const options = choices.map(m => ({value:m.id,label:modelName(source,m.id),disabled:false}))
     if (invalid) options.push({value:id,label:'需重新验证 · ' + modelName(source,id),disabled:true})
     return <Flex key={purpose} vertical gap={6}>
       <Typography.Text strong>{name}</Typography.Text>
       <Select aria-label={name} allowClear value={id} options={options}
-        disabled={unsupported || disabled || (live && binding)}
+        disabled={disabled || (live && binding)}
         status={invalid ? 'error' : undefined}
-        placeholder={unsupported ? '音视频能力暂未接入' : '未配置'}
+        placeholder={'未配置'}
         notFoundContent={'需要通过验证的能力：' + needs.map(k => capabilityNames[k]).join('、')}
         onChange={value => {
           if (live) {
