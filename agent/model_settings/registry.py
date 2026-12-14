@@ -175,6 +175,13 @@ def activate(db, request):
     return snapshot(db)
 
 
+def input_limit(model_id):
+    with transaction() as db:
+        row = db.execute("select max_input_tokens from provider_model where id=%s and retired_at is null",
+                         (model_id,)).fetchone()
+        return row["max_input_tokens"] if row else None
+
+
 def resolve(purpose, expected=None):
     """解析任务绑定或默认路由，只有与确认快照匹配时才返回密钥。"""
     fallback = "default_multimodal" if purpose=="ocr" else "default_text"
@@ -185,6 +192,14 @@ def resolve(purpose, expected=None):
         if not row:
             raise SettingsError("请在模型服务中绑定该任务的模型",422,"MODEL_UNAVAILABLE")
         route = row["route_snapshot"]
+        if purpose in ("resume_revise", "chat_compress", "pdf_adjust"):
+            model = db.execute("select max_input_tokens from provider_model where id=%s",
+                               (route["modelId"],)).fetchone()
+            route["maxInputTokens"] = model["max_input_tokens"] or 32768
+        passed = db.execute("""select capability from model_capability
+            where model_id=%s and validation_state='passed'""", (route["modelId"],)).fetchall()
+        if not set(REQUIRES[purpose]).issubset({c["capability"] for c in passed}):
+            raise SettingsError("模型缺少该用途所需能力",422,"MODEL_CAPABILITY_REQUIRED")
         if expected is None:
             return route
         if route != expected:

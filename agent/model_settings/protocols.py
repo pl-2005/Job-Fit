@@ -56,6 +56,8 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"],
               "additionalProperties": False}
     function = {"name": "jobfit_check", "description": "Confirm a test request", "parameters": schema}
+    functions = tool if isinstance(tool, list) else [function]
+    choice = "auto" if isinstance(tool, list) else "required"
     encoded = base64.b64encode(image).decode() if image else ""
     if protocol == "openai_responses":
         path = "/responses"
@@ -65,7 +67,8 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
         if structured:
             payload["text"] = {"format": {"type": "json_object"}}
         if tool:
-            payload.update(tools=[{"type": "function", **function}], tool_choice="required")
+            payload.update(tools=[{"type": "function", **f} for f in functions], tool_choice=choice,
+                           parallel_tool_calls=False)
     elif protocol == "openai_chat_completions":
         path = "/chat/completions"
         content = [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + encoded}}]
@@ -74,7 +77,7 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
         if structured:
             payload["response_format"] = {"type": "json_object"}
         if tool:
-            payload.update(tools=[{"type": "function", "function": function}], tool_choice="required")
+            payload.update(tools=[{"type": "function", "function": f} for f in functions], tool_choice=choice)
     elif protocol == "anthropic_messages":
         path = "/messages"
         content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": encoded}},
@@ -84,13 +87,28 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
         if structured:
             payload["system"] += "\n只返回 JSON 对象，不要包含 Markdown 或说明。"
         if tool:
-            payload.update(tools=[{"name": "jobfit_check", "description": function["description"], "input_schema": schema}],
-                           tool_choice={"type": "tool", "name": "jobfit_check"})
+            payload.update(tools=[{"name": f["name"], "description": f["description"],
+                                   "input_schema": f["parameters"]} for f in functions],
+                           tool_choice={"type": "auto", "disable_parallel_tool_use": True}
+                           if choice == "auto" else {"type": "tool", "name": "jobfit_check"})
     else:
         raise ValueError("Unsupported protocol")
 
     result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
                          timeout=timeout).raise_for_status().json()
+    if isinstance(tool, list):
+        if protocol == "openai_responses":
+            calls = [x for x in result["output"] if x.get("type") == "function_call"]
+        elif protocol == "openai_chat_completions":
+            calls = [x["function"] for x in result["choices"][0]["message"].get("tool_calls") or []]
+        else:
+            calls = [x for x in result["content"] if x["type"] == "tool_use"]
+        if calls:
+            call = calls[0]
+            if call["name"] not in {f["name"] for f in functions}:
+                raise ValueError("unknown tool")
+            return call["name"], call["input"] if "input" in call else json.loads(call["arguments"])
+        tool = False
     if protocol == "openai_responses":
         if tool:
             return next(x["arguments"] for x in result["output"]
