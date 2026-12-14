@@ -78,8 +78,11 @@ class ResumeDispatcher {
                 if (!u.task.purpose.equals(output.path("kind").asString())) throw ResumeScope.stale();
                 accept(u,output.get("result"),reply.get("pause"));
             }
-            case "failed" -> fail(u,"INPUT_TOO_LARGE".equals(reply.path("error").path("code").asString(""))
-                ? "INPUT_TOO_LARGE" : "MODEL_FAILED");
+            case "failed" -> {
+                String code = reply.path("error").path("code").asString("");
+                fail(u,Set.of("INPUT_TOO_LARGE","MODEL_CONNECTION_FAILED","MODEL_GATEWAY_UNAVAILABLE")
+                    .contains(code) ? code : "MODEL_FAILED");
+            }
             case "accepted","running" -> {
                 if (u.startedAt.isBefore(Instant.now().minusSeconds(600))) fail(u,"UNKNOWN");
             }

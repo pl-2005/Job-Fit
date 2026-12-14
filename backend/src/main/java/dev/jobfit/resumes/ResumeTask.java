@@ -88,7 +88,9 @@ class ResumeTask {
             };
             var error = errorCode == null ? null : new ApiError(errorCode,switch(errorCode) {
                 case "RENDER_FAILED" -> "文档生成失败，请检查模板、浏览器或文件存储后重试。";
-                case "UNKNOWN" -> "结果未知，请先查询原尝试。重新发送可能重复计费。";
+                case "UNKNOWN" -> "尚未确认原尝试的结果。查询只检查已有记录，重新发送可能重复计费。";
+                case "MODEL_CONNECTION_FAILED" -> "未能连接模型服务，本次未发送模型请求。请检查网络、代理和模型服务地址后重试。";
+                case "MODEL_GATEWAY_UNAVAILABLE" -> "模型服务网关暂时无法完成请求，请稍后重试。";
                 case "STALE" -> "JD、资料、简历或分析已变化，请重新核对。";
                 case "INPUT_TOO_LARGE" -> "输入可能超过当前模型容量，请缩小资料范围或更换模型。";
                 case "INVALID_RESULT" -> "模型返回的原文定位、事实引用或格式未通过校验。";

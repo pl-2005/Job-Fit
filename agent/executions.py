@@ -123,10 +123,19 @@ class CapacityError(ValueError):
     pass
 
 
+class ModelConnectionError(Exception):
+    """The first model request could not establish a connection."""
+
+
+class ModelGatewayError(Exception):
+    """The model gateway returned a temporary service error."""
+
+
 class Execution:
     """各用途共用材料读取、路由校验与发送授权。"""
     def __init__(self, request: Submit, client: httpx.Client):
         self.request = request
+        self.model_called = False
         self.client = client
         self.url = config["BUSINESS_URL"].rstrip("/") + "/internal/v1/business/executions/" + str(request.attemptId)
         self.query = {"confirmationId": str(request.confirmationId)}
@@ -157,7 +166,19 @@ class Execution:
         if current != dict(params, route=self.target):
             raise ValueError("authorization changed")
         key = registry.resolve(self.request.operation, self.target)
-        return protocols.generate(self.client, self.target, key, instructions, text, timeout=90, **options)
+        first_call = not self.model_called
+        self.model_called = True
+        try:
+            return protocols.generate(self.client, self.target, key, instructions, text, timeout=90, **options)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code in (502, 503, 504, 522):
+                raise ModelGatewayError(error.response.status_code) from error
+            raise
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as error:
+            # Earlier calls in a multi-step attempt may already have been billed.
+            if first_call:
+                raise ModelConnectionError from error
+            raise
 
 
 def run(request):
@@ -178,7 +199,19 @@ def execute(request, metadata):
             else:
                 output = run_resume(execution)
         metadata["phase"] = save(request, "completed", output)
-    except httpx.TransportError:
+    except ModelConnectionError as error:
+        metadata.update(phase="failed", reason="MODEL_CONNECTION_FAILED")
+        logging.getLogger(__name__).warning("Execution %s %s: model connection failed (%s)",
+            request.operation, request.attemptId, type(error.__cause__).__name__)
+        save(request, "failed", code="MODEL_CONNECTION_FAILED")
+    except ModelGatewayError as error:
+        metadata.update(phase="failed", reason="MODEL_GATEWAY_UNAVAILABLE")
+        logging.getLogger(__name__).warning("Execution %s %s: model gateway returned HTTP %s",
+            request.operation, request.attemptId, error.args[0])
+        save(request, "failed", code="MODEL_GATEWAY_UNAVAILABLE")
+    except httpx.TransportError as error:
+        logging.getLogger(__name__).warning("Execution %s %s: transport error (%s)",
+            request.operation, request.attemptId, type(error).__name__)
         metadata["phase"] = "unknown"
         metadata["reason"] = "transport"
         save(request, "unknown")
