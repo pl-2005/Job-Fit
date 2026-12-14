@@ -1,15 +1,15 @@
-"""组装 FastAPI 内部服务，注册导入执行、模型设置和健康检查路由。"""
+"""组装 FastAPI 内部服务，注册 Agent 执行、模型设置和健康检查路由。"""
 
 import psycopg
 from fastapi import FastAPI, HTTPException
 
 if __package__:
     from .config import agent_config
-    from .import_tasks import router
+    from .executions import router
     from .model_settings import api as settings
 else:
     from config import agent_config
-    from import_tasks import router
+    from executions import router
     from model_settings import api as settings
 
 app = FastAPI(title="Job-Fit Agent", docs_url=None, redoc_url=None, openapi_url=None)

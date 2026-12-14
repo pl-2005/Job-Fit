@@ -4,6 +4,9 @@
 !main.py
 !config.py
 !import_tasks.py
+!executions.py
+!resume_agent/
+!resume_agent/*.py
 !model_settings/
 !model_settings/*.py
 !model_settings/schema.sql
