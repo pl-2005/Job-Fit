@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message) }
+  constructor(public status: number, message: string, public code?: string) { super(message) }
 }
 
 let session: Promise<string> | undefined
@@ -8,8 +8,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/v1' + path, init)
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new ApiError(response.status, body?.message || '无法连接工作台，请检查本机服务')
+    throw new ApiError(response.status, body?.message || '无法连接工作台，请检查本机服务',body?.code)
   }
+  if (response.headers.get('Content-Type')?.startsWith('application/zip')) return await response.blob() as T
   return response.status === 204 ? undefined as T : response.json()
 }
 
@@ -39,7 +40,7 @@ export async function readPages<T>(path: string) {
   let cursor: string | null = null
   do {
     const page: { items: T[]; nextCursor: string | null } =
-      await read(path + '?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''))
+      await read(path + (path.includes('?')?'&':'?') + 'limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''))
     result.push(...page.items)
     cursor = page.nextCursor
   } while (cursor)

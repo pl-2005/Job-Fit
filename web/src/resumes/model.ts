@@ -5,7 +5,9 @@ export type Language = keyof typeof languages
 export type Resume = {
   id: string; version: number; jobId: string | null; title: string; photoId: string | null
   itemIds: string[]; displayOptions: Defaults; updatedAt: string
-  branches: {id: string; language: 'zh-CN' | 'en'; revisionId: string | null}[]
+  analysisId: string | null
+  branches: {id: string; language: 'zh-CN' | 'en'; revisionId: string | null; revisionNo:number|null; sourceChanged: boolean
+    latestTaskUnit: {taskId: string; unitId: string; state: string} | null}[]
 }
 
 export function languageOf(resume: Resume): Language {

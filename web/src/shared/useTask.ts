@@ -4,7 +4,10 @@ import { read } from './api'
 
 export type Task = {
   id: string; state: string; pendingConfirmationIds: string[]
-  lastEventId: string | null; units: { error?: { message: string } }[]
+  version: number; purpose: string; outcome: string | null
+  lastEventId: string | null; units: { id: string; state: string; target: { language?: 'zh-CN' | 'en' }
+    waitingFor?: {reason:string;questions:{id:string;prompt:string;requirementIds:string[]}[]}
+    allowedActions: string[]; error?: { message: string } }[]
 }
 
 // Events only trigger a fresh snapshot. Polling also covers proxies that buffer SSE.
@@ -12,7 +15,7 @@ export function useTask(id?: string) {
   const cache = useQueryClient()
   const task = useQuery({
     queryKey: ['task',id], enabled: !!id, queryFn: () => read<Task>('/tasks/' + id),
-    refetchInterval: q => ['queued','running'].includes(q.state.data?.state ?? '') ? 4000 : false,
+    refetchInterval: q => q.state.data?.units.some(u=>['queued','running'].includes(u.state)) ? 4000 : false,
   })
   const after = task.data?.lastEventId
   const active = ['queued','running'].includes(task.data?.state ?? '')

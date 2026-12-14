@@ -9,6 +9,9 @@ const Settings = lazy(() => import('../settings/SettingsPage'))
 const Resumes = lazy(() => import('../resumes/ResumesPage'))
 const Jobs = lazy(() => import('../jobs/JobsPage'))
 const Setup = lazy(() => import('../resumes/SetupPage'))
+const Drafts = lazy(() => import('../resumes/agent/DraftsPage'))
+const History = lazy(() => import('../resumes/documents/FinalHistory'))
+const Pdf = lazy(() => import('../resumes/documents/PdfEditor'))
 
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -18,6 +21,23 @@ function subscribe(callback: () => void) {
 /** 从 URL 片段同步派生懒加载页面、面包屑和菜单选中项。 */
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const output = hash.match(/^#\/resumes\/([0-9a-f-]{36})\/finals(?:\/([0-9a-f-]{36}))?$/)
+  if (output) {
+    const [,id,pdfId]=output
+    return {
+      route:'resumes',
+      breadcrumbs:[{title:'简历工作台',href:'#/resumes'},{title:'定稿与版本',href:'#/resumes/'+id+'/finals'},
+        ...(pdfId?[{title:'PDF 排版'}]:[])],
+      page:<Suspense fallback={<Skeleton active />}>{pdfId?<Pdf key={pdfId} id={id} pdfId={pdfId} />:
+        <History key={id} id={id} />}</Suspense>,
+    }
+  }
+  const work = hash.match(/^#\/resumes\/([0-9a-f-]{36})\/work$/)
+  if (work) return {
+    route: 'resumes',
+    breadcrumbs: [{ title: '简历工作台', href: '#/resumes' }, { title: '分析与改稿' }],
+    page: <Suspense fallback={<Skeleton active />}><Drafts key={work[1]} id={work[1]} /></Suspense>,
+  }
   const resume = hash.match(/^#\/resumes(?:\/(jobs|new|[0-9a-f-]{36}))?(?:\?job=([0-9a-f-]{36}))?$/)
   if (resume) {
     const section = resume[1]

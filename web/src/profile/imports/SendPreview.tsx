@@ -3,12 +3,12 @@ import { Alert, Button, Card, Flex, Image, Modal, Spin, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { read, writer } from '../../shared/api'
 import { useTask, type Task } from '../../shared/useTask'
-import { protocols, type Protocol } from '../../settings/models'
+import { SendRoute, type ModelRoute } from '../../shared/SendRoute'
 import { position, reviewUrl, sourceName, type Batch, type Unit } from './model'
 
 type Purpose = 'import_extract' | 'ocr'
 type Preview = { id: string; inputHash: string; version: number
-  route: { providerName: string; modelName: string; endpoint: string; protocol: Protocol; upstreamModelId: string }
+  route: ModelRoute
   materials: { id: string; locator: Unit['locator']; previewText: string | null }[] }
 
 /** 展示后端确认的材料范围及模型路由，提交确认时携带版本和输入摘要。 */
@@ -57,8 +57,7 @@ export function SendPreview({ batch, purpose, unitIds, close }: {
     {preview.isLoading && <Spin />}
     {message && <Alert type="error" title={message} action={<Button href="#/settings/models">模型服务</Button>} />}
     {info && <Flex vertical gap="middle">
-      <Alert type="info" title={info.route.providerName + ' · ' + info.route.modelName + ' · ' + protocols[info.route.protocol].label}
-        description={'仅发送以下材料至 ' + info.route.endpoint + '，模型 ID 为 ' + info.route.upstreamModelId + '。'} />
+      <SendRoute route={info.route} />
       <Flex vertical gap="small" style={{maxHeight:'50vh',overflow:'auto'}}>
         {info.materials.map(m => {
           const index = batch.sources.findIndex(s => s.units.some(u => u.id === m.id))

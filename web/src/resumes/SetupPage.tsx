@@ -50,7 +50,7 @@ function Setup({directory, workspace, photos, resume, jobId}: Props) {
   const [original] = useState(resume)
   const [form] = Form.useForm<Settings>()
   const [editing, setEditing] = useState<Job | 'new'>()
-  const save = useCommand<Resume>('resumes', () => { location.hash = '#/resumes' })
+  const save = useCommand<Resume>('resumes', saved => { location.hash = '#/resumes/'+saved.id+'/work' })
   const remove = useCommand<void>('resumes', () => { location.hash = '#/resumes' })
   const {companies,jobs} = directory
   const {items,profile} = workspace
