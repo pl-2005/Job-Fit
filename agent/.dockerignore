@@ -5,6 +5,9 @@
 !evaluate.py
 !config.py
 !import_tasks.py
+!interview.py
+!model_settings/check.wav
+!model_settings/check.mp4
 !executions.py
 !observability/
 !observability/*.py

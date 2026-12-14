@@ -184,7 +184,7 @@ def input_limit(model_id):
 
 def resolve(purpose, expected=None):
     """解析任务绑定或默认路由，只有与确认快照匹配时才返回密钥。"""
-    fallback = "default_multimodal" if purpose=="ocr" else "default_text"
+    fallback = "interview_media" if purpose=="interview_media" else "default_multimodal" if purpose=="ocr" else "default_text"
     with transaction() as db:
         row = db.execute("""select b.route_snapshot from route_binding b join route_config c on b.config_id=c.id
             where c.active and b.purpose in (%s,%s) order by b.purpose=%s desc limit 1""",

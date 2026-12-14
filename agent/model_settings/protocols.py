@@ -1,5 +1,6 @@
 """Provider wire formats shared by capability probes, extraction and OCR."""
 import base64
+from pathlib import Path
 import json
 import logging
 import secrets
@@ -53,7 +54,7 @@ def headers(protocol, key):
     return {"Authorization": "Bearer " + key}
 
 
-def generate(client, route, key, instructions, text="", *, image=None, structured=False, tool=False,
+def generate(client, route, key, instructions, text="", *, image=None, media=None, structured=False, tool=False,
              timeout=None):
     """按选定协议发送模型请求，并提取调用方所需的文本、结构化内容或工具参数。"""
     protocol = route["protocol"]
@@ -99,6 +100,24 @@ def generate(client, route, key, instructions, text="", *, image=None, structure
     else:
         raise ValueError("Unsupported protocol")
 
+    # 兼容端点的多模态扩展必须先通过相同载荷格式的音轨测试。
+    if media:
+        mime, raw = media
+        data = base64.b64encode(raw).decode("ascii")
+        kind = mime.split("/")[0]
+        if protocol == "anthropic_messages":
+            part = {"type": kind, "source": {"type": "base64", "media_type": mime, "data": data}}
+        elif kind == "audio":
+            fmt = {"audio/mpeg": "mp3", "audio/mp4": "m4a"}.get(mime, "wav")
+            part = {"type": "input_audio", "input_audio": {"data": data, "format": fmt}}
+        else:
+            url = "data:" + mime + ";base64," + data
+            part = ({"type": "input_video", "video_url": url} if protocol == "openai_responses"
+                    else {"type": "video_url", "video_url": {"url": url}})
+        if protocol == "openai_responses":
+            payload["input"] = [{"role": "user", "content": [part]}]
+        else:
+            payload["messages"][-1]["content"] = [part]
     with model_call(route, instructions) as record:
         result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
                              timeout=timeout).raise_for_status().json()
@@ -140,6 +159,12 @@ def _parse(result, protocol, tool, functions):
 
 
 def _probe(client, target, key, kind, timeout):
+    if kind in ("audio", "video"):
+        mime, ext = ("audio/wav", "wav") if kind == "audio" else ("video/mp4", "mp4")
+        data = Path(__file__).with_name("check." + ext).read_bytes()
+        answer = generate(client, target, key, "仅返回音轨中说出的四个数字，使用阿拉伯数字。",
+                          media=(mime, data), timeout=timeout)
+        return answer.strip() == "7385"
     if kind == "ocr":
         code, image = image_sample()
         answer = generate(client, target, key, "只返回图中四位数字。", image=image, timeout=timeout)

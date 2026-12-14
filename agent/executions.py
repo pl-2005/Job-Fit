@@ -16,13 +16,13 @@ from pydantic import BaseModel, Field
 
 if __package__:
     from .observability import attempt, span
-    from . import import_tasks
+    from . import import_tasks, interview
     from .resume_agent import run_resume
     from .config import agent_config
     from .model_settings import protocols, registry
 else:
     from observability import attempt, span
-    import import_tasks
+    import import_tasks, interview
     from resume_agent import run_resume
     from config import agent_config
     from model_settings import protocols, registry
@@ -32,13 +32,14 @@ config = agent_config()
 
 router = APIRouter(prefix="/internal/v1/agent")
 Purpose = Literal["import_extract", "ocr", "job_analyze", "evidence_lookup", "resume_generate",
-                  "resume_revise", "chat_compress", "pdf_adjust"]
+                  "resume_revise", "chat_compress", "pdf_adjust", "interview_text", "interview_media"]
 
 
 class Material(BaseModel):
     refId: UUID
     kind: str
-    locator: dict
+    locator: dict = Field(default_factory=dict)
+    mimeType: str | None = None
     sha256: str
     byteSize: int
 
@@ -196,6 +197,8 @@ def execute(request, metadata):
                 output = import_tasks.ocr(execution)
             elif request.operation == "import_extract":
                 output = import_tasks.extract(execution)
+            elif request.operation.startswith("interview_"):
+                output = interview.analyze(execution)
             else:
                 output = run_resume(execution)
         metadata["phase"] = save(request, "completed", output)
