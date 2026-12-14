@@ -1,31 +1,18 @@
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Col, Collapse, Empty, Flex, Row, Tabs, Typography } from 'antd'
+import { Alert, Button, Card, Col, Empty, Flex, Row, Tabs } from 'antd'
 import { useDirectory, type Job } from '../../jobs/model'
 import { read } from '../../shared/api'
 import { Loading, PageHeader } from '../../shared/Page'
+import { StickyPanel } from '../../shared/StickyPanel'
 import type { Resume } from '../model'
-import { EvidencePanel } from './EvidencePanel'
+import { AnalysisCompareModal, type GenerateOption } from './AnalysisCompareModal'
 import { TaskStatus } from './TaskStatus'
 import { labels, type Analysis, type Draft, type Language } from './model'
 import { useResumeTask } from './useResumeTask'
 import { DraftEditor } from '../chat/DraftEditor'
 import { ConfirmWord } from '../documents/ConfirmWord'
 import { SessionPanel } from '../chat/SessionPanel'
-
-function DraftBody({branch,resumeId}: {branch:Resume['branches'][number];resumeId:string}) {
-  const query = useQuery({
-    queryKey:['resumes','draft',branch.id,branch.revisionId],
-    queryFn:()=>read<Draft>('/resume-languages/'+branch.id+'/draft'),
-  })
-  if (!query.data) return <Loading queries={[query]} />
-  return <Row gutter={[24,24]}>
-    <Col xs={24} lg={13}>
-      <DraftEditor draft={query.data} languageId={branch.id} />
-      <ConfirmWord resumeId={resumeId} branch={branch} draft={query.data} />
-    </Col>
-    <Col xs={24} lg={11}><SessionPanel draft={query.data} languageId={branch.id} resumeId={resumeId} /></Col>
-  </Row>
-}
 
 const back = {href:'#/resumes',label:'返回工作台'}
 
@@ -48,57 +35,86 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
   const busy = agent.busy || agent.active
   const pending = branches.filter(b=>!b.revisionId)
   const editing = pending.length<branches.length
+  const languageKey='draft-language:'+id
+  const [selected,setSelected]=useState(()=>localStorage.getItem(languageKey))
+  const [compareOpen,setCompareOpen]=useState(()=>!!resume.jobId && pending.length===branches.length)
+  const [generating,setGenerating]=useState<Language[] | null>(null)
+  const branch=branches.find(b=>b.id===selected) ?? branches[0]
+  const draft=useQuery({
+    queryKey:['resumes','draft',branch.id,branch.revisionId],enabled:!!branch.revisionId,
+    queryFn:()=>read<Draft>('/resume-languages/'+branch.id+'/draft'),
+  })
   const waiting = agent.current?.state==='awaiting_input'
   const reviewing = agent.current?.state==='awaiting_confirmation'
   const canGenerate = !busy && !waiting && !reviewing && (!resume.jobId || !!current) && !!resume.itemIds.length
-  const generate = (languages:Language[]) => agent.start('resume_generate',{
-    languages,analysisId:current?.id,expectedJdRevisionId:jdRevisionId ?? undefined,
-  })
+  useEffect(() => {
+    if (!generating) return
+    const ready = generating.every(language => branches.some(b=>b.language===language && b.revisionId))
+    if (!ready) return
+    const first = branches.find(b=>generating.includes(b.language) && b.revisionId)
+    if (first) {
+      setSelected(first.id)
+      localStorage.setItem(languageKey,first.id)
+    }
+    setGenerating(null)
+    setCompareOpen(false)
+  },[branches,generating,languageKey])
+  const generate = (languages:Language[]) => {
+    if (!canGenerate || !languages.length) return
+    setGenerating(languages)
+    agent.start('resume_generate',{
+      languages,analysisId:current?.id,expectedJdRevisionId:jdRevisionId ?? undefined,
+    })
+  }
+  const generateOptions: GenerateOption[] = [
+    ...pending.map(item=>({
+      key:item.language,label:'生成'+labels[item.language]+'初稿',languages:[item.language],
+    })),
+    ...(pending.length===2 ? [{
+      key:'both',label:'生成中英文初稿',languages:pending.map(item=>item.language),
+    }] : []),
+  ]
   return <>
-    <PageHeader title={resume.title} back={back} hint="每次发送前都可核对模型和资料。已保存的语言初稿不会被覆盖。">
+    <PageHeader title={resume.title} back={back} hint="分析和起草前可核对资料。简历对话直接发送至绑定模型，采纳建议后才会修改草稿。">
+      {resume.jobId && <Button onClick={()=>setCompareOpen(true)}>岗位要求与依据</Button>}
       <Button href={'#/resumes/'+id}>简历设置</Button>
       {editing && <Button href={'#/resumes/'+id+'/finals'}>定稿与版本</Button>}
     </PageHeader>
     <Flex vertical gap="large">
-      <TaskStatus agent={agent} />
+      {!compareOpen && <TaskStatus agent={agent} />}
       {!resume.itemIds.length && <Alert type="warning" title="请在简历设置中选择用于起草的资料。" />}
       <Row gutter={[24,24]}>
-        {resume.jobId && <Col xs={24} lg={editing?24:11}>
-          <Collapse defaultActiveKey={editing?[]:['analysis']} items={[{key:'analysis',label:'岗位要求与依据',children:
-            <Flex vertical gap="middle">
-              {!job?.jd ? <Alert type="warning" title="请先补充岗位描述" action={<Button href="#/resumes/jobs">编辑职位</Button>} /> :
-                <Collapse items={[{key:'jd',label:job.title+' · JD 原文',children:
-                  <Typography.Paragraph style={{whiteSpace:'pre-wrap'}}>{job.jd}</Typography.Paragraph>}]} />}
-              <Flex gap="small" wrap>
-                <Button disabled={busy || !jdRevisionId} type={current?'default':'primary'}
-                  onClick={()=>agent.start('job_analyze',{jdRevisionId})}>{current?'重新分析 JD':'分析 JD'}</Button>
-                {current && <Button type="primary" disabled={busy || !resume.itemIds.length}
-                  onClick={()=>agent.start('evidence_lookup',{analysisId,jdRevisionId})}>匹配证据</Button>}
-              </Flex>
-              {analysisId && !analysis.data && <Loading queries={[analysis]} />}
-              {analysis.data && !current && <Alert type="warning" title="JD 已变更，请重新分析。" />}
-              {current && <EvidencePanel analysis={current} />}
-              {!analysisId && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="分析 JD 后可逐条核对岗位要求、已有依据和资料缺口。" />}
-            </Flex>
-          }]} />
-        </Col>}
-        <Col xs={24} lg={resume.jobId && !editing?13:24}>
+        <Col xs={24} lg={branch.revisionId?13:24}>
           <Card title={editing?'简历草稿':'简历初稿'} extra={pending.length===2 && <Button type="primary" disabled={!canGenerate}
             onClick={()=>generate(pending.map(b=>b.language))}>生成中英文初稿</Button>}>
-            <Tabs destroyOnHidden defaultActiveKey={localStorage.getItem('draft-language:'+id) || undefined}
-              onChange={key=>localStorage.setItem('draft-language:'+id,key)} items={branches.map(branch=>({
-              key:branch.id,label:labels[branch.language]+(branch.revisionId?' · 已保存':''),
-              children:branch.revisionId ? <DraftBody branch={branch} resumeId={id} /> :
-                <Empty description={waiting?'请先补充或跳过缺口':reviewing?'请核对发送范围或取消发送':
+            <Tabs activeKey={branch.id}
+              onChange={key=>{setSelected(key);localStorage.setItem(languageKey,key)}}
+              items={branches.map(item=>({
+                key:item.id,label:labels[item.language]+(item.revisionId?' · 已保存':''),
+              }))} />
+            {!branch.revisionId ?
+              <Empty description={waiting?'请先补充或跳过缺口':reviewing?'请核对发送范围或取消发送':
                   resume.jobId && !current?'请先分析 JD':'已选 '+resume.itemIds.length+' 条资料'}>
                   <Button disabled={!canGenerate} type="primary" onClick={()=>generate([branch.language])}>
                     生成{labels[branch.language]}初稿
                   </Button>
-                </Empty>,
-            }))} />
+              </Empty> : draft.data ? <>
+                <DraftEditor key={branch.id} draft={draft.data} languageId={branch.id} />
+                <ConfirmWord key={'confirm-'+branch.id} resumeId={id} branch={branch} draft={draft.data} />
+              </> : <Loading queries={[draft]} />}
           </Card>
         </Col>
+        {branch.revisionId && draft.data && <Col xs={24} lg={11}>
+          <StickyPanel className="draft-chat" minWidth={992}>
+            <SessionPanel key={branch.id} draft={draft.data} languageId={branch.id} resumeId={id} />
+          </StickyPanel>
+        </Col>}
       </Row>
     </Flex>
+    {resume.jobId && compareOpen && <AnalysisCompareModal
+      job={job} jdRevisionId={jdRevisionId} analysisId={analysisId} analysis={analysis}
+      agent={agent} busy={busy} hasItems={!!resume.itemIds.length}
+      generateOptions={generateOptions} canGenerate={canGenerate}
+      onGenerate={generate} onClose={()=>setCompareOpen(false)} />}
   </>
 }

@@ -6,7 +6,7 @@ import { Supplement } from './Supplement'
 import { labels, steps, type Purpose, type RunLog } from './model'
 import type { useResumeTask } from './useResumeTask'
 
-const states: Record<string,string> = {
+export const states: Record<string,string> = {
   awaiting_confirmation:'待确认',running:'执行中',queued:'排队中',completed:'已完成',
   skipped:'已跳过',failed:'失败',unknown:'结果未知',awaiting_input:'待补充',
 }
@@ -39,7 +39,8 @@ export function TaskStatus({agent}: {agent:ReturnType<typeof useResumeTask>}) {
           {u.allowedActions.includes('retry') && <Button disabled={busy} onClick={()=>act(u.id,'retry')}>
             重试{u.target.language && labels[u.target.language]}</Button>}
           {u.allowedActions.includes('reconcile') && <Button disabled={busy} onClick={()=>act(u.id,'reconcile')}>查询结果</Button>}
-          {u.allowedActions.includes('retry_unknown') && <Popconfirm title="原尝试可能已计费，仍要重新发送？"
+          {u.allowedActions.includes('retry_unknown') && <Popconfirm placement="bottom"
+            title="原尝试可能已计费，仍要重新发送？"
             onConfirm={()=>act(u.id,'retry_unknown')}><Button disabled={busy}>重新发送</Button></Popconfirm>}
         </Flex>} />)}
       {log.data && <Collapse size="small" items={[{key:'log',label:'补查记录',children:log.data.items.map(row =>

@@ -1,0 +1,364 @@
+.analysis-compare-modal {
+  --compare-bg: #ffffff;
+  --compare-divider: #f0f0f0;
+  --compare-divider-strong: #e8e8e8;
+  --compare-hover: rgba(0, 0, 0, 0.04);
+  --compare-text-secondary: #595959;
+  --compare-warning-text: #d46b08;
+  --compare-pane-header-height: 38px;
+}
+
+[data-theme='dark'] .analysis-compare-modal {
+  --compare-bg: #1f1f1f;
+  --compare-divider: #303030;
+  --compare-divider-strong: #3a3a3a;
+  --compare-hover: rgba(255, 255, 255, 0.06);
+  --compare-text-secondary: #b5b5b5;
+  --compare-warning-text: #ffa940;
+}
+
+.analysis-compare-modal .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.analysis-compare-modal .ant-modal-header {
+  flex: none;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--compare-divider);
+}
+
+.analysis-compare-modal .ant-modal-title {
+  width: 100%;
+}
+
+.analysis-compare-modal .ant-modal-close {
+  top: 8px;
+  inset-inline-end: 10px;
+}
+
+.analysis-compare-modal .ant-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.compare-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 顶部固定区：左 JD 原文，右操作与概览 */
+.compare-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-height: 46%;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--compare-divider-strong);
+  background: var(--compare-bg);
+}
+
+.compare-top-left,
+.compare-top-right {
+  min-width: 0;
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--compare-bg);
+}
+
+.compare-top-left {
+  border-inline-end: 1px solid var(--compare-divider);
+}
+
+.compare-top-left .ant-alert,
+.compare-top-right .ant-alert {
+  margin-top: 0;
+}
+
+.compare-jd-preview.ant-typography {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  line-height: 1.6;
+}
+
+.compare-actions {
+  row-gap: 8px;
+}
+
+.compare-overview {
+  row-gap: 6px;
+}
+
+.compare-overview .ant-tag {
+  margin-inline-end: 0;
+}
+
+.compare-task-line {
+  font-size: 13px;
+}
+
+.compare-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 非分析状态下的占位区 */
+.compare-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--compare-bg);
+}
+
+.compare-head-row {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--compare-bg);
+  border-bottom: 1px solid var(--compare-divider-strong);
+}
+
+.compare-head-cell {
+  min-width: 0;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--compare-text-secondary);
+}
+
+.compare-head-cell + .compare-head-cell {
+  border-inline-start: 1px solid var(--compare-divider);
+}
+
+/* 分离的左右两个滚动窗口 + 中央连接槽 */
+.compare-panes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+  background: var(--compare-bg);
+}
+
+.compare-pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--compare-bg);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.compare-pane::-webkit-scrollbar,
+.compare-scroll::-webkit-scrollbar,
+.compare-top::-webkit-scrollbar {
+  display: none;
+}
+
+.compare-scroll,
+.compare-top {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.compare-pane-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--compare-pane-header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--compare-text-secondary);
+  background: var(--compare-bg);
+  border-bottom: 1px solid var(--compare-divider-strong);
+  box-sizing: border-box;
+}
+
+.compare-item {
+  min-width: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  background: var(--compare-bg);
+  border-bottom: 1px solid var(--compare-divider);
+  transition: background 0.15s ease;
+}
+
+.compare-item.is-hovered {
+  background: var(--compare-hover);
+}
+
+.compare-cell-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compare-cell-head .ant-tag {
+  margin-inline-end: 0;
+}
+
+.compare-index {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--compare-text-secondary);
+  opacity: 0.75;
+}
+
+.compare-locator {
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+
+.compare-quote.ant-typography {
+  overflow-wrap: anywhere;
+}
+
+.compare-evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.compare-evidence + .compare-evidence {
+  padding-top: 8px;
+  border-top: 1px dashed var(--compare-divider);
+}
+
+.compare-evidence .ant-typography {
+  overflow-wrap: anywhere;
+}
+
+.compare-gap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.compare-gap .ant-typography {
+  color: var(--compare-warning-text);
+  overflow-wrap: anywhere;
+}
+
+/* 中央连接槽与对应的矩形/梯形连接块 */
+.compare-gutter {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--compare-bg);
+  border-inline: 1px solid var(--compare-divider);
+}
+
+.compare-gutter-head {
+  flex: none;
+  height: var(--compare-pane-header-height);
+  border-bottom: 1px solid var(--compare-divider-strong);
+  box-sizing: border-box;
+}
+
+.compare-gutter-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.compare-connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.compare-connector {
+  opacity: 0.85;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.compare-connector.is-hovered {
+  opacity: 1;
+  filter: saturate(1.2) brightness(1.05);
+}
+
+.compare-state {
+  padding: 32px 16px;
+}
+
+.compare-note {
+  padding: 16px;
+}
+
+.compare-note .ant-alert {
+  margin-top: 0;
+}
+
+/* 窄屏：上下两个窗口分别滚动，隐藏中央连接槽 */
+@media (max-width: 900px) {
+  .compare-top {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 44%;
+  }
+
+  .compare-top-left {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--compare-divider);
+  }
+
+  .compare-head-row {
+    display: none;
+  }
+
+  .compare-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .compare-gutter {
+    display: none;
+  }
+
+  .compare-pane-left {
+    border-bottom: 1px solid var(--compare-divider-strong);
+  }
+
+  .compare-locator {
+    margin-inline-start: 0;
+  }
+}

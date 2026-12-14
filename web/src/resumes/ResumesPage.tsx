@@ -7,6 +7,7 @@ import { readPages } from '../shared/api'
 import { Loading, PageHeader } from '../shared/Page'
 import { useDirectory } from '../jobs/model'
 import { languageOf, languages, type Resume } from './model'
+import { RecentResume } from './RecentResume'
 import { labels } from './agent/model'
 
 function DraftStatus({resume}: {resume: Resume}) {
@@ -62,22 +63,15 @@ export default function ResumesPage() {
         </Card>
       </Col>
       <Col xs={24} lg={9}>
+        {recent ? <RecentResume resume={recent} position={recent.jobId ? positions.get(recent.jobId) : undefined} /> :
         <Card style={{background:token.colorPrimaryBg,borderColor:token.colorPrimaryBorder}}>
           <Flex vertical gap="middle" align="start">
             <FileTextOutlined style={{fontSize:36,color:token.colorPrimary}} />
-            <Typography.Text>{recent ? '继续上次编辑' : '从目标职位开始'}</Typography.Text>
-            {recent ? <>
-              <Typography.Title level={3} style={{margin:0}}>{recent.title}</Typography.Title>
-              <Typography.Text>{summary(recent)}</Typography.Text>
-              <Tag>已选 {recent.itemIds.length} 条资料</Tag>
-              <DraftStatus resume={recent} />
-              <Button type="primary" href={'#/resumes/'+recent.id+'/work'}>继续编辑</Button>
-            </> : <>
-              <Typography.Text>录入职位和 JD 后，可为同一职位创建多份简历。暂时没有目标职位时，也可以直接创建通用简历。</Typography.Text>
-              <Button href="#/resumes/jobs">管理公司与职位</Button>
-            </>}
+            <Typography.Text>从目标职位开始</Typography.Text>
+            <Typography.Text>录入职位和 JD 后，可为同一职位创建多份简历。暂时没有目标职位时，也可以直接创建通用简历。</Typography.Text>
+            <Button href="#/resumes/jobs">管理公司与职位</Button>
           </Flex>
-        </Card>
+        </Card>}
       </Col>
     </Row>
   </>

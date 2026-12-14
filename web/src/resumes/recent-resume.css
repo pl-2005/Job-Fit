@@ -1,0 +1,87 @@
+.recent-resume {
+  --cover-line: #b0baff;
+  --cover-title: #172c6a;
+  --cover-muted: #3d4d79;
+  --cover-icon: #4f46e5;
+  --cover-bg: linear-gradient(112deg, #e0edff, #e9ddff);
+  --cover-motion: 600ms cubic-bezier(.23, 1, .32, 1);
+}
+
+@media (max-width: 991px) {
+  .sticky-panel.recent-resume { position: static; margin-bottom: 0; padding-bottom: 0 }
+}
+
+:root[data-theme='dark'] .recent-resume {
+  --cover-line: #576cbe;
+  --cover-title: #fff;
+  --cover-muted: #dce8ff;
+  --cover-icon: #c0ceff;
+  --cover-bg: linear-gradient(112deg, #103f91, #492773);
+}
+
+.recent-resume .recent-cover {
+  position: relative;
+  display: block;
+  height: clamp(240px, 100vh - var(--page-panel-top) - 24px, 304px);
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid var(--cover-line);
+  border-radius: 12px;
+  background: var(--cover-bg);
+  text-decoration: none;
+}
+
+.recent-info {
+  padding-right: 44px;
+  color: var(--cover-muted);
+  font-size: 12px;
+}
+
+.recent-info h2 {
+  margin: 4px 0 7px;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--cover-title);
+}
+
+.recent-info h2, .recent-info div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-info div { font-size: 13px }
+
+.recent-cover .recent-icon {
+  position: absolute;
+  left: 50%;
+  top: 73%;
+  transform: translate(-50%, -50%);
+  font-size: 54px;
+  color: var(--cover-icon);
+  transition: left var(--cover-motion), top var(--cover-motion), transform var(--cover-motion);
+}
+
+.recent-excerpt {
+  position: absolute;
+  inset: 140px 24px 14px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  border-top: 1px solid var(--cover-line);
+  mask-image: linear-gradient(#0006, #000 25%, #000 75%, #0006);
+  color: var(--cover-title);
+  font-size: 14px;
+  line-height: 1.4;
+  transform: translateY(120%);
+  transition: transform var(--cover-motion);
+}
+
+.recent-cover:is(:hover, :focus-visible) .recent-excerpt { transform: translateY(0) }
+.recent-cover:is(:hover, :focus-visible) .recent-icon { left: calc(100% - 42px); top: 44px; transform: translate(-50%, -50%) scale(.65) }
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-excerpt, .recent-cover .recent-icon { transition: none }
+}
