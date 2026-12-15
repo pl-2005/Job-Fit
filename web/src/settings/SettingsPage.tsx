@@ -188,8 +188,12 @@ export default function SettingsPage() {
                   <Flex align="center" gap={6} style={{minWidth:0}}>
                     <Typography.Text strong ellipsis={{ tooltip:p.name }} style={{minWidth:0}}>{p.name}</Typography.Text>
                     <Tooltip placement="bottom" title={`API Key ${p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}`}>
-                      <KeyOutlined aria-label={`API Key ${p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}`}
-                        style={{ flexShrink:0, color: p.apiKey ? token.colorWarning : p.keyConfigured ? token.colorSuccess : token.colorTextTertiary }} />
+                      <span style={{ flexShrink:0, display:'inline-flex', alignItems:'center', justifyContent:'center',
+                        width:22, height:22, borderRadius:'50%',
+                        background: p.apiKey ? token.colorWarning : p.keyConfigured ? token.colorSuccess : token.colorTextTertiary }}>
+                        <KeyOutlined aria-label={`API Key ${p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}`}
+                          style={{ color:'#fff', fontSize:12 }} />
+                      </span>
                     </Tooltip>
                   </Flex>
                   <Typography.Text type="secondary" style={{display:'block'}}
