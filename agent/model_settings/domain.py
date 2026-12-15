@@ -12,7 +12,7 @@ TEXT = ["text", "structured_output"]
 REQUIRES = {
     "import_extract": TEXT, "ocr": ["ocr"], "job_analyze": TEXT,
     "evidence_lookup": [*TEXT, "tool_calling"], "resume_generate": TEXT,
-    "resume_revise": TEXT, "chat_compress": ["text"], "chat_recall": TEXT,
+    "global_chat": TEXT, "resume_revise": TEXT, "chat_compress": ["text"], "chat_recall": TEXT,
     "pdf_adjust": TEXT, "interview_text": TEXT, "interview_media": ["audio", "video"],
 }
 DEFAULTS = {"default_text": TEXT, "default_multimodal": ["ocr"]}

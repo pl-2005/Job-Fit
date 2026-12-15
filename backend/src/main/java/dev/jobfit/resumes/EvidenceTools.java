@@ -43,7 +43,9 @@ class EvidenceTools {
     private final EntityManager em;
     private final ObjectMapper json;
 
-    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json) {
+    private final ChatTools chat;
+    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json,ChatTools chat) {
+        this.chat = chat;
         this.store = store;
         this.em = em;
         this.json = json;
@@ -119,6 +121,11 @@ class EvidenceTools {
     @PostMapping("/internal/v1/business/executions/{attempt}/tools")
     Map<String,Object> invoke(@PathVariable UUID attempt,@RequestBody Request request) {
         var unit = store.authorized(attempt,request.confirmationId);
+        if (unit.task.chatInput!=null) {
+            store.checkLatest(unit.task);
+            store.verified(unit);
+            return chat.invoke(unit,request);
+        }
         if (!unit.task.purpose.equals("evidence_lookup") || !unit.task.id.equals(request.taskId) ||
             !unit.id.equals(request.unitId) || !unit.roundId.equals(request.roundId) || request.callId==null)
             throw ApiError.missing();

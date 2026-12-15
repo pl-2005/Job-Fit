@@ -125,7 +125,7 @@ def run_resume(execution):
         return {"result": dict(language=language, body=dict(sections=sections), factRefs=refs, missing=missing)}
 
     graph = StateGraph(State)
-    if req.operation in ("resume_revise", "chat_compress", "pdf_adjust"):
+    if req.operation in ("global_chat", "resume_revise", "chat_compress", "pdf_adjust"):
         def chat(_):
             docs["message"] = sorted(docs.get("message", []), key=lambda m: int(m["seq"]))
             text = encode(docs)

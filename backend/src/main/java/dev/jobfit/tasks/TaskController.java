@@ -32,7 +32,7 @@ class TaskController {
     @GetMapping("/api/v1/tasks/model-route/{purpose}")
     Object modelRoute(@PathVariable String purpose) {
         if (!Set.of("ocr","import_extract","job_analyze","evidence_lookup","resume_generate","resume_revise",
-            "pdf_adjust","chat_compress","interview_text","interview_media").contains(purpose)) throw ApiError.missing();
+            "global_chat","pdf_adjust","chat_compress","interview_text","interview_media").contains(purpose)) throw ApiError.missing();
         return agent.route(purpose);
     }
 

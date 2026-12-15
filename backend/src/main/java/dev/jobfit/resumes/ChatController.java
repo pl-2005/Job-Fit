@@ -34,8 +34,10 @@ class ChatController {
 
     record Target(String targetKind,UUID targetId,String title) {}
     record Read(Long throughSeq) {}
+    record Title(String title) {}
 
     private UUID check(String kind,UUID id) {
+        if ("global".equals(kind) && Session.GLOBAL.equals(id)) return null;
         if ("pdf_draft".equals(kind) && id!=null) {
             var pdf=em.find(Documents.Pdf.class,id);
             if (pdf==null) throw ApiError.missing();
@@ -69,9 +71,10 @@ class ChatController {
             @RequestParam(required=false) UUID cursor,@RequestParam(defaultValue="20") int limit) {
         check(targetKind,targetId);
         var q = em.createQuery("from ChatSession where "+
-            ("pdf_draft".equals(targetKind)?"pdfDraftId=:id":"pdfDraftId is null and languageId=:id")+
+            ("global".equals(targetKind)?"languageId is null":"pdf_draft".equals(targetKind)?"pdfDraftId=:id":"pdfDraftId is null and languageId=:id")+
             (cursor==null?"":" and (updatedAt<:at or (updatedAt=:at and id<:cursor))")+
-            " order by updatedAt desc,id desc",Session.class).setParameter("id",targetId);
+            " order by updatedAt desc,id desc",Session.class);
+        if (!"global".equals(targetKind)) q.setParameter("id",targetId);
         if (cursor!=null) {
             var s=turns.session(cursor,false);
             if (!s.target().equals(targetId)) throw ApiError.missing();
@@ -91,6 +94,18 @@ class ChatController {
                 if (read.throughSeq<1 || read.throughSeq>s.lastSeq) throw ApiError.invalid("消息位置无效");
                 s.readSeq=Math.max(s.readSeq,read.throughSeq);
             }
+            return turns.view(s);
+        },SessionView::id,this::replay);
+    }
+
+    @PutMapping("/sessions/{id}/title")
+    SessionView title(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID id,@RequestBody Title title) {
+        if (title.title==null || title.title.isBlank() || title.title.strip().length()>160)
+            throw ApiError.invalid("会话标题无效");
+        var value=title.title.strip();
+        return commands.execute("renameChatSession",key,List.of(id,value),200,() -> {
+            var s=turns.session(id,true);
+            s.title=value;
             return turns.view(s);
         },SessionView::id,this::replay);
     }

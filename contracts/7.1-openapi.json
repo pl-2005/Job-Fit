@@ -3536,7 +3536,8 @@
               "type": "string",
               "enum": [
                 "resume_language",
-                "pdf_draft"
+                "pdf_draft",
+                "global"
               ]
             }
           },
@@ -3675,7 +3676,8 @@
                     "type": "string",
                     "enum": [
                       "resume_language",
-                      "pdf_draft"
+                      "pdf_draft",
+                      "global"
                     ]
                   },
                   "targetId": {
@@ -3991,7 +3993,8 @@
                 "properties": {
                   "baseRevisionId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "description": "简历与 PDF 对话必填，全局对话省略"
                   },
                   "intent": {
                     "type": "string",
@@ -4034,10 +4037,14 @@
                     "minItems": 0,
                     "maxItems": 100,
                     "uniqueItems": true
+                  },
+                  "editMessageId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "编辑并重新发送该用户消息，同时丢弃该消息及其后的会话历史。仅可与 intent=revise 一起使用。"
                   }
                 },
                 "required": [
-                  "baseRevisionId",
                   "intent"
                 ],
                 "allOf": [
@@ -7837,6 +7844,7 @@
                                 "job_analyze",
                                 "evidence_lookup",
                                 "resume_generate",
+                                "global_chat",
                                 "resume_revise",
                                 "chat_compress",
                                 "chat_recall",
@@ -8424,7 +8432,8 @@
                 "pdf_draft",
                 "word_final",
                 "application",
-                "interview_material"
+                "interview_material",
+                "global"
               ]
             }
           },
@@ -10662,6 +10671,104 @@
           }
         ]
       }
+    },
+    "/sessions/{sessionId}/title": {
+      "put": {
+        "operationId": "renameChatSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Http400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Http401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Http403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Http404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Http409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Http413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Http415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Http422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Http429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          },
+          "200": {
+            "description": "已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSession"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10866,7 +10973,8 @@
               "interview_material",
               "job",
               "application_archive",
-              "interview_round"
+              "interview_round",
+              "global"
             ]
           },
           "id": {
@@ -12033,12 +12141,14 @@
             "type": "string",
             "enum": [
               "resume_language",
-              "pdf_draft"
+              "pdf_draft",
+              "global"
             ]
           },
           "targetId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "全局对话使用 00000000-0000-0000-0000-000000000000"
           },
           "title": {
             "type": "string",
@@ -12129,7 +12239,10 @@
             "format": "uuid"
           },
           "baseRevisionId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "taskId": {
@@ -12434,7 +12547,10 @@
         "additionalProperties": false,
         "properties": {
           "modelName": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "本轮任务绑定的模型名称，用户消息为空。"
           },
           "id": {
@@ -13470,6 +13586,7 @@
                         "job_analyze",
                         "evidence_lookup",
                         "resume_generate",
+                        "global_chat",
                         "resume_revise",
                         "chat_compress",
                         "chat_recall",
@@ -13518,6 +13635,7 @@
                     "job_analyze",
                     "evidence_lookup",
                     "resume_generate",
+                    "global_chat",
                     "resume_revise",
                     "chat_compress",
                     "chat_recall",
@@ -13584,6 +13702,7 @@
               "job_analyze",
               "evidence_lookup",
               "resume_generate",
+              "global_chat",
               "resume_revise",
               "chat_compress",
               "chat_recall",
@@ -13687,6 +13806,7 @@
                     "job_analyze",
                     "evidence_lookup",
                     "resume_generate",
+                    "global_chat",
                     "resume_revise",
                     "chat_compress",
                     "chat_recall",
@@ -13900,6 +14020,7 @@
               "job_analyze",
               "evidence_lookup",
               "resume_generate",
+              "global_chat",
               "resume_revise",
               "chat_compress",
               "chat_recall",

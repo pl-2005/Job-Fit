@@ -13,7 +13,9 @@ final class Chat {
         @Id UUID id = UUID.randomUUID();
         UUID languageId;
         UUID pdfDraftId;
-        UUID target() { return pdfDraftId==null?languageId:pdfDraftId; }
+        static final UUID GLOBAL = new UUID(0,0);
+        boolean global() { return languageId==null; }
+        UUID target() { return global()?GLOBAL:pdfDraftId==null?languageId:pdfDraftId; }
         String title = "新对话";
         Instant updatedAt = Instant.now();
         long lastSeq,readSeq,replySeq,throughSeq;

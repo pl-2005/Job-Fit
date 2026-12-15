@@ -192,7 +192,7 @@ def resolve(purpose, expected=None):
         if not row:
             raise SettingsError("请在模型服务中绑定该任务的模型",422,"MODEL_UNAVAILABLE")
         route = row["route_snapshot"]
-        if purpose in ("resume_revise", "chat_compress", "pdf_adjust"):
+        if purpose in ("global_chat", "resume_revise", "chat_compress", "pdf_adjust"):
             model = db.execute("select max_input_tokens from provider_model where id=%s",
                                (route["modelId"],)).fetchone()
             route["maxInputTokens"] = model["max_input_tokens"] or 32768

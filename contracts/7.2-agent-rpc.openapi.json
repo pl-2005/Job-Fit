@@ -992,6 +992,7 @@
                                 "job_analyze",
                                 "evidence_lookup",
                                 "resume_generate",
+                                "global_chat",
                                 "resume_revise",
                                 "chat_compress",
                                 "chat_recall",
@@ -1484,6 +1485,7 @@
               "job_analyze",
               "evidence_lookup",
               "resume_generate",
+              "global_chat",
               "resume_revise",
               "chat_compress",
               "chat_recall",
@@ -2472,6 +2474,34 @@
                   "kind",
                   "result"
                 ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "global_chat"
+                  },
+                  "result": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 10000
+                      }
+                    },
+                    "required": [
+                      "note"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "result"
+                ]
               }
             ]
           },
@@ -2925,6 +2955,26 @@
                 "error"
               ]
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "global_chat"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "output": {
+                  "properties": {
+                    "kind": {
+                      "const": "global_chat"
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -2956,7 +3006,11 @@
             "type": "string",
             "enum": [
               "search_confirmed_experiences",
-              "read_confirmed_experience"
+              "read_confirmed_experience",
+              "search_history",
+              "read_draft",
+              "selected_facts",
+              "search_workspace"
             ]
           },
           "arguments": {
@@ -3252,6 +3306,46 @@
               "outcome",
               "error"
             ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "remaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "matches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "maxItems": 10
+                  },
+                  "more": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "matches",
+                  "more"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "remaining",
+              "data"
+            ]
           }
         ]
       },
@@ -3279,6 +3373,7 @@
               "job_analyze",
               "evidence_lookup",
               "resume_generate",
+              "global_chat",
               "resume_revise",
               "chat_compress",
               "chat_recall",
@@ -3738,7 +3833,7 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "minItems": 10000,
+                        "minItems": 0,
                         "maxItems": 100
                       },
                       "budget": {
@@ -4024,6 +4119,56 @@
                   "kind",
                   "params"
                 ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "global_chat"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "sessionId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "turnId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "instructionRefId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "messageRefIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 100
+                      },
+                      "inputBudget": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "sessionId",
+                      "turnId",
+                      "instructionRefId",
+                      "messageRefIds",
+                      "inputBudget"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "params"
+                ]
               }
             ]
           },
@@ -4286,6 +4431,26 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "global_chat"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "input": {
+                  "properties": {
+                    "kind": {
+                      "const": "global_chat"
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -4337,6 +4502,7 @@
                         "job_analyze",
                         "evidence_lookup",
                         "resume_generate",
+                        "global_chat",
                         "resume_revise",
                         "chat_compress",
                         "chat_recall",
@@ -4385,6 +4551,7 @@
                     "job_analyze",
                     "evidence_lookup",
                     "resume_generate",
+                    "global_chat",
                     "resume_revise",
                     "chat_compress",
                     "chat_recall",

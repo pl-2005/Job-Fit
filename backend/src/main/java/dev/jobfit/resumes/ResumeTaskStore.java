@@ -47,7 +47,7 @@ class ResumeTaskStore {
     }
 
     ResumeScope.Snapshot verified(ResumeTask.Unit unit) {
-        var snapshot = scope.snapshot(unit.task,resumes.get(unit.task.resumeId,true));
+        var snapshot = unit.task.resumeId==null ? unit.task.chatInput.snapshot() : scope.snapshot(unit.task,resumes.get(unit.task.resumeId,true));
         snapshot.check(unit);
         return snapshot;
     }

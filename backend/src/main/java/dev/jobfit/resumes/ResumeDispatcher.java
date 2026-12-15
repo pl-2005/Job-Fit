@@ -40,9 +40,9 @@ class ResumeDispatcher {
     private void accept(ResumeTask.Unit u,JsonNode result,JsonNode pause) {
         var t = u.task;
         var snapshot = store.verified(u);
-        var resume = resumes.get(t.resumeId,true);
+        var resume = t.resumeId==null?null:resumes.get(t.resumeId,true);
         switch (t.purpose) {
-            case "resume_revise","chat_compress","pdf_adjust" -> u.resultId = turns.finish(t,result);
+            case "global_chat","resume_revise","chat_compress","pdf_adjust" -> u.resultId = turns.finish(t,result);
             case "job_analyze" -> u.resultId = analyses.analyze(resume,t.jdRevisionId,
                 snapshot.materials().getFirst().previewText(),result);
             case "evidence_lookup" -> {
@@ -57,7 +57,7 @@ class ResumeDispatcher {
                 t.analysisId==null?null:analyses.get(t.analysisId),result);
             default -> throw ApiError.invalid("未知任务");
         }
-        resume.updatedAt = Instant.now();
+        if (resume!=null) resume.updatedAt = Instant.now();
         if (!u.questions.isEmpty()) {
             u.checkpointId = UUID.fromString(pause.get("checkpointId").asString());
             u.finishedAt = Instant.now();

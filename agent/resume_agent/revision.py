@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, StrictInt
 
+from .chat_tools import GLOBAL, answer, paths
 from .models import Reference, Text
 
 REVISE = """响应本轮简历改稿要求。仅 user_input 的 instruction 是本轮指令，历史与摘要仅供参考。
@@ -44,6 +45,9 @@ class Reply(BaseModel):
 
 
 def revise(execution, rules, docs, text):
+    if execution.request.operation == "global_chat":
+        result, _ = answer(execution, rules + GLOBAL, docs, {}, {})
+        return {"note": Reply.model_validate({"note": result["note"], "changes": []}).note}
     document = docs["draft"][0]
     if preview := getattr(execution, "preview", None):
         preview.revision_base = document
@@ -53,17 +57,16 @@ def revise(execution, rules, docs, text):
     prompt = rules + REVISE + (ADJUST if pdf else "")
     facts = []
     for fact in docs.get("fact", []):
-        paths = [
-            path
-            for key, value in fact["data"].items()
-            for path in ([f"/{key}/{i}" for i in range(len(value))] if isinstance(value, list) else [f"/{key}"])
-        ]
-        facts.append({**fact, "fieldPaths": paths})
+        facts.append({**fact, "fieldPaths": paths(fact)})
     if facts:
         # Keep the allowed paths next to their revision and data in the model input.
         text = json.dumps({**docs, "fact": facts}, ensure_ascii=False, separators=(",", ":"))
     allowed = {fact["revisionId"]: set(fact["fieldPaths"]) for fact in facts}
-    reply = Reply.model_validate_json(execution.send(prompt, text, structured=True))
+    if "selectedFacts" in document:
+        result, text = answer(execution, prompt, docs, original, allowed)
+        reply = Reply.model_validate(result)
+    else:  # Pending turns frozen before the outline migration.
+        reply = Reply.model_validate_json(execution.send(prompt, text, structured=True))
     if not valid_references(reply, allowed):
         reply = Reply.model_validate_json(execution.send(
             prompt + "\n上一份结果包含无效的资料引用。重新生成完整 JSON，仅使用 fact 中列出的 revisionId 和 fieldPaths。",
@@ -74,6 +77,8 @@ def revise(execution, rules, docs, text):
     for change in reply.changes:
         key = str(change.id or uuid4())
         before = original[key] if change.id else None
+        if before is not None and "text" not in before:
+            raise ValueError("section not fully read")
         after = None if change.text is None else dict(id=key, title=change.title, text=change.text)
         if before == after and change.position is None:
             continue

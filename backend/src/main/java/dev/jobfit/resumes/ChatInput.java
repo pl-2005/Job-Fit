@@ -12,6 +12,8 @@ record ChatInput(UUID sessionId,UUID turnId,UUID baseRevisionId,UUID pdfDraftId,
     Map<String,Object> params() {
         if (toSeq>0) return Map.of("sessionId",sessionId,"fromSeq",""+fromSeq,"toSeq",""+toSeq,
             "inputBudget",context.maxInputTokens(),"reservedOutputTokens",1024,"messageRefIds",context.includedMessageIds());
+        if (baseRevisionId==null) return Map.of("sessionId",sessionId,"turnId",turnId,
+            "instructionRefId",instructionId,"messageRefIds",context.includedMessageIds(),"inputBudget",context.maxInputTokens());
         var params=new HashMap<String,Object>(Map.of("sessionId",sessionId,"turnId",turnId,"baseRevisionId",baseRevisionId,
             "messageRefIds",context.includedMessageIds(),"factRefIds",facts.stream().map(Fact::id).toList(),
             "instructionRefId",instructionId,"draftRefId",baseRevisionId,

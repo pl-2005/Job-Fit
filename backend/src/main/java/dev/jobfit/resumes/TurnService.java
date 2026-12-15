@@ -37,7 +37,7 @@ class TurnService {
         this.json=json;
     }
 
-    record Request(UUID baseRevisionId,String intent,String message,List<UUID> sectionIds,List<UUID> quotedMessageIds,String recallQuery,Boolean directSend,Integer expectedConfigRevision) {}
+    record Request(UUID baseRevisionId,String intent,String message,List<UUID> sectionIds,List<UUID> quotedMessageIds,String recallQuery,Boolean directSend,Integer expectedConfigRevision,UUID editMessageId) {}
     record Output(List<Patch> patches,String note,List<Reference> factRefs,List<Gap> missing,
                   Map<String,Object> layoutBefore,Map<String,Object> layoutAfter) {}
 
@@ -51,7 +51,7 @@ class TurnService {
         Latest latest = s.latestTaskId==null ? null : em.createQuery("""
             select t.id,t.taskId,r.state from ChatTurn t join ResumeTask r on r.id=t.taskId
             where t.taskId=:id""",Latest.class).setParameter("id",s.latestTaskId).getSingleResult();
-        return new SessionView(s.id,s.pdfDraftId==null?"resume_language":"pdf_draft",s.target(),s.title,s.updatedAt,latest,
+        return new SessionView(s.id,s.global()?"global":s.pdfDraftId==null?"resume_language":"pdf_draft",s.target(),s.title,s.updatedAt,latest,
             s.readSeq==0?null:""+s.readSeq,s.replySeq>s.readSeq);
     }
 
@@ -60,7 +60,7 @@ class TurnService {
         var s = session(turn.sessionId,false);
         var state = em.createQuery("select state from ResumeTask where id=:id",String.class)
             .setParameter("id",turn.taskId).getSingleResult();
-        return turn.view(state,revisions.current(s,false));
+        return turn.view(state,s.global()?null:revisions.current(s,false));
     }
 
     View replay(String ref) { return view(em.find(Turn.class,json.readValue(ref,UUID.class))); }
@@ -77,33 +77,72 @@ class TurnService {
         em.persist(line);
     }
 
+    private static String titleFor(String text) {
+        return text.strip().codePoints().limit(30).collect(StringBuilder::new,
+            StringBuilder::appendCodePoint,StringBuilder::append).toString();
+    }
+
+    private void discardFrom(Session s,UUID messageId,String newText) {
+        var message=em.find(Message.class,messageId);
+        if (message==null || !s.id.equals(message.sessionId)) throw ApiError.missing();
+        if (!"user".equals(message.role)) throw ApiError.invalid("只能编辑用户消息");
+        var turn=em.find(Turn.class,message.turnId);
+        if (turn==null || !s.id.equals(turn.sessionId)) throw ApiError.missing();
+        if ("compress".equals(turn.intent)) throw ApiError.invalid("压缩消息不可编辑");
+        long earlier=em.createQuery("select count(t) from ChatTurn t where t.sessionId=:s and t.position<:pos",Long.class)
+            .setParameter("s",s.id).setParameter("pos",turn.position).getSingleResult();
+        if (earlier==0 && turn.requestText!=null && s.title.equals(titleFor(turn.requestText)))
+            s.title=titleFor(newText);
+        var taskIds=em.createQuery("select t.taskId from ChatTurn t where t.sessionId=:s and t.position>=:pos",UUID.class)
+            .setParameter("s",s.id).setParameter("pos",turn.position).getResultList();
+        // Clear the session reference first so deleting the latest task does not cascade into the session.
+        s.latestTaskId=null;
+        em.flush();
+        em.createQuery("delete from ResumeTask where id in :ids").setParameter("ids",taskIds).executeUpdate();
+        if (message.seq<=s.throughSeq) {
+            s.summary=null;
+            s.throughSeq=0;
+        }
+        s.replySeq=Math.min(s.replySeq,message.seq-1);
+        s.readSeq=Math.min(s.readSeq,message.seq-1);
+    }
+
     View create(UUID key,UUID id,Request request) {
         if (request.intent==null || !Set.of("revise","regenerate","compress").contains(request.intent))
             throw ApiError.invalid("请选择改稿操作");
+        if (request.editMessageId!=null && !"revise".equals(request.intent))
+            throw ApiError.invalid("只能编辑后重新发送消息");
         boolean compress = request.intent.equals("compress");
-        String purpose = compress?"chat_compress":session(id,false).pdfDraftId==null?"resume_revise":"pdf_adjust";
+        var target=session(id,false);
+        if (target.global() && ("regenerate".equals(request.intent) || request.sectionIds!=null && !request.sectionIds.isEmpty()))
+            throw ApiError.invalid("全局对话没有当前稿");
+        String purpose = compress?"chat_compress":target.global()?"global_chat":target.pdfDraftId==null?"resume_revise":"pdf_adjust";
         var route = agent.route(purpose);
         return tx.execute(status -> commands.execute("createTurn",key,List.of(id,request),201,() -> {
             var s = session(id,true);
             var latest = view(s).latestTurn();
             if (latest!=null && !Set.of("completed","skipped","failed","cancelled").contains(latest.state()))
                 throw new ApiError.Failure(409,"TURN_BUSY","请先完成本会话上一轮操作",Map.of());
-            var current=revisions.current(s,true);
-            var b = revisions.branch(s.languageId,false);
-            if (!current.equals(request.baseRevisionId)) throw RevisionService.conflict();
+            var current=s.global()?null:revisions.current(s,true);
+            var b = s.global()?null:revisions.branch(s.languageId,false);
+            if (!Objects.equals(current,request.baseRevisionId)) throw RevisionService.conflict();
+            var requestText=compress?"压缩上下文":request.message;
+            if ("regenerate".equals(request.intent) && requestText==null) requestText="根据所选资料重新起草当前稿";
+            if (requestText==null || requestText.isBlank() || requestText.length()>30000)
+                throw ApiError.invalid("请输入不超过 30000 字的要求");
+            if (request.editMessageId!=null) discardFrom(s,request.editMessageId,requestText);
             var t = new Turn();
             t.sessionId=id;
             t.intent=request.intent;
             t.baseRevisionId=current;
             t.position=s.lastSeq+1;
-            t.requestText=compress?"压缩上下文":request.message;
-            if ("regenerate".equals(t.intent) && t.requestText==null) t.requestText="根据所选资料重新起草当前稿";
-            if (t.requestText==null || t.requestText.isBlank() || t.requestText.length()>30000)
-                throw ApiError.invalid("请输入不超过 30000 字的要求");
+            t.requestText=requestText;
             var task = new ResumeTask();
-            var resume = org.hibernate.Hibernate.unproxy(b.resume,Resume.class);
-            task.resumeId=resume.id;
-            task.resumeVersion=resume.version;
+            if (b!=null) {
+                var resume = org.hibernate.Hibernate.unproxy(b.resume,Resume.class);
+                task.resumeId=resume.id;
+                task.resumeVersion=resume.version;
+            }
             task.route=route;
             task.purpose=purpose;
             t.taskId=task.id;
@@ -119,9 +158,7 @@ class TurnService {
             }
             tasks.add(task);
             s.latestTaskId=task.id;
-            if (s.lastSeq==0 && s.title.equals("新对话"))
-                s.title=t.requestText.strip().codePoints().limit(30).collect(StringBuilder::new,
-                    StringBuilder::appendCodePoint,StringBuilder::append).toString();
+            if (s.lastSeq==0 && s.title.equals("新对话")) s.title=titleFor(t.requestText);
             em.persist(t);
             append(s,t,"user",t.requestText);
             return t.view(task.state,current);
@@ -142,6 +179,12 @@ class TurnService {
             s.throughSeq=input.toSeq();
             append(s,t,"assistant","上下文已压缩，原始消息仍可查看和引用。");
         } else {
+            if (s.global()) {
+                var note=result.path("note").asString("");
+                require(task.purpose.equals("global_chat") && !note.isBlank() && note.length()<=10000);
+                append(s,t,"assistant",note);
+                return t.id;
+            }
             var output=json.treeToValue(result,Output.class);
             require(output.patches.size()<=100 && output.note.length()<=10000 && output.missing.size()<=100);
             var base=em.find(Draft.class,t.baseRevisionId);

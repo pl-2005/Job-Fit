@@ -76,7 +76,7 @@ def revision_entries(operation, data, base):
 
 
 def entries(operation, data, revision_base):
-    if operation in ("pdf_adjust", "resume_revise"):
+    if operation in ("global_chat", "pdf_adjust", "resume_revise"):
         yield from revision_entries(operation, data, revision_base)
     elif operation == "resume_generate":
         for row in rows(data, "sections"):

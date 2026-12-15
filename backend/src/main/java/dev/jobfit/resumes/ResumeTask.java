@@ -70,7 +70,7 @@ class ResumeTask {
         }
 
         Step step() {
-            var target = language == null ? Map.of("kind","resume","id",task.resumeId) :
+            var target = task.resumeId==null ? Map.of("kind","global","id",task.chatInput.sessionId()) : language == null ? Map.of("kind","resume","id",task.resumeId) :
                 Map.of("kind","resume_language","id",languageId,"language",language);
             var kind = switch(task.purpose) {
                 case "word_render" -> "word_final";

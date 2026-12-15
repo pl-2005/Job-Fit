@@ -27,9 +27,11 @@ public class ResumeTasks {
     private final ObjectMapper json;
     private final EvidenceContinuation continuation;
     private final EvidenceTools tools;
+    private final ChatTools chat;
 
     ResumeTasks(ResumeTaskStore store,ResumeRepository resumes,ResumeScope scope,AgentGateway agent,
-                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation,EvidenceTools tools) {
+                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation,EvidenceTools tools,ChatTools chat) {
+        this.chat=chat;
         this.tools = tools;
         this.store = store;
         this.resumes = resumes;
@@ -50,6 +52,25 @@ public class ResumeTasks {
         var logs = new ArrayList<Log>();
         for (var u : task.units) {
             int count = 0;
+            if (task.chatInput!=null) for (var c:chat.calls(task.id)) {
+                var label=switch(c.source()) {
+                    case "overview" -> "求职概览";
+                    case "imports" -> "资料导入进度";
+                    case "profile" -> "我的资料";
+                    case "companies","jobs","jd" -> "公司与职位";
+                    case "analyses","requirements" -> "岗位分析";
+                    case "resumes","resume_items","sections","versions" -> "简历与版本";
+                    case "applications" -> "投递记录";
+                    case "rounds","questions","interview_text","interview_materials" -> "面试复盘";
+                    default -> switch(c.name()) {
+                        case "read_draft" -> "稿件正文";
+                        case "selected_facts" -> "已选资料";
+                        default -> "会话历史";
+                    };
+                };
+                logs.add(new Log(""+(logs.size()+1),c.at(),"tool",label+" · 返回 "+c.hits()+" 条",
+                    u.id,c.attempt(),task.purpose,null,c.name(),++count,null,null));
+            }
             UUID round = null;
             for (var c : tools.calls(task.id)) {
                 if (!c.roundId.equals(round)) {

@@ -32,7 +32,7 @@ config = agent_config()
 
 router = APIRouter(prefix="/internal/v1/agent")
 Purpose = Literal["import_extract", "ocr", "job_analyze", "evidence_lookup", "resume_generate",
-                  "resume_revise", "chat_compress", "pdf_adjust", "interview_text", "interview_media"]
+                  "global_chat", "resume_revise", "chat_compress", "pdf_adjust", "interview_text", "interview_media"]
 
 
 class Material(BaseModel):
