@@ -8,8 +8,8 @@ import { SendRoute, useModelRoute } from '../../shared/SendRoute'
 import { TaskStatus } from '../agent/TaskStatus'
 import { useResumeTask } from '../agent/useResumeTask'
 import type { Draft } from '../agent/model'
-import { usePages, type Line, type Session, type Turn } from './model'
-import { SuggestionCard } from './SuggestionCard'
+import { usePages, type Line, type Session, type Suggestion, type Turn } from './model'
+import { suggestionState, suggestionStatus, SuggestionModal } from './SuggestionModal'
 
 export function Conversation({session,draft,resumeId}:{session:Session;draft:Draft;resumeId:string}) {
   const revisionRoute=useModelRoute(session.targetKind==='resume_language'?'resume_revise':'pdf_adjust')
@@ -20,6 +20,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const [scope,setScope]=useState<string[]>([])
   const [quotes,setQuotes]=useState<Line[]>([])
   const [search,setSearch]=useState('')
+  const [selected,setSelected]=useState<{item:Suggestion;turn:Turn}>()
   const [write,setWrite]=useState(writer)
   const continuation=useRef<{intent:'revise'|'regenerate';text:string;revision:string;configRevision:number;taskId?:string}|null>(null)
   const cache=useQueryClient()
@@ -134,14 +135,18 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
         return <div key={m.id} data-message={m.id} className={'chat-message '+m.role}>
           <Flex justify="space-between" align="center" gap="small" wrap>
             <Typography.Text type="secondary">{m.role==='user'?'我':m.modelName || '模型名称未知'} · {m.seq}</Typography.Text>
-            <Button type="link" size="small" disabled={quotes.some(q=>q.id===m.id)}
-              onClick={()=>setQuotes([...quotes,m])}>引用此消息</Button>
+            <Flex align="center" gap="small" wrap>
+              {m.role==='assistant' && turn?.suggestions.map(item=>
+                <Button key={item.id} type="link" size="small" onClick={()=>setSelected({item,turn})}>
+                  修改建议（{suggestionStatus[suggestionState(item,turn,draft)]}）
+                </Button>)}
+              <Button type="link" size="small" disabled={quotes.some(q=>q.id===m.id)}
+                onClick={()=>setQuotes([...quotes,m])}>引用此消息</Button>
+            </Flex>
           </Flex>
           <p className="chat-bubble">{m.text}</p>
           {m.role==='user' && turn?.state==='skipped' && <Tag>已跳过</Tag>}
           {m.role==='user' && turn?.state==='failed' && <Tag color="error">生成失败</Tag>}
-          {m.role==='assistant' && turn?.suggestions.map(item=><SuggestionCard key={item.id}
-            item={item} turn={turn} draft={draft} restart={()=>change(turn.requestText)} hasInput={!!text} />)}
         </div>
       })}
       {(liveReply || generatingSuggestion) && <div className="chat-message assistant" aria-busy="true">
@@ -174,5 +179,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
       <Button type="primary" icon={<SendOutlined />} disabled={busy || !text.trim() || !revisionRoute.data} loading={send.isPending}
         onClick={()=>send.mutate({intent:'revise'})}>发送</Button>
     </Flex>
+    {selected && <SuggestionModal key={selected.item.id} item={selected.item} turn={selected.turn} draft={draft}
+      restart={()=>change(selected.turn.requestText)} hasInput={!!text} onClose={()=>setSelected(undefined)} />}
   </Flex>
 }

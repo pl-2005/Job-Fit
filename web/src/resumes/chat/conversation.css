@@ -32,6 +32,36 @@
 
 [data-theme='dark'] .user .chat-bubble { background: #223e32 }
 
+.suggestion-diff-line {
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.suggestion-diff-title { font-weight: 600 }
+
+.suggestion-diff-removed {
+  background: #fde8e8;
+  color: #8f1d1d;
+}
+
+.suggestion-diff-added {
+  background: #e3f0e4;
+  color: #246341;
+}
+
+[data-theme='dark'] .suggestion-diff-removed {
+  background: #4a2222;
+  color: #ffb4a8;
+}
+
+[data-theme='dark'] .suggestion-diff-added {
+  background: #223e32;
+  color: #9be0b5;
+}
+
 @media (min-width: 768px) and (max-width: 991.98px) {
   .sticky-panel.draft-chat { position: static }
 }
