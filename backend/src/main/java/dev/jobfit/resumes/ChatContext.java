@@ -87,6 +87,21 @@ class ChatContext {
             to = group.getLast().seq;
         }
         if (compress && to==0) throw ApiError.invalid(rows.isEmpty()?"暂无可压缩的对话":"最早一轮超过模型容量，请更换模型");
+        if (!compress && session.throughSeq>0) {
+            // Short follow-ups can still refer to the last explicit request covered by compression.
+            var previous = em.createQuery("""
+                select m from ChatMessage m join ChatTurn t on t.id=m.turnId join ResumeTask r on r.id=t.taskId
+                where m.sessionId=:s and m.seq<=:seq and t.intent<>'compress' and r.state='completed'
+                order by m.seq desc""",Message.class)
+                .setParameter("s",session.id).setParameter("seq",session.throughSeq).setMaxResults(2).getResultList();
+            for (var message : previous.reversed()) {
+                if (selected.contains(message.id)) continue;
+                var material = line(message,"压缩前最后一轮");
+                if (selected.size()==100 || cost(materials)+material.bytes().length+8>limit) break;
+                materials.add(material);
+                selected.add(message.id);
+            }
+        }
         var ids = materials.stream().filter(m -> m.kind().equals("message")).map(Material::id).toList();
         var context = new Context(limit,cost(materials),ids,compress,recall);
         return new ChatInput(session.id,turn.id,turn.baseRevisionId,session.pdfDraftId,turn.id,scope,facts,materials,context,

@@ -62,13 +62,40 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(frame["items"][0]["text"], "正在")
         self.assertFalse(live.updates(uuid4(), 0))
         self.assertFalse(live.updates(request.taskId, frame["version"]))
-        preview.delta('修改","changes":[{"text":"hidden"}]}')
-        frame, = live.updates(request.taskId, frame["version"])
-        self.assertEqual(frame["items"], [dict(title="", text="正在修改")])
+        preview.delta('修改","changes":[{"title":"技能","text":"精简')
+        next_frame, = live.updates(request.taskId, frame["version"])
+        self.assertEqual(next_frame["items"], [
+            dict(title="", text="正在修改"),
+            dict(title="新增 · 技能", text="精简"),
+        ])
+        preview.delta('技能说明","refs":[{"factRevisionId":"hidden"}]}]}')
+        frame, = live.updates(request.taskId, next_frame["version"])
+        self.assertEqual(frame["items"][1]["text"], "精简技能说明")
+        self.assertNotIn("hidden", json.dumps(frame["items"]))
         preview.start()
         self.assertFalse(live.updates(request.taskId, 0)[0]["items"])
         live.discard(request.attemptId)
         self.assertFalse(live.updates(request.taskId, 0))
+
+    def test_pdf_previews_layout_and_paragraph_changes_before_completion(self):
+        request = SimpleNamespace(operation="pdf_adjust", taskId=uuid4(), unitId=uuid4(), attemptId=uuid4())
+        self.addCleanup(live.discard, request.attemptId)
+        preview = live.Preview(request)
+        preview.revision_base = {
+            "sections": [{"id": "original", "title": "工作经历"}, {"id": "old", "title": "简介"}],
+            "layout": {"font": 11, "gap": 8, "margin": 18},
+        }
+        preview.delta('{"note":"调整排版","layout":{"gap":6,')
+        frame, = live.updates(request.taskId, 0)
+        self.assertIn(dict(title="段距", text="8 pt → 6 pt"), frame["items"])
+        preview.delta('"font":11},"changes":[{"id":"original","text":"精简正文","position":2},'
+                      '{"id":"old","text":null}')
+        frame, = live.updates(request.taskId, frame["version"])
+        self.assertEqual(frame["items"][1:], [
+            dict(title="修改 · 工作经历", text="调整至第 2 段\n精简正文"),
+            dict(title="删除 · 简介", text=""),
+            dict(title="段距", text="8 pt → 6 pt"),
+        ])
 
     def test_ocr_reports_a_completed_page_before_the_next(self):
         request = SimpleNamespace(taskId=uuid4(), unitId=uuid4(), attemptId=uuid4(),

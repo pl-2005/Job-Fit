@@ -28,9 +28,56 @@ def rows(data, key):
         yield from (item for item in items if isinstance(item, dict))
 
 
-def entries(operation, data):
+def revision_entries(operation, data, base):
+    yield "", text(data.get("note"))
+    original = {row["id"]: (index, row) for index, row in enumerate(base.get("sections", []), 1)}
+    for index, row in enumerate(rows(data, "changes"), 1):
+        section_id = row.get("id")
+        if section_id is not None:
+            if not isinstance(section_id, str) or section_id not in original:
+                continue
+            number, section = original[section_id]
+            title = text(section.get("title")) or f"第 {number} 段"
+            action = "修改"
+        else:
+            title = text(row.get("title")) or f"建议 {index}"
+            action = "新增"
+
+        if "text" in row and row["text"] is None:
+            if section_id is not None:
+                yield f"删除 · {title}", ""
+            continue
+
+        body = text(row.get("text"))
+        new_title = text(row.get("title"))
+        position = row.get("position")
+        details = []
+        if section_id is not None and new_title and new_title != title:
+            details.append(f"标题改为「{new_title}」")
+        if type(position) is int and 1 <= position <= 100:
+            details.append(f"调整至第 {position} 段")
+        if body:
+            details.append(body)
+        if details:
+            yield f"{action} · {title}", "\n".join(details)
+
+    layout = data.get("layout")
+    if operation == "pdf_adjust" and isinstance(layout, dict):
+        previous = base.get("layout", {})
+        for key, label, unit, minimum, maximum in (
+            ("font", "字号", "pt", 9, 16),
+            ("gap", "段距", "pt", 0, 32),
+            ("margin", "页边距", "mm", 10, 32),
+        ):
+            value = layout.get(key)
+            if type(value) is int and minimum <= value <= maximum and value != previous.get(key):
+                before = f"{previous[key]} {unit} → " if key in previous else ""
+                yield label, f"{before}{value} {unit}"
+
+
+def entries(operation, data, revision_base):
     if operation in ("pdf_adjust", "resume_revise"):
-        yield "", text(data.get("note"))
+        yield from revision_entries(operation, data, revision_base)
     elif operation == "resume_generate":
         for row in rows(data, "sections"):
             yield text(row.get("title")), text(row.get("text"))
@@ -57,6 +104,7 @@ def entries(operation, data):
 class Preview:
     def __init__(self, request):
         self.request = request
+        self.revision_base = {}
         self.lines = []
         self.buffer = ""
         self.last_size = 0
@@ -99,7 +147,7 @@ class Preview:
         except ValueError:
             return
         if isinstance(data, dict):
-            self.publish(entries(self.request.operation, data))
+            self.publish(entries(self.request.operation, data, self.revision_base))
 
     def step(self, title, body):
         self.lines.append((title, text(body)))
