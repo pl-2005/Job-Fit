@@ -86,6 +86,7 @@
 | 变量 | 用途 |
 |---|---|
 | `LANGSMITH_TRACING` | 设为 `true` 启用。设为 `false` 并重启 Agent 可停用 |
+| `LANGSMITH_TRACE_LEVEL` | `metadata`（默认）、`sanitized`、`full`。无效值回退到 `metadata` |
 | `LANGSMITH_API_KEY` | 仅供 Agent 与评测命令使用。保存在本机，勿提交 |
 | `LANGSMITH_ENDPOINT` | 使用工作区所在区域的 API 地址，默认 `https://api.smith.langchain.com`。HTTP 只允许本机回环 |
 | `LANGSMITH_PROJECT` | Tracing Project 名称，例如 `job-fit-dev`。不同环境建议分开 |
@@ -93,6 +94,23 @@
 
 项目页面地址中的 `/o/<workspace-id>/projects/p/<project-id>` 包含两个 ID。第一个属于工作区，
 第二个用来定位项目。打开项目后将显示名称填入 `LANGSMITH_PROJECT`。遇到 403 时核对区域、工作区及密钥权限。
+
+**选择追踪级别**
+
+| 级别 | LangSmith 可见内容 |
+|---|---|
+| `metadata` | 任务标识、节点关系、模型名、提示词指纹、耗时、Token 和错误类别。输入输出为空 |
+| `sanitized` | 同时显示输入输出结构、计数与布尔值。自由文本替换为占位符，JSON 字符串按结构处理，错误只保留类别 |
+| `full` | 同时显示任务输入与结果、读取材料、原生 LangGraph 节点状态、工具参数与返回、模型请求体（含 Prompt）、原始响应和错误详情 |
+
+开发调试时在根目录 `.env` 设置 `LANGSMITH_TRACING=true` 和 `LANGSMITH_TRACE_LEVEL=full`，重启 Agent。
+在 Tracing 中展开业务任务下的 `LangGraph`，选择节点查看 Input 和 Output，继续展开可查看模型或工具调用。
+模型返回解析失败时，在模型子记录查看原始响应，在失败节点查看 Error。失败前尚未产生的输出可能为空。
+
+**隐私范围**　`full` 会把已读取的 JD、简历、联系方式、对话、面试文本及异常详情发送到配置的 LangSmith 工作区。
+请只在允许上传这些资料的环境中使用。图片、音视频的二进制和 Base64 内容用占位符或字节数表示。
+各级别均排除请求头、运行时环境和供应商连接配置，过滤当前调用密钥、认证字段及常见凭据格式。
+自由文本中未标明用途的任意秘密无法保证自动识别，请勿粘贴密钥。切换级别只影响新任务，历史记录无法补录或自动清除。
 
 从仓库根目录执行以下命令。前两项使用本地数据，后两项需要启用 LangSmith 并授予相应读写权限。
 
@@ -103,11 +121,11 @@
 ./scripts/langsmith.ps1 publish
 ```
 
-- `check` 在目标项目写入一条合成 JD 链路，用模拟模型经过实际 LangGraph 和协议适配器，回读父子关系、空输入输出与 3 个模拟 Token。命令独立启动追踪组件，不需要连接业务库。容器中可运行 `docker compose exec agent .venv/bin/python -m observability.check`。
+- `check` 在目标项目写入一条合成 JD 链路，用模拟模型经过实际 LangGraph 和协议适配器，回读原生图的父子关系、当前级别的输入输出与 3 个模拟 Token。命令独立启动追踪组件，不需要连接业务库。容器中可运行 `docker compose exec agent .venv/bin/python -m observability.check`。
 - `replay` 和 `publish` 均可用 `-Responses` 提供固定合成案例对应的模型响应。默认回放内置样本，任何一项未达标时返回非零退出码。样本要求 JD 中 Python 必需、SQL 优先，授权事实仅有 Python。严格比较抽取、证据、缺口、双语引用和正文，适合回归测试，无法衡量真实模型的语义质量。
 - `publish` 在当前工作区复用 `job-fit-synthetic-v1` 数据集，每次创建独立实验，便于对比提示词版本和 8 项指标。只上传内置合成题目、预期分数、提示词摘要和评分。自备响应留在本地。容器中可运行 `docker compose exec agent .venv/bin/python evaluate.py --publish`。
 - Agent 完成一次尝试后异步发送追踪。可按 `task_id`、`unit_id` 和 `attempt_id` 关联业务任务、重试及补充资料后的续接。模型能力测试使用独立的 `model_probe`。模型名称、协议、阶段、耗时、错误类别和供应商返回的 Token 用量可见，缺失用量留空。自定义模型的费用需要在 LangSmith 配置匹配的价格。
-- [追踪模块](agent/observability/) 禁用 LangChain 的自动内容采集。业务追踪不发送 JD、简历、文件、工具参数、对话、原始提示词、模型回复、供应商地址、密钥及异常正文。队列满、上报失败或强制关闭进程时可能丢失诊断记录，业务状态以本地数据库为准。关闭追踪不会删除已上传记录。
+- [追踪模块](agent/observability/) 接收 LangGraph 原生追踪和 HTTP 适配层记录，在进入异步队列前统一执行级别策略及凭据过滤。队列满、上报失败或强制关闭进程时可能丢失诊断记录，业务状态以本地数据库为准。关闭追踪不会删除已上传记录。
 - 在 `agent/` 下运行 `uv run --locked python -m unittest discover -s tests -v` 验证离线回放、隐私和故障隔离。
 
 ### 代码与验证

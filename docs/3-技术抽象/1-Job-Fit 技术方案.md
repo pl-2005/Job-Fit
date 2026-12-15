@@ -36,7 +36,7 @@
 | 文本任务 | OpenAI Responses、OpenAI Chat Completions、Anthropic Messages 兼容协议，httpx、Pydantic 和 JSON Schema | 用模型处理资料提取、岗位分析、简历生成与改稿。Python 按供应商协议组织请求并解析响应，JSON Schema 表达预期输出结构，Pydantic 在本地校验结果。 | 导入候选和改稿建议需要可审阅的结构化结果，证据补查需要模型支持受限的只读工具。接入时验证输出与工具调用稳定性、上下文容量和费用。 |
 | OCR 和面试媒体 | 视觉与文本共用三种协议适配器，通过前端分别绑定模型 | 以随机生成的数字图片验证 OCR。音频与带声视频用合成语音样例分别验证，通过后才可显式绑定面试媒体。后端使用 ffprobe 检查媒体音轨。 | 直接处理原始媒体可减少本机转码和独立语音识别环节。按模型和输入类型验证识别效果、上传限制、文件留存及额度。通过图像验证的组合可用于 OCR，面试媒体能力不足时保留文本处理或手工录入。 |
 | 多轮改稿 | 有限上下文、摘要、近期对话与按需召回 | 在目标模型的输入预算内保留当前草稿和近期讨论，通过摘要与相关旧消息延续此前的修改意图。 | 逐轮附带完整会话会增加费用并占用可用上下文。以长会话样本检查计数误差、摘要遗漏、召回效果和成本。 |
-| Agent 诊断与模型评测 | OpenTelemetry、可选 LangSmith | Agent 使用 LangSmith SDK 显式记录任务、LangGraph 节点、工具及模型用量，通过任务、单元和尝试 ID 关联业务侧。合成样本独立回放评分。OpenTelemetry 留作跨服务诊断扩展。 | 跨服务关联便于区分模型调用与业务侧故障。在线追踪默认关闭。开启后仅异步发送允许的诊断字段，禁止自动采集输入输出与异常原文。详见 [配置和验证](../../README.md#langsmith-追踪与回放)。 [LangSmith 敏感数据处理](https://docs.langchain.com/langsmith/mask-inputs-outputs) |
+| Agent 诊断与模型评测 | OpenTelemetry、可选 LangSmith | Agent 将 LangGraph 原生追踪与任务、工具及自定义模型协议记录合并为同一棵调用树，通过任务、单元和尝试 ID 关联业务侧。合成样本独立回放评分。OpenTelemetry 留作跨服务诊断扩展。 | 跨服务关联便于区分模型调用与业务侧故障。在线追踪默认关闭。开启后默认仅发送元数据，可切换结构脱敏或完整开发追踪。所有级别在异步入队前过滤认证凭据。详见 [配置和验证](../../README.md#langsmith-追踪与回放)。 [LangSmith 敏感数据处理](https://docs.langchain.com/langsmith/mask-inputs-outputs) |
 
 ### PostgreSQL
 

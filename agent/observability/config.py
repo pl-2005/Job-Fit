@@ -14,6 +14,7 @@ class Settings:
     endpoint: str
     key: str = field(repr=False)
     workspace: str | None = None
+    level: str = "metadata"
 
     @classmethod
     def read(cls):
@@ -30,7 +31,11 @@ class Settings:
                     or url.query or url.fragment or (url.scheme != "https" and not local)):
                 raise ValueError
             workspace = os.getenv("LANGSMITH_WORKSPACE_ID", "").strip()
-            return cls(project, endpoint, key, str(UUID(workspace)) if workspace else None)
+            level = os.getenv("LANGSMITH_TRACE_LEVEL", "metadata").strip().lower()
+            if level not in ("metadata", "sanitized", "full"):
+                logging.getLogger(__name__).warning("Unknown trace level, falling back to metadata")
+                level = "metadata"
+            return cls(project, endpoint, key, str(UUID(workspace)) if workspace else None, level)
         except ValueError:
             logging.getLogger(__name__).warning("LangSmith disabled: check key, project, endpoint and workspace")
             return None
@@ -38,4 +43,5 @@ class Settings:
     def client(self):
         return Client(api_url=self.endpoint, api_key=self.key, workspace_id=self.workspace,
                       auto_batch_tracing=False, timeout_ms=2500, omit_traced_runtime_info=True,
-                      hide_inputs=True, hide_outputs=True, hide_metadata=False, tracing_mode="langsmith")
+                      hide_inputs=self.level == "metadata", hide_outputs=self.level == "metadata",
+                      hide_metadata=False, tracing_mode="langsmith")

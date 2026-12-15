@@ -1,4 +1,4 @@
 from .llm import model_call
-from .tracing import attempt, lifespan, node, span
+from .tracing import attempt, capture, invoke_graph, lifespan, record_error, span
 
-__all__ = ["attempt", "lifespan", "model_call", "node", "span"]
+__all__ = ["attempt", "invoke_graph", "lifespan", "model_call", "capture", "record_error", "span"]

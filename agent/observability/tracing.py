@@ -1,16 +1,17 @@
-"""Explicit spans instead of serializing graph state, request arguments or exceptions."""
+"""One buffered native trace per business attempt, with explicit spans for HTTP adapters."""
 import logging
-from contextlib import asynccontextmanager, contextmanager
+import traceback
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from functools import wraps
 from uuid import uuid4
 
 import httpx
-from langsmith import tracing_context
+from langsmith import get_current_run_tree, tracing_context
 
 from .config import Settings
 from .exporter import Exporter
+from .native import TraceBuffer
 
 log = logging.getLogger(__name__)
 _current = ContextVar("jobfit_span", default=None)
@@ -44,58 +45,105 @@ def failure(error):
     return "execution_failed"
 
 
+def invoke_graph(graph, state):
+    # Standalone replay and tests must never inherit an unfiltered default SDK client.
+    with nullcontext() if _current.get() else tracing_context(enabled=False):
+        return graph.compile().invoke(state)
+
+
+def capture(field, data):
+    current = _current.get()
+    if current and current[0].privacy.level != "metadata":
+        current[1][field] = data
+
+
+def protect(key):
+    if current := _current.get():
+        current[0].privacy.secrets.add(key)
+
+
+def record_error(error):
+    try:
+        _record_error(error)
+    except Exception:
+        log.warning("LangSmith exception details unavailable")
+
+
+def _record_error(error):
+    if current := _current.get():
+        buffer, run = current
+        run["error"] = failure(error)
+        if buffer.privacy.level == "full":
+            run["error"] = "".join(traceback.format_exception(error))
+            if isinstance(error, httpx.HTTPStatusError):
+                run["outputs"]["http_error"] = error.response.text
+        elif buffer.privacy.level == "sanitized":
+            run["extra"]["metadata"]["error_type"] = type(error).__name__
+
+
 @contextmanager
 def span(name, kind="chain", *, root=False):
     worker = _exporter
     parent = None if root else _current.get()
     if worker is None or (parent is None and not root):
-        yield None
+        with tracing_context(enabled=False) if root else nullcontext():
+            yield None
         return
-    runs = parent[0] if parent else []
     now, ident = datetime.now(UTC), uuid4()
     order = now.strftime("%Y%m%dT%H%M%S%fZ") + str(ident)
     run = dict(id=ident, name=name, run_type=kind, inputs={}, outputs={}, start_time=now,
                trace_id=ident, dotted_order=order, extra={"metadata": {}})
-    if parent:
-        previous = parent[1]
+    if root:
+        try:
+            buffer = TraceBuffer(worker.settings, run)
+        except Exception:
+            log.warning("LangSmith trace initialization failed")
+            with tracing_context(enabled=False):
+                yield None
+            return
+        run["extra"]["metadata"]["trace_level"] = worker.settings.level
+        context = tracing_context(enabled=True, parent=buffer.parent, client=buffer)
+    else:
+        buffer, previous = parent
+        tree = get_current_run_tree()
+        if tree and previous["id"] == previous["trace_id"]:
+            previous = buffer.runs.get(tree.id, previous)
         run.update(parent_run_id=previous["id"], trace_id=previous["trace_id"],
                    dotted_order=previous["dotted_order"] + "." + order)
-    runs.append(run)
-    token = _current.set((runs, run))
+        buffer.runs[ident] = run
+        context = nullcontext()
+    token = _current.set((buffer, run))
     try:
-        yield run
+        with context:
+            yield run
     except Exception as error:
-        run["error"] = failure(error)
+        record_error(error)
         raise
     finally:
         _current.reset(token)
         run["end_time"] = datetime.now(UTC)
         if root:
             try:
-                worker.submit(runs)
+                worker.submit(buffer.privacy.prepare(list(buffer.runs.values())))
             except Exception:
                 log.warning("LangSmith trace skipped")
+            finally:
+                buffer.privacy.secrets.clear()
+                buffer.runs.clear()
 
 
 @contextmanager
 def attempt(request):
-    # LANGSMITH_TRACING also enables LangChain callbacks. Never let them capture raw state.
-    with tracing_context(enabled=False), span(request.operation, root=True) as run:
+    with span(request.operation, root=True) as run:
         metadata = {}
         if run:
             metadata = run["extra"]["metadata"]
             metadata.update(task_id=str(request.taskId), unit_id=str(request.unitId),
                             attempt_id=str(request.attemptId), operation=request.operation,
                             continuation=bool(request.continuation))
+            capture("inputs", {"input": request.input, "continuation": request.continuation,
+                               "materials": [m.model_dump(mode="json") for m in request.materials
+                                             if hasattr(m, "model_dump")]})
         yield metadata
-        if run and metadata.get("reason"):
+        if run and metadata.get("reason") and "error" not in run:
             run["error"] = metadata["reason"]
-
-
-def node(fn):
-    """Instrument the named LangGraph step, keeping its original signature and name."""
-    @wraps(fn)
-    def invoke(state):
-        with span(fn.__name__):
-            return fn(state)
-    return invoke

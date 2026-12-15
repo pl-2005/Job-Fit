@@ -1,4 +1,4 @@
-"""Only finalized, content-free runs cross the worker boundary."""
+"""Only finalized, credential-filtered runs cross the worker boundary."""
 import logging
 from queue import Full, Queue, ShutDown
 from threading import Thread

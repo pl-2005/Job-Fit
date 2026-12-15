@@ -5,12 +5,11 @@ from contextlib import closing
 from types import SimpleNamespace
 
 import httpx
-from langsmith import tracing_context
 
 from model_settings import protocols
 from resume_agent import run_resume
 from .config import Settings
-from .tracing import lifespan, span
+from .tracing import capture, lifespan, span
 
 
 def emit():
@@ -23,25 +22,36 @@ def emit():
 
     def send(instructions, text, **options):
         with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=response))) as client:
-            return protocols.generate(client, target, "synthetic", instructions, text, **options)
+            return protocols.generate(client, target, "synthetic-local-key", instructions, text, **options)
 
-    with tracing_context(enabled=False), span("jobfit_smoke", root=True) as root:
+    with span("jobfit_smoke", root=True) as root:
         if root is None:
             raise RuntimeError("exporter disabled")
-        run_resume(SimpleNamespace(request=request, read=lambda ref: b"Required: Python.", send=send))
+        capture("inputs", {"request": request.input, "jd": "Required: Python."})
+        result = run_resume(SimpleNamespace(request=request, read=lambda ref: b"Required: Python.", send=send))
+        capture("outputs", result)
     return str(root["id"])
 
 
-async def verify(client, project, trace):
+async def verify(client, project, trace, level):
     runs = [r async for r in client.runs.query(
         project_ids=[str(project.id)], trace_id=trace, page_size=4,
         selects=["ID", "NAME", "PARENT_RUN_IDS", "STATUS", "INPUTS", "OUTPUTS", "TOTAL_TOKENS"])]
     by_name = {r.name: r for r in runs}
-    if len(runs) != 3 or set(by_name) != {"jobfit_smoke", "analyze", "openai_responses"}:
+    if len(runs) != 4 or set(by_name) != {"jobfit_smoke", "LangGraph", "analyze", "openai_responses"}:
         return False
     node, llm = by_name["analyze"], by_name["openai_responses"]
-    return (node.parent_run_ids == [trace] and llm.parent_run_ids == [trace, node.id]
-            and llm.total_tokens == 3 and all(not r.inputs and not r.outputs and (r.status or "").lower() == "success" for r in runs))
+    graph = by_name["LangGraph"]
+    tree = (graph.parent_run_ids == [trace] and node.parent_run_ids == [trace, graph.id]
+            and llm.parent_run_ids == [trace, graph.id, node.id])
+    if not tree or llm.total_tokens != 3 or any((r.status or "").lower() != "success" for r in runs):
+        return False
+    if level == "metadata":
+        return all(not r.inputs and not r.outputs for r in runs)
+    if not all(r.inputs and r.outputs for r in runs):
+        return False
+    return all(("Python" in json.dumps(data)) == (level == "full")
+               for data in (node.inputs, node.outputs, llm.inputs, llm.outputs))
 
 
 async def main():
@@ -56,8 +66,8 @@ async def main():
                 await asyncio.sleep(delay)
                 if client.has_project(project_name=settings.project):
                     project = client.read_project(project_name=settings.project)
-                    if await verify(client, project, trace):
-                        print("Verified graph, empty payloads and 3 synthetic tokens.")
+                    if await verify(client, project, trace, settings.level):
+                        print(f"Verified native graph, {settings.level} payloads and 3 synthetic tokens.")
                         return
         raise SystemExit("Could not verify the trace. Check project, ingestion and read permissions.")
 

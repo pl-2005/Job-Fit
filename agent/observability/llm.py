@@ -2,14 +2,17 @@ import re
 from contextlib import contextmanager
 from hashlib import sha256
 
-from .tracing import span
+from .tracing import capture, protect, span
 from .usage import normalize
 
 
 @contextmanager
-def model_call(route, instructions):
+def model_call(route, instructions, payload, key):
+    protect(key)
+    protect(route["endpoint"])
     protocol = route["protocol"]
     with span(protocol, "llm") as run:
+        capture("inputs", payload)
         if run:
             metadata = run["extra"]["metadata"]
             metadata.update(protocol=protocol, ls_model_type="chat",
@@ -21,6 +24,7 @@ def model_call(route, instructions):
                 metadata["ls_model_name"] = model
 
         def record(response):
+            capture("outputs", response if isinstance(response, dict) else {"response": response})
             if run and isinstance(response, dict):
                 usage = normalize(protocol, response.get("usage"))
                 if usage:

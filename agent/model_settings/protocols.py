@@ -13,9 +13,9 @@ from time import monotonic
 import httpx
 
 if "." in __package__:
-    from ..observability import model_call, span
+    from ..observability import capture, model_call, span
 else:
-    from observability import model_call, span
+    from observability import capture, model_call, span
 
 log = logging.getLogger(__name__)
 
@@ -118,9 +118,14 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
             payload["input"] = [{"role": "user", "content": [part]}]
         else:
             payload["messages"][-1]["content"] = [part]
-    with model_call(route, instructions) as record:
+    with model_call(route, instructions, payload, key) as record:
         result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
-                             timeout=timeout).raise_for_status().json()
+                             timeout=timeout).raise_for_status()
+        try:
+            result = result.json()
+        except ValueError:
+            record(result.text)
+            raise
         record(result)
         return _parse(result, protocol, tool, functions)
 
@@ -236,12 +241,15 @@ def check(client, target, key, kind, deadline):
 def probe(provider, key, model, capabilities):
     """在共享时间预算内验证选定的模型能力，并汇总各项能力的状态。"""
     target = dict(protocol=provider.protocol, endpoint=provider.endpoint, upstreamModelId=model.upstreamModelId)
+    capture("inputs", {"protocol": provider.protocol, "model": model.upstreamModelId, "capabilities": capabilities})
     checks = []
     deadline = monotonic() + TOTAL_TIMEOUT
     with httpx.Client(timeout=ATTEMPT_TIMEOUT, trust_env=False) as client:
         for kind in dict.fromkeys(capabilities):
             with span("verify_capability") as run:
+                capture("inputs", {"capability": kind})
                 passed, error = check(client, target, key, kind, deadline)
+                capture("outputs", {"passed": passed})
                 if run:
                     run["extra"]["metadata"]["capability"] = kind
                     if not passed:
@@ -250,4 +258,5 @@ def probe(provider, key, model, capabilities):
                 log.warning("capability probe %s failed: %s", kind, describe(error))
             checks.append(dict(kind=kind, state="passed" if passed else "failed",
                                checkedAt=datetime.now(timezone.utc).isoformat(), limits={}))
+    capture("outputs", {"checks": checks})
     return checks

@@ -23,7 +23,7 @@ from resume_agent import run_resume
 
 
 @contextmanager
-def collector(status=200):
+def collector(status=200, level="metadata"):
     records = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -41,7 +41,7 @@ def collector(status=200):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with patch.dict(os.environ, {"LANGSMITH_TRACING": "true", "LANGSMITH_PROJECT": "test",
+            with patch.dict(os.environ, {"LANGSMITH_TRACING": "true", "LANGSMITH_TRACE_LEVEL":level, "LANGSMITH_PROJECT": "test",
                             "LANGSMITH_API_KEY": "test-key", "LANGSMITH_WORKSPACE_ID": "",
                             "LANGSMITH_ENDPOINT": f"http://127.0.0.1:{server.server_port}"}):
                 with TestClient(app):
@@ -84,12 +84,15 @@ class TracingTest(unittest.TestCase):
             result = run_resume(SimpleNamespace(request=req, read=lambda ref: b"private-jd", send=send))
             self.assertEqual(result["requirements"][0]["quote"], "private-jd")
         self.assertNotIn("private", json.dumps(records))
-        self.assertEqual([(p,k) for p,k,_ in records], [("/runs","test-key")]*3)
-        root, node, llm = [r for _,_,r in records]
+        self.assertEqual([(p,k) for p,k,_ in records], [("/runs","test-key")]*4)
+        root, graph, node, llm = [r for _,_,r in records]
         self.assertEqual(root["session_name"], "test")
         self.assertEqual(root["extra"]["metadata"]["task_id"], str(req.taskId))
         self.assertEqual(node["name"], "analyze")
-        self.assertEqual(node["parent_run_id"], root["id"])
+        self.assertEqual(graph["name"], "LangGraph")
+        self.assertEqual(graph["parent_run_id"], root["id"])
+        self.assertEqual(node["parent_run_id"], graph["id"])
+        self.assertEqual(node["extra"]["metadata"]["langgraph_step"], 1)
         self.assertEqual(llm["parent_run_id"], node["id"])
         self.assertEqual(llm["trace_id"], root["id"])
         self.assertTrue(llm["dotted_order"].startswith(node["dotted_order"]+"."))
@@ -129,7 +132,11 @@ class TracingTest(unittest.TestCase):
                 read=lambda ref: json.dumps([{"id":rid}]).encode(), send=lambda *a, **kw: next(calls)))
             self.assertEqual(len(result["gaps"]), 1)
         self.assertNotIn("private", json.dumps(records))
-        self.assertEqual([r["run_type"] for _,_,r in records], ["chain","chain","chain","tool","chain"])
+        tool, = [r for _,_,r in records if r["run_type"] == "tool"]
+        lookup, = [r for _,_,r in records if r["name"] == "lookup"]
+        self.assertEqual(tool["parent_run_id"], lookup["id"])
+        self.assertEqual(sum(r["name"] == "decide" for _,_,r in records), 2)
+        self.assertEqual(tool["inputs"], {})
 
     def test_concurrent_usage_and_errors(self):
         def job(index):

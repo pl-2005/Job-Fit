@@ -15,13 +15,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from pydantic import BaseModel, Field
 
 if __package__:
-    from .observability import attempt, span
+    from .observability import attempt, capture, record_error, span
     from . import import_tasks, interview
     from .resume_agent import run_resume
     from .config import agent_config
     from .model_settings import protocols, registry
 else:
-    from observability import attempt, span
+    from observability import attempt, capture, record_error, span
     import import_tasks, interview
     from resume_agent import run_resume
     from config import agent_config
@@ -148,10 +148,12 @@ class Execution:
     @span("read_material", "retriever")
     def read(self, material):
         """读取授权材料，并用确认时的大小和 SHA-256 摘要校验内容。"""
+        capture("inputs", {"kind": material.kind, "refId": str(material.refId)})
         result = self.client.get(self.url + "/materials/" + str(material.refId),
                                  params=self.query).raise_for_status().content
         if len(result) != material.byteSize or hashlib.sha256(result).hexdigest() != material.sha256:
             raise ValueError("material changed")
+        capture("outputs", {"content": result})
         return result
 
     def send(self, instructions, text="", **options):
@@ -201,27 +203,33 @@ def execute(request, metadata):
                 output = interview.analyze(execution)
             else:
                 output = run_resume(execution)
+        capture("outputs", {"result": output})
         metadata["phase"] = save(request, "completed", output)
     except ModelConnectionError as error:
+        record_error(error)
         metadata.update(phase="failed", reason="MODEL_CONNECTION_FAILED")
         logging.getLogger(__name__).warning("Execution %s %s: model connection failed (%s)",
             request.operation, request.attemptId, type(error.__cause__).__name__)
         save(request, "failed", code="MODEL_CONNECTION_FAILED")
     except ModelGatewayError as error:
+        record_error(error)
         metadata.update(phase="failed", reason="MODEL_GATEWAY_UNAVAILABLE")
         logging.getLogger(__name__).warning("Execution %s %s: model gateway returned HTTP %s",
             request.operation, request.attemptId, error.args[0])
         save(request, "failed", code="MODEL_GATEWAY_UNAVAILABLE")
     except httpx.TransportError as error:
+        record_error(error)
         logging.getLogger(__name__).warning("Execution %s %s: transport error (%s)",
             request.operation, request.attemptId, type(error).__name__)
         metadata["phase"] = "unknown"
         metadata["reason"] = "transport"
         save(request, "unknown")
-    except CapacityError:
+    except CapacityError as error:
+        record_error(error)
         metadata.update(phase="failed", reason="INPUT_TOO_LARGE")
         save(request, "failed", code="INPUT_TOO_LARGE")
     except Exception as error:
+        record_error(error)
         metadata.update(phase="failed", reason="execution_failed")
         frame = traceback.extract_tb(error.__traceback__)[-1]
         logging.getLogger(__name__).warning("Execution %s failed: %s at %s:%s, status=%s",
