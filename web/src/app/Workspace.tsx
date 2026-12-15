@@ -145,7 +145,7 @@ function popupContainer(node?: HTMLElement) {
 export function Workspace() {
   useCompositionSubmitGuard()
   const [dark, toggleTheme] = usePreference('jobfit.dark')
-  return <ConfigProvider locale={zhCN} getPopupContainer={popupContainer} theme={{
+  return <ConfigProvider locale={zhCN} getPopupContainer={popupContainer} tooltip={{ mouseEnterDelay: 0.4 }} theme={{
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
       borderRadius: 8,

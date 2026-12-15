@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Modal, Popconfirm, Result, Row, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { DeleteOutlined, EditOutlined, KeyOutlined, PlusOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Modal, Popconfirm, Result, Row, Skeleton, Tag, theme, Tooltip, Typography } from 'antd'
 import { read, writer } from '../shared/api'
 import { PageHeader } from '../shared/Page'
 import { CapabilityToggle, CheckTags } from './CapabilityTags'
@@ -20,6 +20,7 @@ const path = '/settings/models'
 /** 以生效版本为草稿基线，统一提交供应商、模型和任务绑定。 */
 export default function SettingsPage() {
   const cache = useQueryClient()
+  const { token } = theme.useToken()
   const query = useQuery({ queryKey:key, queryFn:() => read<Settings>(path), retry:false })
   const [changes,setChanges] = useState<Draft>()
   const [editor,setEditor] = useState<Editor>()
@@ -182,13 +183,19 @@ export default function SettingsPage() {
           {!draft.providers.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无供应商" />}
           <Flex vertical gap="middle">
             {draft.providers.map(p => <Card key={p.id} size="small">
-              <Flex align="start" justify="space-between" gap="small" wrap>
-                <Flex vertical gap={4} style={{minWidth:0}}>
-                  <Typography.Text strong>{p.name}</Typography.Text>
-                  <Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>{protocols[p.protocol].label} · {p.endpoint}</Typography.Text>
-                  <Typography.Text type="secondary">API Key {p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}</Typography.Text>
+              <Flex align="start" justify="space-between" gap="small">
+                <Flex vertical gap={4} style={{minWidth:0, flex:1}}>
+                  <Flex align="center" gap={6} style={{minWidth:0}}>
+                    <Typography.Text strong ellipsis={{ tooltip:p.name }} style={{minWidth:0}}>{p.name}</Typography.Text>
+                    <Tooltip placement="bottom" title={`API Key ${p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}`}>
+                      <KeyOutlined aria-label={`API Key ${p.apiKey ? '待保存' : p.keyConfigured ? '已配置' : '未配置'}`}
+                        style={{ flexShrink:0, color: p.apiKey ? token.colorWarning : p.keyConfigured ? token.colorSuccess : token.colorTextTertiary }} />
+                    </Tooltip>
+                  </Flex>
+                  <Typography.Text type="secondary" style={{display:'block'}}
+                    ellipsis={{ tooltip:`${protocols[p.protocol].label} · ${p.endpoint}` }}>{protocols[p.protocol].label} · {p.endpoint}</Typography.Text>
                 </Flex>
-                <Flex align="center">
+                <Flex align="center" wrap={false} style={{flexShrink:0}}>
                   {action('编辑供应商',<EditOutlined />,() => setEditor({type:'provider',provider:p}))}
                   <Popconfirm placement="bottom" title="移除此供应商、所属模型和绑定？" onConfirm={() => removeProvider(p.id)}>
                     <Button type="text" disabled={save.isPending} danger icon={<DeleteOutlined />} aria-label="移除供应商" />
@@ -198,8 +205,8 @@ export default function SettingsPage() {
                 </Flex>
               </Flex>
               {draft.models.filter(m => m.providerId===p.id).map(m => <Flex key={m.id} align="center"
-                justify="space-between" gap="small" style={{marginTop:16}} wrap>
-                <Flex vertical gap={4}>
+                justify="space-between" gap="small" style={{marginTop:16}}>
+                <Flex vertical gap={4} style={{minWidth:0, flex:1}}>
                   <Flex align="center" gap="small" wrap>
                     <Typography.Text strong>{m.label}</Typography.Text>
                     <CapabilityToggle checks={m.capabilities} expanded={openModels.includes(m.id)}
@@ -221,7 +228,7 @@ export default function SettingsPage() {
                   {openModels.includes(m.id) && <CheckTags checks={m.capabilities} disabled={save.isPending}
                     testing={testing[m.id]} onTest={kind => testCapabilities(p,m,[kind])} />}
                 </Flex>
-                <Flex>
+                <Flex wrap={false} style={{flexShrink:0}}>
                   {!m.capabilities.length && <Button size="small" disabled={save.isPending}
                     onClick={() => setEditor({type:'model',provider:p,model:m})}>验证能力</Button>}
                   {action('编辑模型',<EditOutlined />,() => setEditor({type:'model',provider:p,model:m}))}
