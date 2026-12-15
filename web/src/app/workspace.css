@@ -23,6 +23,14 @@ body { margin: 0; background: #f5f5f5 }
   overflow-wrap: anywhere;
   min-height: 48px;
 }
+/* 个人档案吸顶时若高于视口，可在栏内滚动，避免底部卡片不可见。 */
+@media (min-width: 768px) {
+  .workspace-content .profile-details {
+    max-height: calc(100dvh - var(--page-panel-top) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 .workspace-breadcrumb { min-width: 0; overflow: hidden }
 .workspace-breadcrumb ol { flex-wrap: nowrap; margin: 0 }
 .workspace-breadcrumb li { white-space: nowrap }

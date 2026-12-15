@@ -5,6 +5,7 @@ import { EditOutlined, PlusOutlined, RightOutlined, PictureOutlined, UploadOutli
 import { core, kinds, type Item, type Target, sections, single, title, type Kind } from './model'
 import { ProfileDetails, ProfileRow } from './ProfileCards'
 import { PageHeader } from '../shared/Page'
+import { StickyPanel } from '../shared/StickyPanel'
 import Editor from './Editor'
 
 const { Title } = Typography
@@ -129,11 +130,13 @@ export function ProfilePage() {
         </Flex>
       </Col>
       <Col xs={24} md={10} lg={9}>
-        <Flex vertical gap={12}>
-          <Title level={2} style={{ margin: 0, fontSize: 20 }}>个人档案</Title>
-          <ProfileDetails identity={rows('identity')[0]?.data} summary={rows('summary')[0]?.data.text}
-            defaults={profile.displayDefaults} onOpen={open} />
-        </Flex>
+        <StickyPanel className="profile-details" minWidth={768}>
+          <Flex vertical gap={12}>
+            <Title level={2} style={{ margin: 0, fontSize: 20 }}>个人档案</Title>
+            <ProfileDetails identity={rows('identity')[0]?.data} summary={rows('summary')[0]?.data.text}
+              defaults={profile.displayDefaults} onOpen={open} />
+          </Flex>
+        </StickyPanel>
       </Col>
     </Row>
     {catalog && <CatalogDialog countOf={kind => rows(kind).length} onOpen={open}
