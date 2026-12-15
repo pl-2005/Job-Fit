@@ -6,6 +6,7 @@ import io.minio.errors.ErrorResponseException;
 import io.minio.errors.MinioException;
 import java.io.*;
 import java.net.URI;
+import java.time.Duration;
 import java.util.*;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Component;
 /** 封装 MinIO 对象读写并将存储异常转换为业务 API 错误。 */
 @Component
 class ObjectStore {
+    private static final int CONNECT_ATTEMPTS = 3;
+    private static final Duration CONNECT_RETRY_DELAY = Duration.ofSeconds(1);
     private final String bucket;
     private final MinioClient client;
 
@@ -31,11 +34,9 @@ class ObjectStore {
         if (!"https".equals(uri.getScheme()) && !Set.of("127.0.0.1", "localhost").contains(uri.getHost()))
             throw new IllegalStateException("私有 MinIO 需要 HTTPS");
         client = MinioClient.builder().endpoint(url).credentials(access, secret).build();
-        try {
-            client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
-        } catch (Exception e) {
-            throw new IllegalStateException("无法连接私有 MinIO 服务，请检查服务、地址和凭据", e);
-        }
+        new StartupProbe("私有 MinIO 服务", CONNECT_ATTEMPTS, CONNECT_RETRY_DELAY).verify(
+            () -> client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build()),
+            "无法连接私有 MinIO 服务，请检查服务、地址和凭据");
     }
 
     private ApiError.Failure unavailable() {
