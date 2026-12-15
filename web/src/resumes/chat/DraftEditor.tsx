@@ -5,6 +5,7 @@ import { writer } from '../../shared/api'
 import type { Draft } from '../agent/model'
 
 import { SectionFields } from '../SectionFields'
+import { DraftActionSlot } from './DraftActionSlot'
 
 export function DraftEditor({draft,languageId}:{draft:Draft;languageId:string}) {
   const [editing,setEditing] = useState<Draft>()
@@ -22,7 +23,10 @@ export function DraftEditor({draft,languageId}:{draft:Draft;languageId:string}) 
   return <Flex vertical gap="middle">
     <Flex align="center" justify="space-between">
       <Typography.Text type="secondary">当前稿 · 修订 {draft.revisionNo}</Typography.Text>
-      <Button onClick={()=>{save.reset();setEditing(draft)}}>手工编辑</Button>
+      <Flex align="center" gap="small">
+        <DraftActionSlot />
+        <Button onClick={()=>{save.reset();setEditing(draft)}}>手工编辑</Button>
+      </Flex>
     </Flex>
     {draft.sourceChanged && <Alert type="warning" title="引用资料已修改或移除，以下仍为保存时的内容。" />}
     {draft.body.sections.map(part=><section key={part.id}>

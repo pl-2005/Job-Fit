@@ -15,6 +15,7 @@ import { useResumeTask } from './useResumeTask'
 import { DraftEditor } from '../chat/DraftEditor'
 import { ConfirmWord } from '../documents/ConfirmWord'
 import { SessionPanel } from '../chat/SessionPanel'
+import { DraftActionProvider } from '../chat/DraftActionSlot'
 
 const back = {href:'#/resumes',label:'返回工作台'}
 
@@ -90,6 +91,7 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
     <Flex vertical gap="large">
       {!compareOpen && <TaskStatus agent={agent} />}
       {!resume.itemIds.length && <Alert type="warning" title="请在简历设置中选择用于起草的资料。" />}
+      <DraftActionProvider>
       <Row gutter={[24,24]}>
         <Col xs={24} lg={branch.revisionId?13:24}>
           <Card title={editing?'简历草稿':'简历初稿'} extra={pending.length===2 && <Button type="primary" disabled={!canGenerate}
@@ -122,6 +124,7 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
           </StickyPanel>
         </Col>}
       </Row>
+      </DraftActionProvider>
     </Flex>
     {resume.jobId && compareOpen && <AnalysisCompareModal
       job={job} jdRevisionId={jdRevisionId} analysisId={analysisId} analysis={analysis}

@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Collapse, Empty, Flex, Input, Select, Tag, Typography } from 'antd'
+import { Alert, Button, Empty, Flex, Input, Tag, Typography } from 'antd'
 import './conversation.css'
 import { CommentOutlined, SendOutlined } from '@ant-design/icons'
+import { LivePreview } from '../../shared/LivePreview'
 import { ApiError, writer } from '../../shared/api'
-import { SendRoute, useModelRoute } from '../../shared/SendRoute'
+import { useModelRoute } from '../../shared/SendRoute'
 import { TaskStatus } from '../agent/TaskStatus'
 import { useResumeTask } from '../agent/useResumeTask'
 import type { Draft } from '../agent/model'
 import { usePages, type Line, type Session, type Suggestion, type Turn } from './model'
 import { suggestionState, suggestionStatus, SuggestionModal } from './SuggestionModal'
+import { DraftAction } from './DraftActionSlot'
 
 export function Conversation({session,draft,resumeId}:{session:Session;draft:Draft;resumeId:string}) {
   const revisionRoute=useModelRoute(session.targetKind==='resume_language'?'resume_revise':'pdf_adjust')
@@ -17,11 +19,11 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const path='/sessions/'+session.id
   const inputKey='unsent:'+session.id
   const [text,setText]=useState(()=>sessionStorage.getItem(inputKey) ?? '')
-  const [scope,setScope]=useState<string[]>([])
   const [quotes,setQuotes]=useState<Line[]>([])
-  const [search,setSearch]=useState('')
   const [selected,setSelected]=useState<{item:Suggestion;turn:Turn}>()
+  const pendingSuggestionTask=useRef<string | undefined>(undefined)
   const [write,setWrite]=useState(writer)
+  const composing=useRef(false)
   const continuation=useRef<{intent:'revise'|'regenerate';text:string;revision:string;configRevision:number;taskId?:string}|null>(null)
   const cache=useQueryClient()
   const messages=usePages<Line>(path+'/messages')
@@ -29,12 +31,15 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const taskId=session.latestTurn?.taskId
   const agent=useResumeTask(resumeId,taskId,session.id)
   const task=agent.current
-  const liveReply=task && agent.previews[task.units[0]?.id]?.[0]?.text
+  const taskState=task?.state ?? session.latestTurn?.state
+  const liveItems=task && agent.previews[task.units[0]?.id]
+  const liveReply=liveItems?.[0]?.title==='' ? liveItems[0].text : undefined
+  const liveSuggestions=liveReply ? liveItems?.slice(1) : liveItems
   const generatingSuggestion=!!task && (task.purpose==='resume_revise' || task.purpose==='pdf_adjust') &&
     ['queued','running'].includes(task.state)
   const followReply=useRef(true)
   const busy=['awaiting_confirmation','queued','running','unknown','awaiting_input'].includes(
-    task?.state ?? session.latestTurn?.state ?? '')
+    taskState ?? '')
   const scroll=useRef<HTMLDivElement>(null)
   const previousHeight=useRef(0)
   const last=messages.rows[0]
@@ -52,17 +57,17 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
       if (!route && expectedConfigRevision==null) throw Error('目标模型不可用，请检查模型服务。')
       return write<Turn>(path+'/turns','POST',{
         intent,expectedConfigRevision:expectedConfigRevision ?? route!.configRevision,baseRevisionId:draft.id,...(intent==='revise'?{
-          message:text,sectionIds:scope,quotedMessageIds:quotes.map(m=>m.id),recallQuery:search.trim()||undefined,
+          message:text,quotedMessageIds:quotes.map(m=>m.id),
         }:{}),
       })
     },
     onSuccess:async turn=>{
       setWrite(()=>writer())
+      if (turn.intent!=='compress') pendingSuggestionTask.current=turn.taskId
       if (turn.intent==='compress' && continuation.current) continuation.current.taskId=turn.taskId
       if (turn.intent==='revise') {
         change('')
         setQuotes([])
-        setSearch('')
       }
       await cache.invalidateQueries({queryKey:['chat']})
     },
@@ -80,6 +85,18 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   })
 
   useEffect(()=>{
+    if (taskId && (taskState==='queued' || taskState==='running'))
+      pendingSuggestionTask.current=taskId
+  },[taskId,taskState])
+
+  useEffect(()=>{
+    if (!latest || latest.taskId!==pendingSuggestionTask.current || latest.state!=='completed') return
+    pendingSuggestionTask.current=undefined
+    const item=latest.suggestions.find(suggestion=>suggestion.state==='pending' || suggestion.state==='stale')
+    if (item) setSelected({item,turn:latest})
+  },[latest,taskId,taskState])
+
+  useEffect(()=>{
     const next=continuation.current
     if (!next || !task || task.id!==next.taskId || send.isPending || busy) return
     continuation.current=null
@@ -88,8 +105,8 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
 
   useLayoutEffect(()=>{
     const el=scroll.current
-    if (liveReply && el && followReply.current) el.scrollTop=el.scrollHeight
-  },[liveReply])
+    if (liveItems?.length && el && followReply.current) el.scrollTop=el.scrollHeight
+  },[liveItems])
 
   useLayoutEffect(()=>{
     const el=scroll.current
@@ -154,28 +171,35 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
           <Typography.Text type="secondary">{task?.units[0]?.route?.modelName} · 正在回复</Typography.Text>
           <p className="chat-bubble">{liveReply}</p>
         </>}
-        {generatingSuggestion && <Button loading>修改建议生成中</Button>}
+        {generatingSuggestion && (liveSuggestions?.length ?
+          <LivePreview items={liveSuggestions} label="修改建议预览" /> :
+          <Button loading>修改建议生成中</Button>)}
       </div>}
     </div>
     {problem && <Alert type="error" title={problem.message} />}
-    {latest?.context.recallStatus==='no_match' && <Alert type="info" title="没有找到对应片段，请直接引用原消息。" />}
     <TaskStatus key={taskId} agent={agent} />
-    <Collapse size="small" items={[{key:'scope',label:scope.length?'已选 '+scope.length+' 个段落':'改稿范围与历史查找',children:
-      <Flex vertical gap="small">
-        <Select mode="multiple" allowClear placeholder="默认全文" value={scope} onChange={setScope}
-          options={draft.body.sections.map((s,i)=>({value:s.id,label:(i+1)+' · '+(s.title || s.text.slice(0,24))}))} />
-        <Input placeholder="从本会话查找原文关键词" value={search} maxLength={2000} onChange={e=>setSearch(e.target.value)} />
-        <Button disabled={busy || send.isPending || !revisionRoute.data} onClick={()=>send.mutate({intent:'regenerate'})}>重新起草全文</Button>
-      </Flex>}]} />
     {!!quotes.length && <Flex gap="small" wrap>{quotes.map(m=><Tag key={m.id} closable onClose={()=>setQuotes(quotes.filter(q=>q!==m))}>
       引用 {m.seq} · {m.text.slice(0,16)}</Tag>)}</Flex>}
     <Input.TextArea placeholder={session.targetKind==='pdf_draft'?'例如，将段距缩小到 6 pt，精简项目描述':'例如，精简项目描述，突出我的具体贡献'}
       aria-label="改稿要求" value={text}
-      disabled={send.isPending} maxLength={30000} onChange={e=>change(e.target.value)} autoSize={{minRows:3,maxRows:8}} />
-    <SendRoute route={revisionRoute.data} loading={revisionRoute.isFetching} />
-    <SendRoute label="上下文压缩模型" route={compressionRoute.data} loading={compressionRoute.isFetching} />
+      disabled={send.isPending} maxLength={30000} onChange={e=>change(e.target.value)} autoSize={{minRows:3,maxRows:8}}
+      onCompositionStart={()=>{composing.current=true}}
+      onCompositionEnd={()=>{composing.current=false}}
+      onKeyDown={e=>{
+        if (e.key!=='Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+        if (composing.current || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        if (!busy && !send.isPending && text.trim() && revisionRoute.data) send.mutate({intent:'revise'})
+      }} />
     <Flex wrap gap="small" justify="space-between">
-      <Button disabled={busy || send.isPending || !last || !compressionRoute.data} onClick={()=>send.mutate({intent:'compress'})}>压缩上下文</Button>
+      <Flex gap="small" wrap>
+        <Button disabled={busy || send.isPending || !last || !compressionRoute.data} onClick={()=>send.mutate({intent:'compress'})}>压缩上下文</Button>
+        <DraftAction fallback={
+          <Button disabled={busy || send.isPending || !revisionRoute.data} onClick={()=>send.mutate({intent:'regenerate'})}>重新起草全文</Button>
+        }>
+          <Button disabled={busy || send.isPending || !revisionRoute.data} onClick={()=>send.mutate({intent:'regenerate'})}>重新起草全文</Button>
+        </DraftAction>
+      </Flex>
       <Button type="primary" icon={<SendOutlined />} disabled={busy || !text.trim() || !revisionRoute.data} loading={send.isPending}
         onClick={()=>send.mutate({intent:'revise'})}>发送</Button>
     </Flex>
