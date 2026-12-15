@@ -16,13 +16,13 @@ from pydantic import BaseModel, Field
 
 if __package__:
     from .observability import attempt, capture, record_error, span
-    from . import import_tasks, interview
+    from . import import_tasks, interview, live
     from .resume_agent import run_resume
     from .config import agent_config
     from .model_settings import protocols, registry
 else:
     from observability import attempt, capture, record_error, span
-    import import_tasks, interview
+    import import_tasks, interview, live
     from resume_agent import run_resume
     from config import agent_config
     from model_settings import protocols, registry
@@ -60,6 +60,11 @@ class Submit(BaseModel):
 @router.get("/routes/{purpose}")
 def route(purpose: Purpose):
     return registry.resolve(purpose)
+
+
+@router.get("/live/{task}")
+async def live_updates(task: UUID, after: int = 0):
+    return live.updates(task, after)
 
 
 def database():
@@ -136,6 +141,7 @@ class Execution:
     """各用途共用材料读取、路由校验与发送授权。"""
     def __init__(self, request: Submit, client: httpx.Client):
         self.request = request
+        self.preview = live.Preview(request)
         self.model_called = False
         self.client = client
         self.url = config["BUSINESS_URL"].rstrip("/") + "/internal/v1/business/executions/" + str(request.attemptId)
@@ -169,6 +175,9 @@ class Execution:
         if current != dict(params, route=self.target):
             raise ValueError("authorization changed")
         key = registry.resolve(self.request.operation, self.target)
+        if self.request.operation not in ("evidence_lookup", "chat_compress", "ocr"):
+            self.preview.start()
+            options["on_delta"] = self.preview.delta
         first_call = not self.model_called
         self.model_called = True
         try:
@@ -186,8 +195,11 @@ class Execution:
 
 def run(request):
     """执行一次已接收的尝试，传输异常时保留结果未知的状态。"""
-    with attempt(request) as metadata:
-        execute(request, metadata)
+    try:
+        with attempt(request) as metadata:
+            execute(request, metadata)
+    finally:
+        live.discard(request.attemptId)
 
 
 def execute(request, metadata):
@@ -279,6 +291,7 @@ def poll(attempt: UUID):
 
 @router.delete("/executions/{attempt}/payload")
 def cleanup(attempt: UUID):
+    live.discard(attempt)
     initialize()
     with database() as db:
         db.execute("update import_execution set snapshot=snapshot-'output'-'pause',cleared=true where id=%s",(attempt,))

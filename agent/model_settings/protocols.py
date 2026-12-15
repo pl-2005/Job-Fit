@@ -12,6 +12,8 @@ from time import monotonic
 
 import httpx
 
+from . import streaming
+
 if "." in __package__:
     from ..observability import capture, model_call, span
 else:
@@ -55,7 +57,7 @@ def headers(protocol, key):
 
 
 def generate(client, route, key, instructions, text="", *, image=None, media=None, structured=False, tool=False,
-             timeout=None):
+             timeout=None, on_delta=None):
     """按选定协议发送模型请求，并提取调用方所需的文本、结构化内容或工具参数。"""
     protocol = route["protocol"]
     payload = {"model": route["upstreamModelId"]}
@@ -118,7 +120,16 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
             payload["input"] = [{"role": "user", "content": [part]}]
         else:
             payload["messages"][-1]["content"] = [part]
+    if on_delta is not None:
+        payload["stream"] = True
+        if protocol == "openai_chat_completions":
+            payload["stream_options"] = {"include_usage": True}
     with model_call(route, instructions, payload, key) as record:
+        if on_delta is not None:
+            result = streaming.request(client, route["endpoint"] + path, headers(protocol, key),
+                                       payload, timeout, protocol, on_delta)
+            record(result)
+            return _parse(result, protocol, tool, functions)
         result = client.post(route["endpoint"] + path, headers=headers(protocol, key), json=payload,
                              timeout=timeout).raise_for_status()
         try:

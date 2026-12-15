@@ -4,6 +4,7 @@ import { Alert, Button, Card, Col, Empty, Flex, Row, Tabs } from 'antd'
 import { useDirectory, type Job } from '../../jobs/model'
 import { read } from '../../shared/api'
 import { Loading, PageHeader } from '../../shared/Page'
+import { LivePreview } from '../../shared/LivePreview'
 import { SendRoute, useModelRoute } from '../../shared/SendRoute'
 import { StickyPanel } from '../../shared/StickyPanel'
 import type { Resume } from '../model'
@@ -41,6 +42,8 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
   const [compareOpen,setCompareOpen]=useState(()=>!!resume.jobId && pending.length===branches.length)
   const [generating,setGenerating]=useState<Language[] | null>(null)
   const branch=branches.find(b=>b.id===selected) ?? branches[0]
+  const generatingUnit=agent.current?.purpose==='resume_generate' &&
+    agent.current.units.find(unit=>unit.target.language===branch.language && ['queued','running'].includes(unit.state))
   const draft=useQuery({
     queryKey:['resumes','draft',branch.id,branch.revisionId],enabled:!!branch.revisionId,
     queryFn:()=>read<Draft>('/resume-languages/'+branch.id+'/draft'),
@@ -64,6 +67,8 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
   const generate = (languages:Language[]) => {
     if (!canGenerate || !languages.length) return
     setGenerating(languages)
+    const target = branches.find(item=>item.language===languages[0])
+    if (languages.length===1 && target) setSelected(target.id)
     agent.start('resume_generate',{
       languages,expectedConfigRevision:generation.data!.configRevision,analysisId:current?.id,expectedJdRevisionId:jdRevisionId ?? undefined,
     })
@@ -95,7 +100,11 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
               items={branches.map(item=>({
                 key:item.id,label:labels[item.language]+(item.revisionId?' · 已保存':''),
               }))} />
-            {!branch.revisionId ?
+            {generatingUnit && !branch.revisionId ?
+              agent.previews[generatingUnit.id] ?
+                <LivePreview label={labels[branch.language]+'初稿'} items={agent.previews[generatingUnit.id]} /> :
+                <Alert type="info" title={'正在起草'+labels[branch.language]+'简历…'} /> :
+            !branch.revisionId ?
               <Empty description={waiting?'请先补充或跳过缺口':reviewing?'请发送或跳过待发送任务':
                   resume.jobId && !current?'请先分析 JD':'已选 '+resume.itemIds.length+' 条资料'}>
                   <Button disabled={!canGenerate} type="primary" onClick={()=>generate([branch.language])}>

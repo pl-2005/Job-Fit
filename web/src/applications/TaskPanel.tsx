@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Flex } from 'antd'
 import { read } from '../shared/api'
+import { LivePreview } from '../shared/LivePreview'
 import { useTask, type Task } from '../shared/useTask'
 import { useCommand } from '../shared/useCommand'
+import type { Material } from './model'
 import { Loading } from '../shared/Page'
 import { SendRoute, useModelRoute, type ModelRoute } from '../shared/SendRoute'
 
@@ -27,7 +29,7 @@ function Confirm({id,done}:{id:string;done:(t:Task)=>void}) {
 }
 
 const labels:Record<string,string>={retry:'重试',reconcile:'查询原尝试',retry_unknown:'重新发送',cancel:'放弃归档'}
-export function TaskPanel({id}:{id:string}) {
+export function TaskPanel({id,materials}:{id:string;materials?:Material[]}) {
   const query=useTask(id)
   const task=query.data
   const cache=useQueryClient()
@@ -45,6 +47,8 @@ export function TaskPanel({id}:{id:string}) {
   return <Flex vertical gap="small">
     {task.units.some(u=>['running','queued'].includes(u.state)) &&
       <Alert showIcon title={task.purpose==='application_archive'?'正在归档，全部文件校验通过后发布':'正在整理本轮素材'} />}
+    {task.units.map((unit,index)=><LivePreview key={unit.id} items={query.previews[unit.id]}
+      label={materials?.find(m=>m.id===unit.target.id)?.title ?? '素材 '+(index+1)+' 的面试题'} />)}
     {task.units.map((u,i)=>u.error && <RetryActions key={u.id} unit={u}
       title={(task.units.length>1?'素材 '+(i+1)+' · ':'')+u.error.message} busy={action.isPending}
       act={(value,expectedConfigRevision)=>action.mutate({

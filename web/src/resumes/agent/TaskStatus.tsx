@@ -1,5 +1,6 @@
 import { Alert, Button, Collapse, Flex, Spin, Tag } from 'antd'
 import { useQuery } from '@tanstack/react-query'
+import { LivePreview } from '../../shared/LivePreview'
 import { SendRoute } from '../../shared/SendRoute'
 import { read } from '../../shared/api'
 import { Confirmation } from './Confirmation'
@@ -13,7 +14,7 @@ export const states: Record<string,string> = {
 }
 const reasons: Record<string,string> = {sufficient:'证据充分',needs_user:'待补材料',budget_exhausted:'已达三次上限',skipped:'已跳过缺口'}
 
-export function TaskStatus({agent}: {agent:ReturnType<typeof useResumeTask>}) {
+export function TaskStatus({agent,inlinePreview=true}: {agent:ReturnType<typeof useResumeTask>;inlinePreview?:boolean}) {
   const {current,busy,error,active,act} = agent
   const log = useQuery({
     queryKey:['run-log',current?.id,current?.version],
@@ -30,6 +31,8 @@ export function TaskStatus({agent}: {agent:ReturnType<typeof useResumeTask>}) {
           {u.target.language && labels[u.target.language]+' · '}{states[u.state]}
         </Tag>)}
       </Flex>
+      {inlinePreview && (current.purpose==='job_analyze' || current.purpose==='evidence_lookup') &&
+        <LivePreview items={agent.previews[current.units[0].id]} label={steps[current.purpose]} />}
       {current.units.map(u => u.waitingFor && <Supplement key={u.id} unit={u} busy={busy} act={act} />)}
       {current.state==='awaiting_input' && error && <Flex>
         <Button onClick={()=>agent.close(true)}>退出本次补查</Button>

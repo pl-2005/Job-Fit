@@ -3,6 +3,7 @@ import { Alert, Button, Dropdown, Empty, Flex, Modal, Tag, Tooltip, Typography }
 import { DownOutlined } from '@ant-design/icons'
 import type { Job } from '../../jobs/model'
 import { SendRoute, useModelRoute, type ModelRoute } from '../../shared/SendRoute'
+import { LivePreview } from '../../shared/LivePreview'
 import { Loading } from '../../shared/Page'
 import { EvidencePanel } from './EvidencePanel'
 import { states, TaskStatus } from './TaskStatus'
@@ -49,8 +50,8 @@ export function AnalysisCompareModal({
   const requirements = current?.requirements ?? []
   const supported = requirements.filter(r=>r.evidence.length>0).length
   const gaps = requirements.filter(r=>r.gap).length
+  const task = agent.current
   const taskStatus = (() => {
-    const task = agent.current
     if (task) return `${steps[task.purpose as Purpose] ?? task.purpose} · ${states[task.state] ?? task.state}`
     if (current) return '分析就绪'
     if (analysisId) return '待分析'
@@ -143,11 +144,16 @@ export function AnalysisCompareModal({
           <div className="compare-task-line">
             <Typography.Text type="secondary">任务状态：{taskStatus}</Typography.Text>
           </div>
-          <TaskStatus agent={agent} />
+          <TaskStatus agent={agent} inlinePreview={false} />
         </div>
       </div>
       <div className="compare-stage">
-        {current && hasJd ? <EvidencePanel analysis={current} /> : <>
+        {Object.keys(agent.previews).length>0 && task ?
+          <div className="compare-scroll">
+            {task.units.map(unit=><LivePreview key={unit.id} items={agent.previews[unit.id]}
+              label={unit.target.language?labels[unit.target.language]+'初稿':steps[task.purpose as Purpose]} />)}
+          </div> :
+        current && hasJd ? <EvidencePanel analysis={current} /> : <>
           <div className="compare-head-row">
             <div className="compare-head-cell">JD 分析 · 岗位要求</div>
             <div className="compare-head-cell">证据匹配 · 个人资料</div>

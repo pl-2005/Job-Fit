@@ -49,6 +49,7 @@ def run_resume(execution):
     if req.input["kind"] != req.operation:
         raise ValueError("input mismatch")
     params = req.input["params"]
+    preview = getattr(execution, "preview", None)
     docs = {}
     for ref in req.materials:
         if req.operation == "evidence_lookup" and ref.kind == "fact":
@@ -74,6 +75,8 @@ def run_resume(execution):
             prompt += "额度已用完，停止调用工具，按已有结果输出 JSON。"
         text = encode(dict(requirements=docs["summary"][0], supplements=docs.get("user_input", []),
                            history=state["history"], remaining=remaining))
+        if preview and not state["history"]:
+            preview.step("正在匹配证据", f"共 {len(docs['summary'][0])} 条岗位要求")
         answer = execution.send(prompt, text, tool=TOOLS if remaining else False, structured=not remaining)
         if isinstance(answer, tuple):
             return {"call": answer}
@@ -84,6 +87,8 @@ def run_resume(execution):
             if requirement["id"] not in cited | gaps:
                 results["gaps"].append(dict(requirementId=requirement["id"], reason="请补充可以核实该要求的相关经历。"))
         results["stopReason"] = ("budget_exhausted" if not remaining else "needs_user") if results["gaps"] else "sufficient"
+        if preview:
+            preview.step("已完成匹配", f"找到 {len(cited)} 项依据，{len(results['gaps'])} 项待补充")
         return {"result": results}
 
     def lookup(state):
@@ -97,6 +102,12 @@ def run_resume(execution):
             capture("outputs", reply)
             if reply["callId"] != payload["callId"]:
                 raise ValueError("tool reply mismatch")
+        if preview:
+            if name == "search_confirmed_experiences":
+                query = "、".join(args["keywords"])
+                preview.step(f"检索「{query}」", f"命中 {len(reply['data']['matches'])} 条经历")
+            else:
+                preview.step("已读取经历详情", "正在核对岗位要求")
         entry = dict(name=name, arguments=args, data=reply["data"])
         return {"history": [*state["history"], entry], "remaining": reply["remaining"]}
 

@@ -49,7 +49,12 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
   })
   const active = !!current?.units.some(u=>u.state==='running' || u.state==='queued')
   useEffect(() => {
-    if (!current || active) return
+    if (!current) return
+    if (active) {
+      if (current.purpose==='resume_generate' && current.units.some(unit=>unit.state==='completed'))
+        void cache.invalidateQueries({queryKey:['resumes','work',resumeId]})
+      return
+    }
     if (sessionId) {
       void cache.invalidateQueries({queryKey:['chat']})
       return
@@ -59,7 +64,7 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
   },[current,active,cache,resumeId,sessionId])
 
   return {
-    current, busy:command.isPending, active, error:command.error?.message || task.error?.message,
+    current, previews:task.previews, busy:command.isPending, active, error:command.error?.message || task.error?.message,
     close:(forget=false)=>{
       command.reset()
       if (forget && !sessionId) { localStorage.removeItem(key);setId(undefined) }

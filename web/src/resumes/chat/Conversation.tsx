@@ -28,6 +28,10 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const taskId=session.latestTurn?.taskId
   const agent=useResumeTask(resumeId,taskId,session.id)
   const task=agent.current
+  const liveReply=task && agent.previews[task.units[0]?.id]?.[0]?.text
+  const generatingSuggestion=!!task && (task.purpose==='resume_revise' || task.purpose==='pdf_adjust') &&
+    ['queued','running'].includes(task.state)
+  const followReply=useRef(true)
   const busy=['awaiting_confirmation','queued','running','unknown','awaiting_input'].includes(
     task?.state ?? session.latestTurn?.state ?? '')
   const scroll=useRef<HTMLDivElement>(null)
@@ -83,6 +87,11 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
 
   useLayoutEffect(()=>{
     const el=scroll.current
+    if (liveReply && el && followReply.current) el.scrollTop=el.scrollHeight
+  },[liveReply])
+
+  useLayoutEffect(()=>{
+    const el=scroll.current
     if (!el) return
     el.scrollTop=el.scrollHeight-previousHeight.current
     previousHeight.current=0
@@ -112,7 +121,11 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
   const problem=messages.error || turns.error || send.error
   return <Flex className="chat-conversation" vertical gap="small">
     <div ref={scroll} className="chat-history" role="log" aria-live="polite"
-      onScroll={e=>{if (e.currentTarget.scrollTop<8) older()}}>
+      onScroll={e=>{
+        const el=e.currentTarget
+        followReply.current=el.scrollHeight-el.scrollTop-el.clientHeight<48
+        if (el.scrollTop<8) older()
+      }}>
       {messages.hasNextPage && <Button type="link" loading={messages.isFetchingNextPage} onClick={older}>更早的消息</Button>}
       {!last && <Empty image={<CommentOutlined style={{fontSize:46}} />} styles={{image:{height:52}}}
         description="从左侧当前稿开始对话" />}
@@ -131,6 +144,13 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft:Dra
             item={item} turn={turn} draft={draft} restart={()=>change(turn.requestText)} hasInput={!!text} />)}
         </div>
       })}
+      {(liveReply || generatingSuggestion) && <div className="chat-message assistant" aria-busy="true">
+        {liveReply && <>
+          <Typography.Text type="secondary">{task?.units[0]?.route?.modelName} · 正在回复</Typography.Text>
+          <p className="chat-bubble">{liveReply}</p>
+        </>}
+        {generatingSuggestion && <Button loading>修改建议生成中</Button>}
+      </div>}
     </div>
     {problem && <Alert type="error" title={problem.message} />}
     {latest?.context.recallStatus==='no_match' && <Alert type="info" title="没有找到对应片段，请直接引用原消息。" />}

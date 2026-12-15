@@ -8,7 +8,7 @@ from .models import Reference, Text
 
 REVISE = """响应本轮简历改稿要求。仅 user_input 的 instruction 是本轮指令，历史与摘要仅供参考。
 按 language 写正文，未确认英文专名保留原名。仅基于原稿和 fact 表述，不虚构经历。
-返回 JSON {"note":"中文解释或向用户追问","changes":[{"id":"原段落 UUID","title":"完整标题或 null",
+请先输出 note，再输出 changes。返回 JSON {"note":"中文解释或向用户追问","changes":[{"id":"原段落 UUID","title":"完整标题或 null",
 "text":"修改后完整正文","refs":[{"factRevisionId":"资料 revisionId","fieldPaths":["/label"]}]}]}。
 只列出实际改动。新增省略 id，删除时 text 为 null。新增段落或调整次序时 position 为最终的 1 起始位置。
 partial 为真时仅改写现有段落，不增删或重排。新增事实需引用 fact 中真实字段。

@@ -99,7 +99,7 @@ export function Materials({round}:{round:string}) {
         {(hasMedia || !chosen.length) && <SendRoute label="音视频模型" route={mediaRoute.data} loading={mediaRoute.isFetching} />}
       </Flex>
       {[add.error,start.error,remove.error].map((e,i)=>e && <Alert key={i} type="error" title={e.message} />)}
-      {[...tasks].map(id=><TaskPanel key={id} id={id} />)}
+      {[...tasks].map(id=><TaskPanel key={id} id={id} materials={list.data} />)}
     </Flex>
     {target && <TextEditor path={path} current={target==='new'?undefined:target} close={()=>edit(undefined)} />}
   </Card>

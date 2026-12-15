@@ -8,6 +8,7 @@ import { PageHeader } from '../../shared/Page'
 import { activeBatch, importUrl, position, reviewUrl, sourceName, type Batch, type Unit } from './model'
 import { useBatch, useBatchChange } from './queries'
 import { SendRoute, useModelRoute } from '../../shared/SendRoute'
+import { LivePreview } from '../../shared/LivePreview'
 import { useTask, type Task } from '../../shared/useTask'
 import { useCommand } from '../../shared/useCommand'
 import { RetryUnit } from './RetryUnit'
@@ -89,6 +90,7 @@ function Sources({ batch }: { batch: Batch }) {
     {(task.error || task.data?.units[0]?.error) &&
       <Alert type="error" title={task.error?.message || task.data?.units[0]?.error?.message} />}
     {sending && <Alert type="info" title="正在处理在线任务" />}
+    {taskId && <LivePreview newestFirst items={task.previews[taskId]} label={task.data?.purpose==='ocr'?'扫描页识别':'资料提取'} />}
     {!!scans.length && <Flex gap="small" wrap align="center">
       <Button disabled={sending || !ocr.data} onClick={()=>send.mutate({
         path:'/tasks',method:'POST',body:{purpose:'ocr',batchId:batch.id,unitIds:scans,
