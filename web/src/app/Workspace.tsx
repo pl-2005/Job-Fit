@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout, Menu, Tooltip, Typography, theme } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { FileTextOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, MoonOutlined,
-  ScheduleOutlined, SettingOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
+import { FileTextOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined,
+  ScheduleOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons'
 import { GlobalChat } from './GlobalChat'
+import { ThemeSwitch } from './ThemeSwitch'
 import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
 import { usePhotos } from '../profile/photos/queries'
@@ -98,9 +99,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
               style={{ minWidth: 0 }} />
           </Flex>
           <Flex align="center" gap="small">
-            <Tooltip title={dark ? '浅色主题' : '暗黑主题'}>
-              <Button aria-label="切换主题" type="text" onClick={toggleTheme} icon={dark ? <SunOutlined /> : <MoonOutlined />} />
-            </Tooltip>
+            <ThemeSwitch dark={dark} onChange={toggleTheme} />
           </Flex>
         </Flex>
       </Layout.Header>
