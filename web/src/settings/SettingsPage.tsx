@@ -36,7 +36,7 @@ export default function SettingsPage() {
     onSuccess: result => {
       cache.setQueryData(key,result)
       setChanges(undefined)
-      cache.removeQueries({ queryKey:['sendPreview'] })
+      void cache.invalidateQueries({queryKey:['model-route']})
     },
     onError: () => cache.invalidateQueries({queryKey:key}),
   })
@@ -51,7 +51,7 @@ export default function SettingsPage() {
     onSuccess: result => {
       cache.setQueryData(key,result)
       setTasksError('')
-      cache.removeQueries({ queryKey:['sendPreview'] })
+      void cache.invalidateQueries({queryKey:['model-route']})
     },
     onError: () => cache.invalidateQueries({queryKey:key}),
   })

@@ -4,6 +4,7 @@ import { Alert, Button, Card, Col, Empty, Flex, Row, Tabs } from 'antd'
 import { useDirectory, type Job } from '../../jobs/model'
 import { read } from '../../shared/api'
 import { Loading, PageHeader } from '../../shared/Page'
+import { SendRoute, useModelRoute } from '../../shared/SendRoute'
 import { StickyPanel } from '../../shared/StickyPanel'
 import type { Resume } from '../model'
 import { AnalysisCompareModal, type GenerateOption } from './AnalysisCompareModal'
@@ -46,7 +47,8 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
   })
   const waiting = agent.current?.state==='awaiting_input'
   const reviewing = agent.current?.state==='awaiting_confirmation'
-  const canGenerate = !busy && !waiting && !reviewing && (!resume.jobId || !!current) && !!resume.itemIds.length
+  const generation = useModelRoute('resume_generate', pending.length>0)
+  const canGenerate = !!generation.data && !busy && !waiting && !reviewing && (!resume.jobId || !!current) && !!resume.itemIds.length
   useEffect(() => {
     if (!generating) return
     const ready = generating.every(language => branches.some(b=>b.language===language && b.revisionId))
@@ -63,7 +65,7 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
     if (!canGenerate || !languages.length) return
     setGenerating(languages)
     agent.start('resume_generate',{
-      languages,analysisId:current?.id,expectedJdRevisionId:jdRevisionId ?? undefined,
+      languages,expectedConfigRevision:generation.data!.configRevision,analysisId:current?.id,expectedJdRevisionId:jdRevisionId ?? undefined,
     })
   }
   const generateOptions: GenerateOption[] = [
@@ -75,7 +77,7 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
     }] : []),
   ]
   return <>
-    <PageHeader title={resume.title} back={back} hint="分析和起草前可核对资料。简历对话直接发送至绑定模型，采纳建议后才会修改草稿。">
+    <PageHeader title={resume.title} back={back} hint="分析、起草和改稿会发送至各操作旁显示的模型。">
       {resume.jobId && <Button onClick={()=>setCompareOpen(true)}>岗位要求与依据</Button>}
       <Button href={'#/resumes/'+id}>简历设置</Button>
       {editing && <Button href={'#/resumes/'+id+'/finals'}>定稿与版本</Button>}
@@ -87,13 +89,14 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
         <Col xs={24} lg={branch.revisionId?13:24}>
           <Card title={editing?'简历草稿':'简历初稿'} extra={pending.length===2 && <Button type="primary" disabled={!canGenerate}
             onClick={()=>generate(pending.map(b=>b.language))}>生成中英文初稿</Button>}>
+            {!branch.revisionId && <SendRoute route={generation.data} loading={generation.isFetching} />}
             <Tabs activeKey={branch.id}
               onChange={key=>{setSelected(key);localStorage.setItem(languageKey,key)}}
               items={branches.map(item=>({
                 key:item.id,label:labels[item.language]+(item.revisionId?' · 已保存':''),
               }))} />
             {!branch.revisionId ?
-              <Empty description={waiting?'请先补充或跳过缺口':reviewing?'请核对发送范围或取消发送':
+              <Empty description={waiting?'请先补充或跳过缺口':reviewing?'请发送或跳过待发送任务':
                   resume.jobId && !current?'请先分析 JD':'已选 '+resume.itemIds.length+' 条资料'}>
                   <Button disabled={!canGenerate} type="primary" onClick={()=>generate([branch.language])}>
                     生成{labels[branch.language]}初稿
@@ -114,7 +117,7 @@ function Workspace({resume,job}:{resume:Resume;job?:Job}) {
     {resume.jobId && compareOpen && <AnalysisCompareModal
       job={job} jdRevisionId={jdRevisionId} analysisId={analysisId} analysis={analysis}
       agent={agent} busy={busy} hasItems={!!resume.itemIds.length}
-      generateOptions={generateOptions} canGenerate={canGenerate}
+      generation={generation} generateOptions={generateOptions} canGenerate={canGenerate}
       onGenerate={generate} onClose={()=>setCompareOpen(false)} />}
   </>
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Alert, Button, Checkbox, Flex, Form, Input, Modal } from 'antd'
+import { SendRoute } from '../../shared/SendRoute'
 import type { Task } from '../../shared/useTask'
 
 type Unit = Task['units'][number]
 type Entry = {text:string;save?:boolean;title?:string}
 
 export function Supplement({unit,busy,act}:{
-  unit:Unit;busy:boolean;act:(unitId:string,action:string,answers?:object[])=>void
+  unit:Unit;busy:boolean;act:(unitId:string,action:string,answers?:object[],expectedConfigRevision?:number)=>void
 }) {
   const [open,setOpen] = useState(false)
   const [form] = Form.useForm<Entry>()
@@ -17,7 +18,7 @@ export function Supplement({unit,busy,act}:{
     act(unit.id,'resume',[{
       questionId:waiting.questions[question].id,text:text.trim(),saveAsFact:!!save,
       factDraft:save?{kind:'project',data:{title:title!.trim(),facts:[text.trim()]}}:undefined,
-    }])
+    }],unit.route?.configRevision)
     setOpen(false)
   }
   return <>
@@ -30,7 +31,8 @@ export function Supplement({unit,busy,act}:{
         <Flex><Button disabled={busy} onClick={()=>act(unit.id,'skip')}>跳过缺口，使用已有证据</Button></Flex>
       </Flex>} />
     <Modal open={open} zIndex={1100} title="补充材料" onCancel={()=>setOpen(false)} onOk={form.submit}
-      okText={save?'保存项目并预览发送':'预览发送'}>
+      okButtonProps={{disabled:busy || !unit.route}} okText={save?'保存项目并发送':'发送补充说明'}>
+      <SendRoute route={unit.route} />
       <Form form={form} layout="vertical" onFinish={submit}>
         <Form.Item label={waiting.questions[question]?.prompt} name="text"
           rules={[{required:true,whitespace:true,message:'请填写说明'}]}

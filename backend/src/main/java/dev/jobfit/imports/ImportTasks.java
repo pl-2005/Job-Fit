@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** 协调导入任务的预览确认、异步调度和结果接纳。 */
 @Service
 public class ImportTasks {
-    public record Request(String purpose, UUID batchId, List<UUID> unitIds) {}
+    public record Request(String purpose, UUID batchId, List<UUID> unitIds, Integer expectedConfigRevision) {}
     record Material(UUID id,String kind,UUID revisionId,String label,String sha256,
                     Map<String,Object> locator,String previewText) {}
     record Preview(UUID id, UUID unitId, String purpose, Map<String,Object> route,
@@ -131,6 +131,10 @@ public class ImportTasks {
         }
         return tx.execute(s -> commands.execute("createTask",key,r,202,() -> {
             repo.lock(task.batchId).check(task.batchVersion);
+            if (r.expectedConfigRevision()!=null && !task.purpose.equals("import_parse")) {
+                AgentGateway.checkRevision(task.route,r.expectedConfigRevision());
+                task.transition("queued");
+            }
             repo.persist(task);
             return view(task);
         },View::id,ref -> view(task(json.readValue(ref,UUID.class)))));

@@ -2,6 +2,7 @@ package dev.jobfit.tasks;
 
 import dev.jobfit.imports.ImportTasks;
 import dev.jobfit.shared.agent.Decision;
+import dev.jobfit.shared.agent.AgentGateway;
 
 import dev.jobfit.applications.ReviewTasks;
 import java.util.*;
@@ -19,11 +20,20 @@ class TaskController {
     private final ResumeTasks resumes;
     private final ObjectMapper json;
     private final ReviewTasks reviews;
-    TaskController(ReviewTasks reviews,ImportTasks tasks,ResumeTasks resumes,ObjectMapper json) {
+    private final AgentGateway agent;
+    TaskController(ReviewTasks reviews,ImportTasks tasks,ResumeTasks resumes,ObjectMapper json,AgentGateway agent) {
+        this.agent = agent;
         this.reviews = reviews;
         this.tasks = tasks;
         this.resumes = resumes;
         this.json = json;
+    }
+
+    @GetMapping("/api/v1/tasks/model-route/{purpose}")
+    Object modelRoute(@PathVariable String purpose) {
+        if (!Set.of("ocr","import_extract","job_analyze","evidence_lookup","resume_generate","resume_revise",
+            "pdf_adjust","chat_compress","interview_text","interview_media").contains(purpose)) throw ApiError.missing();
+        return agent.route(purpose);
     }
 
     @PostMapping("/api/v1/tasks")
@@ -42,7 +52,7 @@ class TaskController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     Object act(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID taskId,@PathVariable UUID unitId,
                @RequestBody ResumeTasks.Action action) {
-        if (reviews.owns(taskId)) return reviews.act(key,taskId,unitId,action.expectedVersion(),action.action());
+        if (reviews.owns(taskId)) return reviews.act(key,taskId,unitId,action.expectedVersion(),action.action(),action.expectedConfigRevision());
         return resumes.act(key,taskId,unitId,action);
     }
 

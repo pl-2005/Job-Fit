@@ -6,6 +6,7 @@ import { Loading } from '../shared/Page'
 import { useCommand } from '../shared/useCommand'
 import type { Task } from '../shared/useTask'
 import { useRows, type Material } from './model'
+import { SendRoute, useModelRoute } from '../shared/SendRoute'
 import { TaskPanel } from './TaskPanel'
 
 function TextEditor({path,current,close}:{path:string;current?:Material;close:()=>void}) {
@@ -36,10 +37,22 @@ export function Materials({round}:{round:string}) {
   const list=useRows<Material>(path)
   const [target,edit]=useState<Material|'new'>()
   const [selected,pick]=useState<string[]>([])
-  const [auto,setAuto]=useState('')
+  const textRoute=useModelRoute('interview_text')
+  const mediaRoute=useModelRoute('interview_media')
+  const chosen=list.data?.filter(m=>selected.includes(m.id)) ?? []
+  const hasText=chosen.some(m=>m.kind==='text')
+  const hasMedia=chosen.some(m=>m.kind==='audio' || m.kind==='video')
+  const revision=(hasText?textRoute.data:mediaRoute.data)?.configRevision
+  const canSend=revision!=null && (!hasMedia || revision===mediaRoute.data?.configRevision)
   const cache=useQueryClient()
   const remove=useCommand('applications',()=>pick([]))
-  const start=useCommand<Task>('applications',t=>{setAuto(t.id);pick([])})
+  const start=useCommand<Task>('applications',t=>{cache.setQueryData(['task',t.id],t);pick([])})
+  function organize() {
+    if (!canSend) return
+    start.mutate({path:'/tasks',method:'POST',body:{
+      purpose:'interview_review',roundId:round,materialIds:chosen.map(m=>m.id),expectedConfigRevision:revision,
+    }},{onError:()=>{void cache.invalidateQueries({queryKey:['model-route']})}})
+  }
   const add=useMutation({mutationFn:async (files:File[])=>{
     const failures:string[]=[]
     for(const file of files) try {
@@ -57,7 +70,7 @@ export function Materials({round}:{round:string}) {
     </Upload>
   </Flex>}>
     <Flex vertical gap="middle">
-      <Typography.Text type="secondary">支持音频、带声视频、UTF-8 文本和图片。图片仅留作附件。逐项确认后才会发送到模型服务。</Typography.Text>
+      <Typography.Text type="secondary">支持音频、带声视频、UTF-8 文本和图片。图片仅留作附件。整理音视频时发送所选原件。</Typography.Text>
       {!list.data?<Loading queries={[list]} />:!list.data.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未添加素材" />}
       {list.data?.map(m=>{
         const url=m.file && contentUrl(m.file.id)
@@ -78,12 +91,15 @@ export function Materials({round}:{round:string}) {
         </Flex>
       })}
       <Flex gap="small" wrap align="center">
-        <Button type="primary" disabled={!selected.length} loading={start.isPending} onClick={()=>start.mutate({
-          path:'/tasks',method:'POST',body:{purpose:'interview_review',roundId:round,materialIds:selected}})}>整理所选素材（{selected.length}）</Button>
+        <Button type="primary" disabled={!canSend} loading={start.isPending} onClick={organize}>整理所选素材（{chosen.length}）</Button>
         <Typography.Link href="#/settings/models">模型服务</Typography.Link>
       </Flex>
+      <Flex gap="small" wrap>
+        {(hasText || !chosen.length) && <SendRoute label="文字模型" route={textRoute.data} loading={textRoute.isFetching} />}
+        {(hasMedia || !chosen.length) && <SendRoute label="音视频模型" route={mediaRoute.data} loading={mediaRoute.isFetching} />}
+      </Flex>
       {[add.error,start.error,remove.error].map((e,i)=>e && <Alert key={i} type="error" title={e.message} />)}
-      {[...tasks].map(id=><TaskPanel key={id} id={id} auto={id===auto} />)}
+      {[...tasks].map(id=><TaskPanel key={id} id={id} />)}
     </Flex>
     {target && <TextEditor path={path} current={target==='new'?undefined:target} close={()=>edit(undefined)} />}
   </Card>

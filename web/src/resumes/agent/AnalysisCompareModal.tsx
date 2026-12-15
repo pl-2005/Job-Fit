@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Dropdown, Empty, Flex, Modal, Tag, Tooltip, Typography } from 'antd'
 import { DownOutlined } from '@ant-design/icons'
 import type { Job } from '../../jobs/model'
+import { SendRoute, useModelRoute, type ModelRoute } from '../../shared/SendRoute'
 import { Loading } from '../../shared/Page'
 import { EvidencePanel } from './EvidencePanel'
 import { states, TaskStatus } from './TaskStatus'
@@ -25,7 +26,7 @@ export type GenerateOption = {
 
 export function AnalysisCompareModal({
   job, jdRevisionId, analysisId, analysis, agent, busy, hasItems,
-  generateOptions, canGenerate, onGenerate, onClose,
+  generation, generateOptions, canGenerate, onGenerate, onClose,
 }: {
   job?: Job
   jdRevisionId?: string | null
@@ -34,12 +35,15 @@ export function AnalysisCompareModal({
   agent: Agent
   busy: boolean
   hasItems: boolean
+  generation: { data?:ModelRoute; isFetching:boolean }
   generateOptions: GenerateOption[]
   canGenerate: boolean
   onGenerate: (languages: Language[]) => void
   onClose: () => void
 }) {
   const [jdOpen,setJdOpen] = useState(false)
+  const analysisRoute = useModelRoute('job_analyze')
+  const evidenceRoute = useModelRoute('evidence_lookup')
   const hasJd = !!job?.jd
   const current = analysis.data?.jdRevisionId===jdRevisionId ? analysis.data : undefined
   const requirements = current?.requirements ?? []
@@ -55,13 +59,13 @@ export function AnalysisCompareModal({
   const canGenerateNow = canGenerate && generateOptions.length>0
 
   function analyze() {
-    if (!jdRevisionId) return
-    agent.start('job_analyze',{jdRevisionId})
+    if (!jdRevisionId || !analysisRoute.data) return
+    agent.start('job_analyze',{jdRevisionId,expectedConfigRevision:analysisRoute.data.configRevision})
   }
 
   function lookup() {
-    if (!current || !jdRevisionId) return
-    agent.start('evidence_lookup',{analysisId:current.id,jdRevisionId})
+    if (!current || !jdRevisionId || !evidenceRoute.data) return
+    agent.start('evidence_lookup',{analysisId:current.id,jdRevisionId,expectedConfigRevision:evidenceRoute.data.configRevision})
   }
 
   function stateBody() {
@@ -106,9 +110,9 @@ export function AnalysisCompareModal({
         </div>
         <div className="compare-top-right">
           <Flex wrap gap="small" className="compare-actions">
-            <Button type={current ? 'default' : 'primary'} disabled={busy || !jdRevisionId || !hasJd}
+            <Button type={current ? 'default' : 'primary'} disabled={busy || !jdRevisionId || !hasJd || !analysisRoute.data}
               onClick={analyze}>{analysisId ? '重新分析 JD' : '分析 JD'}</Button>
-            <Button disabled={busy || !current || !hasItems} onClick={lookup}>匹配证据</Button>
+            <Button disabled={busy || !current || !hasItems || !evidenceRoute.data} onClick={lookup}>匹配证据</Button>
             <Dropdown trigger={['click']} disabled={!canGenerateNow}
               menu={{
                 items: generateOptions.map(option=>({key:option.key,label:option.label})),
@@ -124,6 +128,11 @@ export function AnalysisCompareModal({
             {!!gaps && <Tooltip title="可在「我的资料」补充经历，回到简历设置重新选择并匹配，也可保留缺口继续生成。">
               <Button href="#/">补充资料</Button>
             </Tooltip>}
+          </Flex>
+          <Flex vertical gap={2}>
+            <SendRoute label="JD 分析模型" route={analysisRoute.data} loading={analysisRoute.isFetching} />
+            <SendRoute label="证据匹配模型" route={evidenceRoute.data} loading={evidenceRoute.isFetching} />
+            {!!generateOptions.length && <SendRoute label="初稿模型" route={generation.data} loading={generation.isFetching} />}
           </Flex>
           {current && <Flex wrap gap="small" className="compare-overview">
             <Tag color="blue">{current.languageHint==='ask' ? '投递语言待确认' : '建议投递'+labels[current.languageHint]+'版'}</Tag>

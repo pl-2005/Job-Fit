@@ -13,7 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ReviewTasks {
-    public record Request(String purpose,UUID roundId,List<UUID> materialIds) {}
+    public record Request(String purpose,UUID roundId,List<UUID> materialIds,Integer expectedConfigRevision) {}
     record Input(UUID refId,UUID roundId,UUID fileId,String mimeType,String sha256,long byteSize,String title,String text) {
         String kind() { return text==null?"media":"interview_text"; }
     }
@@ -96,11 +96,12 @@ public class ReviewTasks {
         return in;
     }
 
-    private void prepare(ApplicationTask.Unit u,Map<String,Object> route) {
+    private void prepare(ApplicationTask.Unit u,Map<String,Object> route,Integer expectedConfigRevision) {
+        AgentGateway.checkRevision(route,expectedConfigRevision);
         u.route=route;
         u.confirmationId=UUID.randomUUID();
         u.inputHash=hash(u,input(u));
-        u.transition("awaiting_confirmation",null);
+        u.transition(expectedConfigRevision==null?"awaiting_confirmation":"queued",null);
     }
 
     public Object create(UUID key,Request request) {
@@ -125,7 +126,7 @@ public class ReviewTasks {
                 var u=task.add(m.purpose(),m.id);
                 m.unitId=u.id;
                 u.revisionId=m.textRevisionId;
-                prepare(u,routes.get(u.purpose));
+                prepare(u,routes.get(u.purpose),request.expectedConfigRevision);
             }
             records.em.persist(task);
             return task.view();
@@ -163,10 +164,10 @@ public class ReviewTasks {
         },ApplicationTask.View::id,records::task));
     }
 
-    public Object act(UUID key,UUID task,UUID id,int version,String action) {
+    public Object act(UUID key,UUID task,UUID id,int version,String action,Integer expectedConfigRevision) {
         var old=tx.execute(s -> unit("id",id,false));
         var route=!old.archive() && !"reconcile".equals(action)?agent.route(old.purpose):null;
-        return tx.execute(s -> records.write("taskUnitAction",key,Arrays.asList(task,id,version,action),202,() -> {
+        return tx.execute(s -> records.write("taskUnitAction",key,Arrays.asList(task,id,version,action,expectedConfigRevision),202,() -> {
             var u=unit("id",id,true);
             if (!u.task.id.equals(task) || u.task.version!=version || action==null || !u.actions().contains(action))
                 throw ApiError.invalid("任务已更新，请刷新");
@@ -181,7 +182,7 @@ public class ReviewTasks {
                 u.attemptNo++;
                 u.startedAt=u.finishedAt=null;
                 if (u.archive()) u.transition("queued",null);
-                else prepare(u,route);
+                else prepare(u,route,expectedConfigRevision);
             }
             return u.task.view();
         },ApplicationTask.View::id,records::task));

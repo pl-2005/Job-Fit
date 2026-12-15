@@ -37,7 +37,7 @@ class TurnService {
         this.json=json;
     }
 
-    record Request(UUID baseRevisionId,String intent,String message,List<UUID> sectionIds,List<UUID> quotedMessageIds,String recallQuery,Boolean directSend) {}
+    record Request(UUID baseRevisionId,String intent,String message,List<UUID> sectionIds,List<UUID> quotedMessageIds,String recallQuery,Boolean directSend,Integer expectedConfigRevision) {}
     record Output(List<Patch> patches,String note,List<Reference> factRefs,List<Gap> missing,
                   Map<String,Object> layoutBefore,Map<String,Object> layoutAfter) {}
 
@@ -111,8 +111,9 @@ class TurnService {
             t.contextMeta=task.chatInput.context();
             var unit=task.add(b);
             unit.inputHash=task.chatInput.snapshot().digest(unit);
-            if (Boolean.TRUE.equals(request.directSend)) {
-                if (s.pdfDraftId!=null) throw ApiError.invalid("PDF 排版请先核对发送范围");
+            AgentGateway.checkRevision(route,request.expectedConfigRevision);
+            if (request.expectedConfigRevision!=null || Boolean.TRUE.equals(request.directSend)) {
+                if (s.pdfDraftId!=null && request.expectedConfigRevision==null) throw ApiError.invalid("PDF 排版请先核对发送范围");
                 tasks.verified(unit);
                 unit.transition("queued");
             }

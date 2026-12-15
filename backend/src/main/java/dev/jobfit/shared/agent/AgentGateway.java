@@ -30,6 +30,11 @@ public class AgentGateway {
         }
     }
 
+    public static void checkRevision(Map<String,Object> route, Integer expected) {
+        if (expected != null && (route == null || !expected.equals(route.get("configRevision"))))
+            throw new ApiError.Failure(409,"MODEL_ROUTE_CHANGED","目标模型配置已更新，请按页面显示的模型重新发送",Map.of());
+    }
+
     public JsonNode submit(Map<String,Object> input) {
         return client.post().uri("/executions").body(input).retrieve().body(JsonNode.class);
     }

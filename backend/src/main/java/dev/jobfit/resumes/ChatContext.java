@@ -80,7 +80,7 @@ class ChatContext {
             var chunk = group.stream().filter(m -> !selected.contains(m.id)).map(m -> line(m,compress?"待压缩":"近期消息")).toList();
             if (cost(materials)+cost(chunk)-1536>limit || selected.size()+chunk.size()>100) {
                 if (compress) break;
-                throw new ApiError.Failure(409,"COMPRESSION_REQUIRED","将压缩早期对话，请先确认压缩范围",Map.of());
+                throw new ApiError.Failure(409,"COMPRESSION_REQUIRED","当前对话需要先压缩历史消息",Map.of());
             }
             materials.addAll(chunk);
             group.forEach(m -> selected.add(m.id));

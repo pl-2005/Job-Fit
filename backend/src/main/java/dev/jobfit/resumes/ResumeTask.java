@@ -98,7 +98,7 @@ class ResumeTask {
             },Map.of());
             var waiting = "awaiting_input".equals(state) ? Map.of("reason",stopReason,"questions",questions) : null;
             return new Step(id,task.purpose,target,state,refs,error,task.purpose,
-                startedAt == null ? null : new Attempt(attemptId,attemptNo,startedAt,finishedAt),actions,waiting,List.of());
+                startedAt == null ? null : new Attempt(attemptId,attemptNo,startedAt,finishedAt),actions,waiting,List.of(),localRender?null:task.route);
         }
     }
 
@@ -125,7 +125,7 @@ class ResumeTask {
 
     record Attempt(UUID id,int number,Instant startedAt,Instant finishedAt) {}
     record Step(UUID id,String kind,Map<String,?> target,String state,List<?> resultRefs,ApiError error,
-                String purpose,Attempt latestAttempt,List<String> allowedActions,Object waitingFor,List<?> dependencies) {}
+                String purpose,Attempt latestAttempt,List<String> allowedActions,Object waitingFor,List<?> dependencies,Map<String,Object> route) {}
     public record View(UUID id,int version,String purpose,String state,List<Step> units,Instant updatedAt,
                        String lastEventId,List<UUID> pendingConfirmationIds,String outcome) {}
 

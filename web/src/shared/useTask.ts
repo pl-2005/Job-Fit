@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { read } from './api'
+import type { ModelRoute } from './SendRoute'
 
 export type Task = {
   id: string; state: string; pendingConfirmationIds: string[]
   version: number; purpose: string; outcome: string | null
   lastEventId: string | null; units: { id: string; state: string; target: { language?: 'zh-CN' | 'en' }
     waitingFor?: {reason:string;questions:{id:string;prompt:string;requirementIds:string[]}[]}
-    allowedActions: string[]; error?: { message: string } }[]
+    purpose: string; route?: ModelRoute; allowedActions: string[]; error?: { message: string } }[]
 }
 
 // Events only trigger a fresh snapshot. Polling also covers proxies that buffer SSE.

@@ -7,13 +7,12 @@ import type { Preview, Purpose } from './model'
 type Command =
   | {kind:'start'; purpose:Purpose; params:object}
   | {kind:'decide'; previews:Preview[]; action:'confirm'|'skip'}
-  | {kind:'act'; unitId:string; action:string; answers?:object[]}
+  | {kind:'act'; unitId:string; action:string; answers?:object[]; expectedConfigRevision?:number}
 
 export function useResumeTask(resumeId:string, fallback?:string, sessionId?:string) {
   const key = 'resume-task:'+resumeId
   const [savedId,setId] = useState(() => localStorage.getItem(key) || fallback)
   const id = sessionId ? fallback : savedId
-  const [open,setOpen] = useState(false)
   const cache = useQueryClient()
   const task = useTask(id)
   const current = task.data
@@ -22,7 +21,7 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
     mutationFn:async (c:Command) => {
       if (c.kind==='start') return write<Task>('/tasks','POST',{purpose:c.purpose,resumeId,...c.params})
       if (c.kind==='act') return write<Task>('/tasks/'+id+'/units/'+c.unitId+'/actions','POST',{
-        expectedVersion:current!.version,action:c.action,answers:c.answers,
+        expectedVersion:current!.version,action:c.action,answers:c.answers,expectedConfigRevision:c.expectedConfigRevision,
       })
       let result = current!
       for (const p of c.previews) {
@@ -40,9 +39,9 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
         localStorage.setItem(key,result.id)
         setId(result.id)
       }
-      setOpen(result.pendingConfirmationIds.length>0)
     },
     onError: () => {
+      void cache.invalidateQueries({queryKey:['model-route']})
       if (id) void task.refetch()
       void cache.invalidateQueries({queryKey:['jobs']})
       void cache.invalidateQueries({queryKey:['resumes']})
@@ -60,14 +59,14 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
   },[current,active,cache,resumeId,sessionId])
 
   return {
-    current, open, busy:command.isPending, active, error:command.error?.message || task.error?.message,
+    current, busy:command.isPending, active, error:command.error?.message || task.error?.message,
     close:(forget=false)=>{
-      setOpen(false)
       command.reset()
       if (forget && !sessionId) { localStorage.removeItem(key);setId(undefined) }
-    }, show:()=>setOpen(true),
+    },
     start:(purpose:Purpose,params:object)=>command.mutate({kind:'start',purpose,params}),
     decide:(previews:Preview[],action:'confirm'|'skip')=>command.mutate({kind:'decide',previews,action}),
-    act:(unitId:string,action:string,answers?:object[])=>command.mutate({kind:'act',unitId,action,answers}),
+    act:(unitId:string,action:string,answers?:object[],expectedConfigRevision?:number)=>
+      command.mutate({kind:'act',unitId,action,answers,expectedConfigRevision}),
   }
 }

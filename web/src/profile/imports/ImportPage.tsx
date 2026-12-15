@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Collapse, Empty, Flex, Image, Input, Modal,
   Popconfirm, Result, Row, Skeleton, Tag, Typography, type UploadFile } from 'antd'
@@ -7,7 +7,9 @@ import { FilePicker, uploadSelected } from '../../shared/FilePicker'
 import { PageHeader } from '../../shared/Page'
 import { activeBatch, importUrl, position, reviewUrl, sourceName, type Batch, type Unit } from './model'
 import { useBatch, useBatchChange } from './queries'
-import { SendPreview } from './SendPreview'
+import { SendRoute, useModelRoute } from '../../shared/SendRoute'
+import { useTask, type Task } from '../../shared/useTask'
+import { useCommand } from '../../shared/useCommand'
 import { RetryUnit } from './RetryUnit'
 
 function Sources({ batch }: { batch: Batch }) {
@@ -15,7 +17,29 @@ function Sources({ batch }: { batch: Batch }) {
   const [edit, setEdit] = useState<Unit>()
   const [draft, setDraft] = useState('')
   const [excluded, setExcluded] = useState<string[]>([])
-  const [send, setSend] = useState<'ocr' | 'import_extract'>()
+  const cache = useQueryClient()
+  const key = 'import-model-task:'+batch.id
+  const [taskId, setTaskId] = useState(() => sessionStorage.getItem(key) ?? undefined)
+  const task = useTask(taskId)
+  const ocr = useModelRoute('ocr')
+  const extract = useModelRoute('import_extract')
+  const send = useCommand<Task>('imports',result=>{
+    cache.setQueryData(['task',result.id],result)
+    sessionStorage.setItem(key,result.id)
+    setTaskId(result.id)
+  })
+  const sending = send.isPending || !!taskId && (!task.data && !task.error ||
+    ['queued','running'].includes(task.data?.state ?? ''))
+  useEffect(()=>{
+    if (task.data?.state !== 'completed') return
+    sessionStorage.removeItem(key)
+    setTaskId(undefined)
+    void cache.invalidateQueries({queryKey:['imports',batch.id]})
+    if (task.data.purpose==='import_extract') location.hash = reviewUrl(batch.id)
+  },[task.data,key,cache,batch.id])
+  useEffect(()=>{
+    if (send.error) void cache.invalidateQueries({queryKey:['model-route']})
+  },[send.error,cache])
   const units = batch.sources.flatMap(s => s.units)
   const selected = (state: Unit['state']) => units.filter(u => u.state === state && !excluded.includes(u.id)).map(u => u.id)
   const ready = selected('ready')
@@ -61,9 +85,25 @@ function Sources({ batch }: { batch: Batch }) {
       </Flex>,
     }))} />
     {change.error && <Alert type="error" title={change.error.message} />}
+    {send.error && <Alert type="error" title={send.error.message} />}
+    {(task.error || task.data?.units[0]?.error) &&
+      <Alert type="error" title={task.error?.message || task.data?.units[0]?.error?.message} />}
+    {sending && <Alert type="info" title="正在处理在线任务" />}
+    {!!scans.length && <Flex gap="small" wrap align="center">
+      <Button disabled={sending || !ocr.data} onClick={()=>send.mutate({
+        path:'/tasks',method:'POST',body:{purpose:'ocr',batchId:batch.id,unitIds:scans,
+          expectedConfigRevision:ocr.data!.configRevision},
+      })}>识别扫描页</Button>
+      <SendRoute route={ocr.data} loading={ocr.isFetching} />
+    </Flex>}
+    <Flex gap="small" wrap align="center">
+      <Button type="primary" disabled={sending || !ready.length || !extract.data} onClick={()=>send.mutate({
+        path:'/tasks',method:'POST',body:{purpose:'import_extract',batchId:batch.id,unitIds:ready,
+          expectedConfigRevision:extract.data!.configRevision},
+      })}>在线整理文字</Button>
+      <SendRoute route={extract.data} loading={extract.isFetching} />
+    </Flex>
     <Flex gap="small" wrap>
-      {!!scans.length && <Button onClick={() => setSend('ocr')}>预览扫描页识别</Button>}
-      <Button type="primary" disabled={!ready.length} onClick={() => setSend('import_extract')}>预览在线整理</Button>
       <Button disabled={!ready.length} loading={change.isPending} onClick={() => change.mutate({
         path: '/local', data: { ...version, unitIds: ready }, onSuccess: () => { location.hash = reviewUrl(batch.id) },
       })}>本地分行核对</Button>
@@ -73,8 +113,6 @@ function Sources({ batch }: { batch: Batch }) {
       })}><Button danger>放弃导入</Button></Popconfirm>
     </Flex>
     <Typography.Text type="secondary">本地按“技能：Java、SQL”“项目：名称”等标签拆分，未识别的行按简介核对，不会发送给模型。</Typography.Text>
-    {send && <SendPreview batch={batch} purpose={send} unitIds={send === 'ocr' ? scans : ready}
-      close={() => setSend(undefined)} />}
     <Modal open={!!edit} title="补录或校正原文" onCancel={() => setEdit(undefined)} confirmLoading={change.isPending}
       okButtonProps={{ disabled: !draft.trim() }} onOk={() => edit && patch(edit,'correct')}>
       <Input.TextArea rows={8} maxLength={100000} value={draft} onChange={e => setDraft(e.target.value)} />

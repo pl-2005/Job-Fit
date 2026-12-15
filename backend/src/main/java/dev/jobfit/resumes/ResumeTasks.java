@@ -13,8 +13,8 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class ResumeTasks {
     public record Request(String purpose,UUID resumeId,UUID jdRevisionId,UUID expectedJdRevisionId,
-                          UUID analysisId,List<String> languages,List<UUID> sessionIds) {}
-    public record Action(int expectedVersion,String action,List<EvidenceContinuation.Answer> answers) {}
+                          UUID analysisId,List<String> languages,List<UUID> sessionIds,Integer expectedConfigRevision) {}
+    public record Action(int expectedVersion,String action,List<EvidenceContinuation.Answer> answers,Integer expectedConfigRevision) {}
     record Preview(UUID id,UUID unitId,String purpose,Map<String,Object> route,List<ResumeScope.Material> materials,
                    String inputHash,String state,int version) {}
 
@@ -107,7 +107,11 @@ public class ResumeTasks {
                     task.add(branch);
                 }
             } else task.add(null);
-            task.units.forEach(u -> u.inputHash = snapshot.digest(u));
+            AgentGateway.checkRevision(route,request.expectedConfigRevision);
+            for (var unit : task.units) {
+                unit.inputHash = snapshot.digest(unit);
+                if (request.expectedConfigRevision!=null) unit.transition("queued");
+            }
             store.add(task);
             return task.view();
         },ResumeTask.View::id,this::replay));
@@ -150,6 +154,7 @@ public class ResumeTasks {
                 throw ResumeScope.stale();
             store.checkLatest(task);
             if (!unit.localRender) store.verified(unit);
+            AgentGateway.checkRevision(task.route,action.expectedConfigRevision);
             if ("resume".equals(action.action)) {
                 continuation.resume(unit,action.answers);
             } else if ("skip".equals(action.action)) {
@@ -159,6 +164,8 @@ public class ResumeTasks {
                 unit.errorCode = null;
                 unit.transition("running");
             } else unit.retry();
+            if (action.expectedConfigRevision!=null && unit.state.equals("awaiting_confirmation"))
+                unit.transition("queued");
             return task.view();
         },ResumeTask.View::id,this::replay);
     }

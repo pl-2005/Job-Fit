@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Flex, Modal, Popconfirm, Typography } from 'antd'
+import { Alert, Button, Flex } from 'antd'
 import { read } from '../shared/api'
 import { useTask, type Task } from '../shared/useTask'
 import { useCommand } from '../shared/useCommand'
 import { Loading } from '../shared/Page'
-import { SendRoute, type ModelRoute } from '../shared/SendRoute'
+import { SendRoute, useModelRoute, type ModelRoute } from '../shared/SendRoute'
 
 type Preview={id:string;route:ModelRoute;version:number;inputHash:string;
-  materials:{label:string;previewText:string|null;sha256:string}[]}
+  materials:{label:string}[]}
 
 function Confirm({id,done}:{id:string;done:(t:Task)=>void}) {
   const query=useQuery({queryKey:['interview-preview',id],queryFn:()=>read<Preview>('/confirmations/'+id),gcTime:0})
@@ -17,30 +17,22 @@ function Confirm({id,done}:{id:string;done:(t:Task)=>void}) {
   if(!p) return <Loading queries={[query]} />
   const send=(action:string)=>decision.mutate({path:'/confirmations/'+id+'/decision',method:'POST',
     body:{expectedVersion:p.version,inputHash:p.inputHash,action}})
-  return <Card size="small" title={p.materials[0].label}>
-    <Flex vertical gap="small">
-      <SendRoute route={p.route} />
-      {p.materials.map(m=>m.previewText!==null?<Typography.Paragraph key={m.label}
-        style={{whiteSpace:'pre-wrap',maxHeight:220,overflow:'auto'}}>{m.previewText}</Typography.Paragraph>:
-        <Typography.Text key={m.label}>将发送原始音视频文件 · SHA-256 {m.sha256}</Typography.Text>)}
-      {decision.error && <Alert title={decision.error.message} type="error" />}
-      <Flex justify="end" gap="small">
-        <Button disabled={decision.isPending} onClick={()=>send('skip')}>跳过</Button>
-        <Button loading={decision.isPending} type="primary" onClick={()=>send('confirm')}>确认发送</Button>
-      </Flex>
-    </Flex>
-  </Card>
+  return <Flex align="center" gap="small" wrap>
+    {p.materials[0].label}
+    <Button loading={decision.isPending} type="primary" onClick={()=>send('confirm')}>发送待处理素材</Button>
+    <Button disabled={decision.isPending} onClick={()=>send('skip')}>跳过</Button>
+    <SendRoute route={p.route} />
+    {decision.error && <Alert title={decision.error.message} type="error" />}
+  </Flex>
 }
 
 const labels:Record<string,string>={retry:'重试',reconcile:'查询原尝试',retry_unknown:'重新发送',cancel:'放弃归档'}
-export function TaskPanel({id,auto=false}:{id:string;auto?:boolean}) {
+export function TaskPanel({id}:{id:string}) {
   const query=useTask(id)
   const task=query.data
   const cache=useQueryClient()
-  const [open,setOpen]=useState(auto)
   function update(t:Task) {
     cache.setQueryData(['task',id],t)
-    setOpen(t.pendingConfirmationIds.length>0)
   }
   const action=useCommand<Task>('applications',update)
   useEffect(()=>{
@@ -50,28 +42,29 @@ export function TaskPanel({id,auto=false}:{id:string;auto?:boolean}) {
       void cache.invalidateQueries({queryKey:['jobs']})
   },[cache,task?.version,id])
   if(!task) return <Loading queries={[query]} />
-  const pending=task.pendingConfirmationIds
   return <Flex vertical gap="small">
     {task.units.some(u=>['running','queued'].includes(u.state)) &&
       <Alert showIcon title={task.purpose==='application_archive'?'正在归档，全部文件校验通过后发布':'正在整理本轮素材'} />}
-    {task.units.map((u,i)=>{
-      function act(value:string) {
-        action.mutate({path:'/tasks/'+id+'/units/'+u.id+'/actions',method:'POST',
-          body:{expectedVersion:task!.version,action:value}})
-      }
-      return u.error && <Alert key={u.id} showIcon type="warning"
-        title={(task.units.length>1?'素材 '+(i+1)+' · ':'')+u.error.message}
-        action={<Flex wrap gap="small">{u.allowedActions.map(value=>value==='retry_unknown'?
-          <Popconfirm key={value} placement="bottom" title="重新发送可能重复计费，继续？" onConfirm={()=>act(value)}>
-            <Button disabled={action.isPending}>{labels[value]}</Button>
-          </Popconfirm>:<Button key={value} onClick={()=>act(value)} loading={action.isPending}>{labels[value]}</Button>)}</Flex>} />
-    })}
+    {task.units.map((u,i)=>u.error && <RetryActions key={u.id} unit={u}
+      title={(task.units.length>1?'素材 '+(i+1)+' · ':'')+u.error.message} busy={action.isPending}
+      act={(value,expectedConfigRevision)=>action.mutate({
+        path:'/tasks/'+id+'/units/'+u.id+'/actions',method:'POST',
+        body:{expectedVersion:task.version,action:value,expectedConfigRevision},
+      },{onError:()=>{void cache.invalidateQueries({queryKey:['model-route']})}})} />)}
     {action.error && <Alert title={action.error.message} type="error" />}
-    {!!pending.length && <>
-      <Button onClick={()=>setOpen(true)}>核对待发送素材（{pending.length}）</Button>
-      <Modal title="发送前核对" open={open} onCancel={()=>setOpen(false)} width={700} footer={null} destroyOnHidden>
-        <Flex vertical gap="middle">{pending.map(cid=><Confirm key={cid} id={cid} done={update} />)}</Flex>
-      </Modal>
-    </>}
+    {task.pendingConfirmationIds.map(cid=><Confirm key={cid} id={cid} done={update} />)}
   </Flex>
+}
+
+function RetryActions({unit,title,busy,act}: {
+  unit: Task['units'][number]; title:string; busy:boolean; act:(value:string,revision?:number)=>void
+}) {
+  const sends = (value:string) => unit.purpose!=='application_archive' && ['retry','retry_unknown'].includes(value)
+  const needsRoute=unit.allowedActions.some(sends)
+  const route=useModelRoute(unit.purpose,needsRoute)
+  return <Alert showIcon type="warning" title={title} action={<Flex wrap align="center" gap="small">
+    {unit.allowedActions.map(value=><Button key={value} loading={busy} disabled={sends(value) && !route.data}
+      onClick={()=>act(value,sends(value)?route.data?.configRevision:undefined)}>{labels[value]}</Button>)}
+    {needsRoute && <SendRoute route={route.data} loading={route.isFetching} />}
+  </Flex>} />
 }
