@@ -3,6 +3,7 @@ import { Avatar, Breadcrumb, Button, ConfigProvider, Drawer, Flex, Grid, Layout,
 import zhCN from 'antd/locale/zh_CN'
 import { FileTextOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, MoonOutlined,
   ScheduleOutlined, SettingOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
+import { GlobalChat } from './GlobalChat'
 import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
 import { usePhotos } from '../profile/photos/queries'
@@ -164,6 +165,7 @@ export function Workspace() {
     },
   }}>
     <SelectionTheme>
+      <GlobalChat />
       <WorkspaceLayout dark={dark} toggleTheme={toggleTheme} />
     </SelectionTheme>
   </ConfigProvider>

@@ -18,7 +18,7 @@ export const capabilityDescriptions = {
 export const verifiableCapabilities = ['text','structured_output','tool_calling','ocr','audio','video'] as const
 export const taskNames = {
   import_extract: '提取资料候选', ocr: '扫描页识别', job_analyze: '分析岗位描述',
-  evidence_lookup: '补查经历证据', resume_generate: '生成简历', resume_revise: '修改简历草稿',
+  evidence_lookup: '补查经历证据', resume_generate: '生成简历', global_chat: '全局对话', resume_revise: '修改简历草稿',
   chat_compress: '压缩会话', chat_recall: '召回上下文', pdf_adjust: '调整 PDF 排版',
   interview_text: '整理面试文本', interview_media: '分析面试音视频',
 }
@@ -26,7 +26,7 @@ export const taskNames = {
 export const taskModules = {
   import_extract: '我的资料', ocr: '我的资料',
   job_analyze: '简历工作台', evidence_lookup: '简历工作台', resume_generate: '简历工作台',
-  resume_revise: '简历工作台', chat_compress: '简历工作台', chat_recall: '简历工作台',
+  global_chat: '简历工作台', resume_revise: '简历工作台', chat_compress: '简历工作台', chat_recall: '简历工作台',
   pdf_adjust: '简历工作台',
   interview_text: '面试复盘', interview_media: '面试复盘',
 } as const satisfies Record<keyof typeof taskNames,string>

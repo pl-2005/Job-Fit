@@ -1,0 +1,140 @@
+.chat-fab {
+  position: fixed;
+  z-index: 950;
+  display: flex;
+  box-sizing: border-box;
+  width: 130px;
+  height: 130px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #3f2d27;
+  border-radius: 12px;
+  color: #3f2d27;
+  background: #f3d6b5;
+  box-shadow: 4px 4px 0 #3f2d27;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: all .4s cubic-bezier(.175, .885, .32, 1.275);
+}
+.chat-fab::before {
+  position: absolute;
+  z-index: 1;
+  bottom: -150%;
+  left: 50%;
+  width: 300%;
+  height: 300%;
+  border-radius: 50%;
+  background: #e7aaa9;
+  content: "";
+  transform: translateX(-50%) scale(0);
+  transition: transform .6s cubic-bezier(.19, 1, .22, 1);
+}
+.chat-fab-logo {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  box-sizing: border-box;
+  width: 90px;
+  height: 90px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid #fff2df;
+  border-radius: 50%;
+  background: #fff2df;
+  box-shadow: 0 3px 10px rgb(79 51 40 / 28%);
+  transform: translate(-50%, -50%);
+  transition: all .6s cubic-bezier(.68, -.55, .265, 1.55);
+}
+.chat-fab-icon {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: all .6s cubic-bezier(.68, -.55, .265, 1.55);
+}
+.chat-fab-text {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #573a32;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all .6s cubic-bezier(.68, -.55, .265, 1.55);
+}
+.chat-fab-text span {
+  color: #fff8ed;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-shadow: 0 1px 0 rgb(63 45 39 / 45%);
+}
+.chat-fab:hover::before { transform: translateX(-50%) scale(1); }
+.chat-fab:hover { box-shadow: 8px 8px 0 #3f2d27; transform: translate(-4px, -4px); }
+.chat-fab:hover .chat-fab-logo {
+  top: 28%;
+  width: 50px;
+  height: 50px;
+  animation: chat-fab-spin 5s linear infinite;
+}
+.chat-fab:hover .chat-fab-icon { transform: scale(.8); }
+.chat-fab:hover .chat-fab-text { opacity: 1; transform: translateY(0); }
+.chat-fab:active { box-shadow: 2px 2px 0 #3f2d27; transform: translate(2px, 2px); }
+.chat-fab:focus-visible { outline: 3px solid rgb(231 170 169 / 55%); outline-offset: 5px; }
+.chat-fab.is-dragging,
+.chat-fab.is-dragging:hover,
+.chat-fab.is-dragging:active {
+  box-shadow: 8px 8px 0 #3f2d27;
+  cursor: grabbing;
+  transform: translate(-4px, -4px);
+  transition-property: box-shadow, transform;
+  transition-duration: .4s;
+  transition-timing-function: cubic-bezier(.175, .885, .32, 1.275);
+}
+.chat-fab.is-dragging::before { transform: translateX(-50%) scale(1); }
+.chat-fab.is-dragging .chat-fab-logo {
+  top: 28%;
+  width: 50px;
+  height: 50px;
+  animation: chat-fab-spin 5s linear infinite;
+}
+.chat-fab.is-dragging .chat-fab-icon { transform: scale(.8); }
+.chat-fab.is-dragging .chat-fab-text { opacity: 1; transform: translateY(0); }
+@keyframes chat-fab-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.global-chat .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+}
+.global-chat .ant-drawer-body > .ant-card,
+.global-chat .ant-card-body, .global-chat .chat-session, .global-chat .chat-conversation {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.global-chat .chat-workspace { flex: 1 1 auto; min-height: 0 }
+.global-chat .ant-card-body { flex: 1 1 auto; min-height: 0 }
+.global-chat .chat-history { flex: 1 1 auto; min-height: 120px; max-height: none; overscroll-behavior: contain }
+@media (prefers-reduced-motion: reduce) {
+  .chat-fab, .chat-fab-logo, .chat-fab-icon, .chat-fab-text, .chat-fab::before { transition: none }
+  .chat-fab:hover .chat-fab-logo { animation: none }
+}

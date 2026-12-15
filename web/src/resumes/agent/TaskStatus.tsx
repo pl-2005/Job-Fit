@@ -16,9 +16,10 @@ const reasons: Record<string,string> = {sufficient:'证据充分',needs_user:'�
 
 export function TaskStatus({agent,inlinePreview=true}: {agent:ReturnType<typeof useResumeTask>;inlinePreview?:boolean}) {
   const {current,busy,error,active,act} = agent
+  const chat=!!current && ['global_chat','resume_revise','pdf_adjust'].includes(current.purpose)
   const log = useQuery({
     queryKey:['run-log',current?.id,current?.version],
-    enabled:current?.purpose==='evidence_lookup' && !active,
+    enabled:(chat || current?.purpose==='evidence_lookup') && !active,
     queryFn:()=>read<RunLog>('/tasks/'+current!.id+'/run-log'),
   })
   return <>
@@ -46,7 +47,11 @@ export function TaskStatus({agent,inlinePreview=true}: {agent:ReturnType<typeof 
             onClick={()=>act(u.id,'retry_unknown',undefined,u.route?.configRevision)}>重新发送</Button>}
           {!!u.route && <SendRoute route={u.route} />}
         </Flex>} />)}
-      {log.data && <Collapse size="small" items={[{key:'log',label:'补查记录',children:log.data.items.map(row =>
+      {chat && log.data?.items.some(row=>row.toolName) && <Collapse size="small" items={[{
+        key:'tools',label:'本轮查询记录',children:log.data.items.filter(row=>row.toolName).map(row=>
+          <div key={row.seq}>{row.seq} · {row.summary}</div>),
+      }]} />}
+      {!chat && log.data && <Collapse size="small" items={[{key:'log',label:'补查记录',children:log.data.items.map(row =>
         <div key={row.seq}>{row.seq} · {row.toolName ? (row.toolName.startsWith('search')?'关键词检索':'读取详情')+' · ':''}
           {row.summary} {row.stopReason && reasons[row.stopReason]}</div>)}]} />}
       {!!current.pendingConfirmationIds.length && <Confirmation task={current} busy={busy} decide={agent.decide} />}

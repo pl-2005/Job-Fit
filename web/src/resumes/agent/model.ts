@@ -1,7 +1,7 @@
 import type { ModelRoute } from '../../shared/SendRoute'
 
 export const steps = {
-  resume_revise:'对话改稿', chat_compress:'压缩上下文', pdf_adjust:'调整 PDF',
+  global_chat:'全局对话', resume_revise:'对话改稿', chat_compress:'压缩上下文', pdf_adjust:'调整 PDF',
   job_analyze: '分析 JD', evidence_lookup: '匹配证据', resume_generate: '生成初稿',
 }
 export const categories = {
