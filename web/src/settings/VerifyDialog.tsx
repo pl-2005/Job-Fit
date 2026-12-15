@@ -10,7 +10,7 @@ export function VerifyDialog({ provider, models, close, apply }: {
   provider: DraftProvider; models: DraftModel[]; close: () => void
   apply: (change: (models: DraftModel[]) => DraftModel[]) => void
 }) {
-  const [selected,setSelected] = useState<Capability[]>(verifiableCapabilities.filter(k=>k!=='audio' && k!=='video'))
+  const [selected,setSelected] = useState<Capability[]>([...verifiableCapabilities])
   const [busy,setBusy] = useState(false)
   const [done,setDone] = useState(0)
   const [total,setTotal] = useState(0)

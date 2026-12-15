@@ -109,13 +109,16 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
         kind = mime.split("/")[0]
         if protocol == "anthropic_messages":
             part = {"type": kind, "source": {"type": "base64", "media_type": mime, "data": data}}
-        elif kind == "audio":
-            fmt = {"audio/mpeg": "mp3", "audio/mp4": "m4a"}.get(mime, "wav")
-            part = {"type": "input_audio", "input_audio": {"data": data, "format": fmt}}
         else:
             url = "data:" + mime + ";base64," + data
-            part = ({"type": "input_video", "video_url": url} if protocol == "openai_responses"
-                    else {"type": "video_url", "video_url": {"url": url}})
+            if kind == "audio":
+                fmt = {"audio/mpeg": "mp3", "audio/mp4": "m4a"}.get(mime, "wav")
+                # Responses 平铺字段，Chat Completions 包在 input_audio 内；两者的 data 都须是 Data URI。
+                part = ({"type": "input_audio", "data": url, "format": fmt} if protocol == "openai_responses"
+                        else {"type": "input_audio", "input_audio": {"data": url, "format": fmt}})
+            else:
+                part = ({"type": "input_video", "video_url": url} if protocol == "openai_responses"
+                        else {"type": "video_url", "video_url": {"url": url}})
         if protocol == "openai_responses":
             payload["input"] = [{"role": "user", "content": [part]}]
         else:
@@ -174,17 +177,21 @@ def _parse(result, protocol, tool, functions):
     return "".join(p["text"] for p in result["content"] if p["type"] == "text")
 
 
+def _digits(text):
+    return "".join(ch for ch in text if ch in "0123456789")
+
+
 def _probe(client, target, key, kind, timeout):
     if kind in ("audio", "video"):
         mime, ext = ("audio/wav", "wav") if kind == "audio" else ("video/mp4", "mp4")
         data = Path(__file__).with_name("check." + ext).read_bytes()
-        answer = generate(client, target, key, "仅返回音轨中说出的四个数字，使用阿拉伯数字。",
+        answer = generate(client, target, key, "仅返回音轨中说出的四个数字，使用阿拉伯数字，不要空格或标点。",
                           media=(mime, data), timeout=timeout)
-        return answer.strip() == "7385"
+        return _digits(answer) == "7385"
     if kind == "ocr":
         code, image = image_sample()
         answer = generate(client, target, key, "只返回图中四位数字。", image=image, timeout=timeout)
-        return answer.strip() == code
+        return _digits(answer) == code
     if kind == "text":
         answer = generate(client, target, key, "只回复 JOBFIT_OK", "连接测试", timeout=timeout)
         return answer.strip() == "JOBFIT_OK"

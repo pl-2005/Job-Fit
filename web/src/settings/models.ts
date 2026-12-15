@@ -14,7 +14,7 @@ export const capabilityDescriptions = {
   tool_calling: '工具补查', ocr: '图片文字识别',
   audio: '音频分析', video: '视频分析',
 } as const satisfies Record<keyof typeof capabilityNames,string>
-/** 当前支持在线验证的能力；音频和视频能力尚未接入验证。 */
+/** 当前支持在线验证的能力。 */
 export const verifiableCapabilities = ['text','structured_output','tool_calling','ocr','audio','video'] as const
 export const taskNames = {
   import_extract: '提取资料候选', ocr: '扫描页识别', job_analyze: '分析岗位描述',
