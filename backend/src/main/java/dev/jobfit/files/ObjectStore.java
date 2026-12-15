@@ -21,14 +21,21 @@ class ObjectStore {
         String url = env.getProperty("MINIO_ENDPOINT", "");
         String access = env.getProperty("MINIO_ACCESS_KEY", "");
         String secret = env.getProperty("MINIO_SECRET_KEY", "");
-        if (url.isBlank() || access.isBlank() || secret.isBlank()) {
+        if (url.isBlank() && access.isBlank() && secret.isBlank()) {
             client = null;
             return;
         }
+        if (url.isBlank() || access.isBlank() || secret.isBlank())
+            throw new IllegalStateException("私有 MinIO 配置不完整，请检查 MINIO_ENDPOINT、MINIO_ACCESS_KEY、MINIO_SECRET_KEY");
         var uri = URI.create(url);
         if (!"https".equals(uri.getScheme()) && !Set.of("127.0.0.1", "localhost").contains(uri.getHost()))
             throw new IllegalStateException("私有 MinIO 需要 HTTPS");
         client = MinioClient.builder().endpoint(url).credentials(access, secret).build();
+        try {
+            client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
+        } catch (Exception e) {
+            throw new IllegalStateException("无法连接私有 MinIO 服务，请检查服务、地址和凭据", e);
+        }
     }
 
     private ApiError.Failure unavailable() {
