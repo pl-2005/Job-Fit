@@ -693,11 +693,16 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
                     "items",
-                    "nextCursor"
+                    "nextCursor",
+                    "total"
                   ]
                 }
               }
@@ -820,6 +825,64 @@
           "422": {
             "$ref": "#/components/responses/Http422",
             "description": "文件用途不符时返回 FILE_PURPOSE_MISMATCH，其他字段按业务规则校验。"
+          },
+          "429": {
+            "$ref": "#/components/responses/Http429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Http503"
+          }
+        }
+      }
+    },
+    "/profile/photos/{photoId}": {
+      "get": {
+        "operationId": "getPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photoId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Photo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Http400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Http401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Http403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Http404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Http409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Http413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Http415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Http422"
           },
           "429": {
             "$ref": "#/components/responses/Http429"

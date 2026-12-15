@@ -26,7 +26,7 @@ class PhotoService {
 
     record Create(UUID fileId, String label) {}
     record View(UUID id, FileService.Info asset, String label) {}
-    record Page(List<View> items, String nextCursor) {}
+    record Page(List<View> items, String nextCursor, long total) {}
 
     private final EntityManager em;
     private final ProfileRepository profiles;
@@ -52,6 +52,10 @@ class PhotoService {
         return view(em.find(Photo.class,id));
     }
 
+    View get(UUID id) {
+        return view(active(id));
+    }
+
     private View view(Photo photo) {
         return new View(photo.id,files.info(photo.assetId),photo.label);
     }
@@ -62,8 +66,10 @@ class PhotoService {
             (cursor == null ? "" : "and id > :after ") + "order by id", Photo.class);
         if (cursor != null) q.setParameter("after",cursor);
         var rows = q.setMaxResults(limit+1).getResultList();
+        long total = em.createQuery("select count(p) from ProfilePhoto p where p.archivedAt is null", Long.class)
+            .getSingleResult();
         return new Page(rows.stream().limit(limit).map(this::view).toList(),
-            rows.size() > limit ? rows.get(limit-1).id.toString() : null);
+            rows.size() > limit ? rows.get(limit-1).id.toString() : null, total);
     }
 
     View create(UUID key, Create input) {

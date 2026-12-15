@@ -1,0 +1,440 @@
+.photo-switch .radio-inputs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #e6e6e6, #ffffff);
+  box-sizing: border-box;
+  box-shadow:
+    5px 5px 15px rgba(0, 0, 0, 0.15),
+    -5px -5px 15px rgba(255, 255, 255, 0.8);
+  padding: 0.45rem;
+  width: auto;
+  font-size: 14px;
+  gap: 0.45rem;
+}
+
+.photo-switch .radio-inputs .radio {
+  flex: 1 1 auto;
+  text-align: center;
+  position: relative;
+}
+
+.photo-switch .radio-inputs .radio input {
+  display: none;
+}
+
+.photo-switch .radio-inputs .radio .name {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  border: none;
+  padding: 0.55rem 0.7rem;
+  color: #2d3748;
+  font-weight: 500;
+  font-family: inherit;
+  background: linear-gradient(145deg, #ffffff, #e6e6e6);
+  box-shadow:
+    3px 3px 6px rgba(0, 0, 0, 0.1),
+    -3px -3px 6px rgba(255, 255, 255, 0.7);
+  transition: all 0.2s ease;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name {
+  background: linear-gradient(145deg, #3b82f6, #2563eb);
+  color: white;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.2),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.1),
+    3px 3px 8px rgba(59, 130, 246, 0.3);
+  transform: translateY(2px);
+  animation: photo-switch-select 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.photo-switch .radio-inputs .radio:hover .name {
+  background: linear-gradient(145deg, #f0f0f0, #ffffff);
+  transform: translateY(-1px);
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.1),
+    -4px -4px 8px rgba(255, 255, 255, 0.8);
+}
+
+.photo-switch .radio-inputs .radio:hover input:checked + .name {
+  transform: translateY(1px);
+}
+
+.photo-switch .radio-inputs .radio .name::before,
+.photo-switch .radio-inputs .radio .name::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::before,
+.photo-switch .radio-inputs .radio input:checked + .name::after {
+  animation: photo-switch-particles 0.8s ease-out forwards;
+}
+
+.photo-switch .radio-inputs .radio .name::before {
+  background: #60a5fa;
+  box-shadow: 0 0 6px #60a5fa;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.photo-switch .radio-inputs .radio .name::after {
+  background: #93c5fd;
+  box-shadow: 0 0 8px #93c5fd;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.photo-switch .radio-inputs .radio .name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    circle at var(--x, 50%) var(--y, 50%),
+    rgba(59, 130, 246, 0.3) 0%,
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::after {
+  opacity: 1;
+  animation: photo-switch-sparkle-bg 1s ease-out forwards;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name {
+  overflow: visible;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::before {
+  box-shadow:
+    0 0 6px #60a5fa,
+    10px -10px 0 #60a5fa,
+    -10px -10px 0 #60a5fa;
+  animation: photo-switch-multi-particles-top 0.8s ease-out forwards;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::after {
+  box-shadow:
+    0 0 8px #93c5fd,
+    10px 10px 0 #93c5fd,
+    -10px 10px 0 #93c5fd;
+  animation: photo-switch-multi-particles-bottom 0.8s ease-out forwards;
+}
+
+@keyframes photo-switch-particles {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px) scale(0);
+  }
+}
+
+@keyframes photo-switch-multi-particles-top {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px) scale(0);
+    box-shadow:
+      0 0 6px transparent,
+      20px -20px 0 transparent,
+      -20px -20px 0 transparent;
+  }
+}
+
+@keyframes photo-switch-multi-particles-bottom {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px) scale(0);
+    box-shadow:
+      0 0 8px transparent,
+      20px 20px 0 transparent,
+      -20px 20px 0 transparent;
+  }
+}
+
+@keyframes photo-switch-sparkle-bg {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes photo-switch-select {
+  0% {
+    transform: scale(0.95) translateY(2px);
+  }
+  50% {
+    transform: scale(1.05) translateY(-1px);
+  }
+  100% {
+    transform: scale(1) translateY(2px);
+  }
+}
+
+.photo-switch .radio-inputs .radio .name::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--x, 50%) var(--y, 50%),
+    rgba(255, 255, 255, 0.5) 0%,
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::before {
+  animation: photo-switch-ripple 0.8s ease-out;
+}
+
+@keyframes photo-switch-ripple {
+  0% {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name {
+  position: relative;
+}
+
+.photo-switch .radio-inputs .radio input:checked + .name::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(
+    45deg,
+    rgba(59, 130, 246, 0.5),
+    rgba(37, 99, 235, 0.5)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: photo-switch-border-glow 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes photo-switch-border-glow {
+  0% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+[data-theme='dark'] .photo-switch .radio-inputs {
+  background: linear-gradient(145deg, #20242b, #2b3038);
+  box-shadow:
+    5px 5px 15px rgba(0, 0, 0, 0.4),
+    -5px -5px 15px rgba(255, 255, 255, 0.04);
+}
+
+[data-theme='dark'] .photo-switch .radio-inputs .radio .name {
+  color: #cbd5e1;
+  background: linear-gradient(145deg, #2b3038, #20242b);
+  box-shadow:
+    3px 3px 6px rgba(0, 0, 0, 0.3),
+    -3px -3px 6px rgba(255, 255, 255, 0.04);
+}
+
+[data-theme='dark'] .photo-switch .radio-inputs .radio:hover .name {
+  background: linear-gradient(145deg, #323842, #262b33);
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.35),
+    -4px -4px 8px rgba(255, 255, 255, 0.05);
+}
+
+[data-theme='dark'] .photo-switch .radio-inputs .radio input:checked + .name {
+  background: linear-gradient(145deg, #3b82f6, #2563eb);
+  color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-switch .radio-inputs .radio .name,
+  .photo-switch .radio-inputs .radio input:checked + .name,
+  .photo-switch .radio-inputs .radio .name::before,
+  .photo-switch .radio-inputs .radio .name::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 照片上传栏：高度恒定，说明文字随待上传状态从右侧移动到下方。 */
+.photo-upload-bar {
+  --photo-tile: 102px;
+  --photo-list-height: 112px;
+  --photo-scroll-thumb: rgba(0, 0, 0, 0.18);
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.photo-upload-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.photo-upload-bar:not(.has-pending) .photo-upload-row {
+  transform: translateY(var(--photo-vcenter, 0px));
+}
+
+.photo-upload-picker {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.photo-upload-bar .ant-upload-wrapper.ant-upload-picture-card-wrapper {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.photo-upload-bar .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list.ant-upload-list-picture-card {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  max-width: 100%;
+  height: var(--photo-list-height);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--photo-scroll-thumb) transparent;
+}
+
+.photo-upload-bar .ant-upload-list.ant-upload-list-picture-card > * {
+  flex: 0 0 auto;
+}
+
+.photo-upload-bar .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list.ant-upload-list-picture-card.ant-upload-list-picture-card::-webkit-scrollbar {
+  height: 6px;
+}
+
+.photo-upload-bar .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list.ant-upload-list-picture-card.ant-upload-list-picture-card::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.photo-upload-bar .ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload-list.ant-upload-list-picture-card.ant-upload-list-picture-card::-webkit-scrollbar-thumb {
+  background: var(--photo-scroll-thumb);
+  border-radius: 999px;
+}
+
+.photo-upload-submit {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 35px;
+  white-space: nowrap;
+  animation: photo-upload-submit-in 0.24s ease 0.12s both;
+}
+
+.photo-upload-hint-space {
+  margin-top: 8px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.photo-upload-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--photo-tile) + 24px);
+  width: max-content;
+  max-width: calc(100% - var(--photo-tile) - 24px);
+  text-align: left;
+  transform: translateY(-50%);
+  transition:
+    top 0.3s cubic-bezier(0.22, 0.61, 0.36, 1),
+    left 0.3s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.photo-upload-bar.has-pending .photo-upload-hint {
+  top: calc(var(--photo-list-height) + 8px);
+  left: 0;
+  max-width: 100%;
+  transform: translateY(0);
+}
+
+[data-theme='dark'] .photo-upload-bar {
+  --photo-scroll-thumb: rgba(255, 255, 255, 0.22);
+}
+
+@keyframes photo-upload-submit-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-upload-row {
+    transition: none;
+  }
+  .photo-upload-hint {
+    transition: none;
+  }
+  .photo-upload-submit {
+    animation: none;
+  }
+}

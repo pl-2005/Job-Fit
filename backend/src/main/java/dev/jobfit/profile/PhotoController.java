@@ -16,6 +16,11 @@ class PhotoController {
         return photos.list(cursor,limit);
     }
 
+    @GetMapping("/{id}")
+    PhotoService.View get(@PathVariable UUID id) {
+        return photos.get(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     PhotoService.View create(@RequestHeader("Idempotency-Key") UUID key, @RequestBody PhotoService.Create input) {

@@ -7,7 +7,7 @@ import { GlobalChat } from './GlobalChat'
 import { ThemeSwitch } from './ThemeSwitch'
 import { useRoute } from './routes'
 import { useProfile } from '../profile/queries'
-import { usePhotos } from '../profile/photos/queries'
+import { usePhoto } from '../profile/photos/queries'
 import { contentUrl } from '../shared/api'
 import { SelectionTheme } from '../shared/selection'
 import './workspace.css'
@@ -45,8 +45,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
   useEffect(() => { document.title = 'Job-Fit · ' + pageTitle }, [pageTitle])
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
   const profile = useProfile()
-  const photos = usePhotos()
-  const avatar = photos.data?.find(photo => photo.id === profile.data?.profile.avatarPhotoId)
+  const avatar = usePhoto(profile.data?.profile.avatarPhotoId)
   const collapsed = compact || !screens.lg
   const border = `${siderBorderWidth}px solid ${token.colorBorderSecondary}`
   const labelMotion = { opacity: collapsed ? 0 : 1, transition: `opacity ${token.motionDurationMid}` }
@@ -69,7 +68,7 @@ function WorkspaceLayout({ dark, toggleTheme }: { dark: boolean; toggleTheme: ()
           <Tooltip title="个人照片">
             <Button type="text" shape="circle" href="#/photos" aria-label="更换头像"
               style={{ width: avatarSize, height: avatarSize, flexShrink: 0 }}
-              icon={<Avatar size={avatarSize} src={avatar && contentUrl(avatar.asset.id)}
+              icon={<Avatar size={avatarSize} src={avatar.data && contentUrl(avatar.data.asset.id)}
                 style={{ background: token.colorPrimary }} icon={<UserOutlined />} />} />
           </Tooltip>
           <Typography.Title level={3} aria-hidden={collapsed}
