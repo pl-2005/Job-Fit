@@ -127,4 +127,3 @@ Agent -> jobfit_agent PostgreSQL -> model providers/LangSmith
 - Do not commit `.env`, personal resume/media data, credentials, local database files,
   `agent/.secrets/`, or generated local test fixtures. `backend/src/test/` and
   `db/test_passwords.py` are intentionally local-only.
-
