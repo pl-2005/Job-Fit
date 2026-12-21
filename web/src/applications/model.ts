@@ -24,7 +24,6 @@ export type Question={
   id:string;version:number;topic:string|null;question:string;followUps:string[]
   answerSummary:string|null;evaluation:string|null;suggestedAnswer:string|null;sources:Source[]
 }
-export type Group={key:string;question:string;occurrences:{roundId:string;questionId:string;position:number;interviewedOn:string|null}[]}
 export const options=(labels:Record<string,string>)=>Object.entries(labels).map(([value,label])=>({value,label}))
 export const roundTitle=(r:Round)=>'第 '+r.position+' 轮 · '+r.types.map(t=>t.code==='custom'?t.label:types[t.code]).join('、')
 export const fields=Object.keys(prep) as (keyof typeof prep)[]

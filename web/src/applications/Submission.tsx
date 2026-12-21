@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Card, Checkbox, DatePicker, Empty, Flex, Form, Input, Modal, Popconfirm, Select, Typography, Upload } from 'antd'
@@ -79,7 +80,7 @@ export function Submissions({job}:{job:string}) {
   const [target,edit]=useState<Filed|'new'>()
   const cache=useQueryClient()
   const remove=useCommand('applications',()=>void cache.invalidateQueries({queryKey:['jobs']}))
-  return <Card title="投递记录" extra={<Button type="primary" onClick={()=>edit('new')}>记录投递</Button>}>
+  return <Card style={{height:'100%'}} title="投递记录" extra={<Button icon={<PlusOutlined />} title="记录投递" aria-label="记录投递" onClick={()=>edit('new')} />}>
     <Flex vertical gap="middle">
       {tasks.data?.map(t=><TaskPanel key={t.id} id={t.id} />)}
       {(!list.data || tasks.error) && <Loading queries={[list,tasks]} />}

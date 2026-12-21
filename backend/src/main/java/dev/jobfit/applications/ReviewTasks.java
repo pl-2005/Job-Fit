@@ -21,6 +21,7 @@ public class ReviewTasks {
     record MaterialRef(UUID refId,String kind,UUID entityId,UUID revisionId,String sha256,String mimeType,long byteSize) {}
     record Preview(UUID id,UUID unitId,String purpose,Map<String,Object> route,List<ScopeItem> materials,
                    String inputHash,String state,int version) {}
+    private final AgentReads reads;
     private final Records records;
     private final InterviewService interviews;
     private final FileService files;
@@ -29,7 +30,8 @@ public class ReviewTasks {
     private final TransactionTemplate tx;
 
     ReviewTasks(Records records,InterviewService interviews,FileService files,ArchiveCopies copies,
-                AgentGateway agent,TransactionTemplate tx) {
+                AgentGateway agent,TransactionTemplate tx,AgentReads reads) {
+        this.reads=reads;
         this.records=records;
         this.interviews=interviews;
         this.files=files;
@@ -72,6 +74,7 @@ public class ReviewTasks {
     }
 
     private Input input(ApplicationTask.Unit u) {
+        reads.require(u.purpose,"interview_text".equals(u.purpose)?"read_transcript":"read_media","current");
         var m=interviews.material(u.targetId,false);
         if (!u.id.equals(m.unitId) || !Objects.equals(m.textRevisionId,u.revisionId)) throw ApiError.missing();
         if (m.textRevisionId!=null) {
@@ -200,6 +203,14 @@ public class ReviewTasks {
         var u=unit("attemptId",attempt,true);
         if (!"running".equals(u.state) || !confirmation.equals(u.confirmationId)) throw ApiError.missing();
         return u;
+    }
+
+    @Transactional
+    public String checkProfileLookup(UUID attempt,UUID confirmation,UUID task,UUID unitId,UUID round) {
+        var u=authorized(attempt,confirmation);
+        if (u.archive() || !u.id.equals(unitId) || !u.task.id.equals(task) || !checked(u).roundId.equals(round))
+            throw ApiError.missing();
+        return u.purpose;
     }
 
     @Transactional

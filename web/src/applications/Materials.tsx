@@ -76,7 +76,7 @@ export function Materials({round}:{round:string}) {
     </Upload>
   </Flex>}>
     <Flex vertical gap="middle">
-      <Typography.Text type="secondary">支持音频、带声视频、UTF-8 文本和图片。图片仅留作附件。整理音视频时发送所选原件。</Typography.Text>
+      <Typography.Text type="secondary">支持音频、带声视频、UTF-8 文本和图片。图片仅留作附件。整理音视频时发送所选原件。回答个人经历类问题时，AI 可按需检索脱敏的个人资料并发送给所选模型。</Typography.Text>
       {!list.data?<Loading queries={[list]} />:!list.data.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未添加素材" />}
       {list.data?.map(m=>{
         const url=m.file && contentUrl(m.file.id)

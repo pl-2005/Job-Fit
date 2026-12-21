@@ -1,12 +1,13 @@
+import { PlusOutlined } from '@ant-design/icons'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Checkbox, Empty, Flex, Form, Input, Modal, Pagination, Popconfirm, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Form, Input, Modal, Pagination, Popconfirm, Row, Tag, Typography, theme } from 'antd'
 import { read } from '../shared/api'
 import { Loading } from '../shared/Page'
 import { useCommand } from '../shared/useCommand'
 import { lines, useRows, type Question, type Source } from './model'
 
-const sections={answerSummary:'我的回答摘要',evaluation:'评价',suggestedAnswer:'建议回答'}
+const sections={answerSummary:'我的回答',evaluation:'AI 评价',suggestedAnswer:'AI 建议回答'}
 const keys=Object.keys(sections) as (keyof typeof sections)[]
 const pageSize=10
 
@@ -62,6 +63,7 @@ function Editor({round,rows,close}:{round:string;rows:Question[];close:()=>void}
 }
 
 export function Questions({round,focus}:{round:string;focus:string|null}) {
+  const {token}=theme.useToken()
   const list=useRows<Question>('/rounds/'+round+'/questions')
   const [editing,edit]=useState<Question[]>()
   const [source,show]=useState<Source>()
@@ -83,15 +85,15 @@ export function Questions({round,focus}:{round:string;focus:string|null}) {
   const byId=new Map(rows.map(q=>[q.id,q]))
   const chosen=selected.flatMap(id=>byId.get(id)??[])
   const allSelected=rows.length>0 && chosen.length===rows.length
-  return <Card title={'本轮问题（'+rows.length+'）'} extra={<Flex wrap gap="small">
-    <Button disabled={chosen.length<2} onClick={()=>edit(chosen)}>合并所选</Button>
-    <Button type="primary" onClick={()=>edit([])}>添加问题</Button>
+  return <Card title="整理结果" extra={<Flex wrap gap="small">
+    {!!chosen.length && <Button disabled={chosen.length<2} onClick={()=>edit(chosen)}>合并所选</Button>}
+    <Button icon={<PlusOutlined />} aria-label="添加问题" title="添加问题" onClick={()=>edit([])} />
   </Flex>}>
     <Flex vertical gap="middle">
-      {!rows.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="可手动添加问题，也可以从上方素材整理" />}
+      {!rows.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="可手动添加问题，也可以在「素材与 AI 整理」中提取" />}
       {!!rows.length && <Flex align="center" justify="space-between" wrap gap="small">
         <Checkbox checked={allSelected} indeterminate={chosen.length>0 && !allSelected}
-          onChange={e=>pick(e.target.checked?rows.map(q=>q.id):[])}>全选本轮问题</Checkbox>
+          onChange={e=>pick(e.target.checked?rows.map(q=>q.id):[])}>全选本轮问题（{rows.length}）</Checkbox>
         <Pagination size="small" current={current} pageSize={pageSize} total={rows.length}
           hideOnSinglePage showSizeChanger={false} onChange={setPage} />
       </Flex>}
@@ -99,7 +101,7 @@ export function Questions({round,focus}:{round:string;focus:string|null}) {
         styles={{title:{paddingBlock:8,paddingInlineStart:8}}}
         title={<Checkbox checked={selected.includes(q.id)}
           onChange={e=>pick(ids=>e.target.checked?[...ids,q.id]:ids.filter(id=>id!==q.id))}>
-          问题 {offset+i+1} {q.topic && <Tag>{q.topic}</Tag>}</Checkbox>}
+          面试官问题 {offset+i+1} {q.topic && <Tag>{q.topic}</Tag>}</Checkbox>}
         extra={<Flex><Button type="link" onClick={()=>edit([q])}>编辑</Button>
           <Popconfirm placement="bottom" title="删除问题及其出处引用？" onConfirm={()=>remove.mutate({
             path:'/questions/'+q.id+'/delete',method:'POST',body:{expectedVersion:q.version}})}>
@@ -108,8 +110,16 @@ export function Questions({round,focus}:{round:string;focus:string|null}) {
         <Flex vertical gap="small">
           <Typography.Text strong>{q.question}</Typography.Text>
           {q.followUps.map((s,j)=><Typography.Text key={j}>追问 {j+1} · {s}</Typography.Text>)}
-          {keys.map(k=>q[k] && <div key={k}><Typography.Text type="secondary">{sections[k]}</Typography.Text>
-            <div style={{whiteSpace:'pre-wrap'}}>{q[k]}</div></div>)}
+          {(q.answerSummary || q.evaluation) && <Row gutter={[20,8]}>
+            {(['answerSummary','evaluation'] as const).map(k=>q[k] && <Col key={k} xs={24} md={q.answerSummary && q.evaluation?12:24}>
+              <Typography.Text type="secondary">{sections[k]}</Typography.Text>
+              <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{q[k]}</div>
+            </Col>)}
+          </Row>}
+          {q.suggestedAnswer?.trim() && <div style={{background:token.colorPrimaryBg,borderRadius:token.borderRadius,padding:'8px 12px'}}>
+            <Typography.Text style={{color:token.colorPrimary}} strong>{sections.suggestedAnswer}</Typography.Text>
+            <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{q.suggestedAnswer}</div>
+          </div>}
           {!!q.sources.length && <Flex wrap gap="small">{q.sources.map((s,j)=>
             <Button key={j} type="link" onClick={()=>show(s)}>{s.followUpIndex===null?'主问题':'追问 '+(s.followUpIndex+1)} · 查看原文</Button>)}</Flex>}
         </Flex>
