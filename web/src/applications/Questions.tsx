@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Checkbox, Empty, Flex, Form, Input, Modal, Popconfirm, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Checkbox, Empty, Flex, Form, Input, Modal, Pagination, Popconfirm, Tag, Typography } from 'antd'
 import { read } from '../shared/api'
 import { Loading } from '../shared/Page'
 import { useCommand } from '../shared/useCommand'
@@ -8,6 +8,7 @@ import { lines, useRows, type Question, type Source } from './model'
 
 const sections={answerSummary:'我的回答摘要',evaluation:'评价',suggestedAnswer:'建议回答'}
 const keys=Object.keys(sections) as (keyof typeof sections)[]
+const pageSize=10
 
 function Origin({source,close}:{source:Source;close:()=>void}) {
   const query=useQuery({queryKey:['text',source.textRevisionId],gcTime:0,
@@ -65,22 +66,40 @@ export function Questions({round,focus}:{round:string;focus:string|null}) {
   const [editing,edit]=useState<Question[]>()
   const [source,show]=useState<Source>()
   const [selected,pick]=useState<string[]>([])
+  const [page,setPage]=useState(1)
   const remove=useCommand('applications',()=>pick([]))
   const rows=list.data
+  const current=Math.min(page,Math.max(1,Math.ceil((rows?.length??0)/pageSize)))
+  const offset=(current-1)*pageSize
+  const focusIndex=rows?.findIndex(q=>q.id===focus)??-1
+  const focusPage=focusIndex<0?null:Math.floor(focusIndex/pageSize)+1
   useEffect(()=>{
-    if (focus && rows) document.getElementById(focus)?.scrollIntoView({block:'center'})
-  },[focus,rows])
+    if (focusPage!==null) setPage(focusPage)
+  },[focus,focusPage])
+  useEffect(()=>{
+    if (focus && current===focusPage) document.getElementById(focus)?.scrollIntoView({block:'center'})
+  },[focus,focusPage,current])
   if(!rows)return <Loading queries={[list]} />
+  const byId=new Map(rows.map(q=>[q.id,q]))
+  const chosen=selected.flatMap(id=>byId.get(id)??[])
+  const allSelected=rows.length>0 && chosen.length===rows.length
   return <Card title={'本轮问题（'+rows.length+'）'} extra={<Flex wrap gap="small">
-    <Button disabled={selected.length<2} onClick={()=>edit(selected.flatMap(id=>rows.filter(q=>q.id===id)))}>合并所选</Button>
+    <Button disabled={chosen.length<2} onClick={()=>edit(chosen)}>合并所选</Button>
     <Button type="primary" onClick={()=>edit([])}>添加问题</Button>
   </Flex>}>
     <Flex vertical gap="middle">
       {!rows.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="可手动添加问题，也可以从上方素材整理" />}
-      {rows.map((q,i)=><Card id={q.id} key={q.id} size="small"
+      {!!rows.length && <Flex align="center" justify="space-between" wrap gap="small">
+        <Checkbox checked={allSelected} indeterminate={chosen.length>0 && !allSelected}
+          onChange={e=>pick(e.target.checked?rows.map(q=>q.id):[])}>全选本轮问题</Checkbox>
+        <Pagination size="small" current={current} pageSize={pageSize} total={rows.length}
+          hideOnSinglePage showSizeChanger={false} onChange={setPage} />
+      </Flex>}
+      {rows.slice(offset,offset+pageSize).map((q,i)=><Card id={q.id} key={q.id} size="small"
+        styles={{title:{paddingBlock:8,paddingInlineStart:8}}}
         title={<Checkbox checked={selected.includes(q.id)}
-          onChange={e=>pick(e.target.checked?[...selected,q.id]:selected.filter(id=>id!==q.id))}>
-          问题 {i+1} {q.topic && <Tag>{q.topic}</Tag>}</Checkbox>}
+          onChange={e=>pick(ids=>e.target.checked?[...ids,q.id]:ids.filter(id=>id!==q.id))}>
+          问题 {offset+i+1} {q.topic && <Tag>{q.topic}</Tag>}</Checkbox>}
         extra={<Flex><Button type="link" onClick={()=>edit([q])}>编辑</Button>
           <Popconfirm placement="bottom" title="删除问题及其出处引用？" onConfirm={()=>remove.mutate({
             path:'/questions/'+q.id+'/delete',method:'POST',body:{expectedVersion:q.version}})}>

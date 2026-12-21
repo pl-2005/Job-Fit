@@ -32,6 +32,11 @@ function TextEditor({path,current,close}:{path:string;current?:Material;close:()
 
 const states:Record<string,string>={awaiting_confirmation:'待确认',queued:'排队中',running:'整理中',skipped:'已跳过',
   failed:'整理失败',cancelled:'已取消',unknown:'结果未知'}
+
+function canSelect(m:Material) {
+  return m.kind!=='image' && !['awaiting_confirmation','queued','running','unknown','completed'].includes(m.analysis?.state??'')
+}
+
 export function Materials({round}:{round:string}) {
   const path='/rounds/'+round+'/materials'
   const list=useRows<Material>(path)
@@ -39,18 +44,19 @@ export function Materials({round}:{round:string}) {
   const [selected,pick]=useState<string[]>([])
   const textRoute=useModelRoute('interview_text')
   const mediaRoute=useModelRoute('interview_media')
-  const chosen=list.data?.filter(m=>selected.includes(m.id)) ?? []
+  const chosen=list.data?.filter(m=>canSelect(m) && selected.includes(m.id)) ?? []
+  const chosenIds=new Set(chosen.map(m=>m.id))
   const hasText=chosen.some(m=>m.kind==='text')
   const hasMedia=chosen.some(m=>m.kind==='audio' || m.kind==='video')
   const revision=(hasText?textRoute.data:mediaRoute.data)?.configRevision
-  const canSend=revision!=null && (!hasMedia || revision===mediaRoute.data?.configRevision)
+  const canSend=chosen.length>0 && revision!=null && (!hasMedia || revision===mediaRoute.data?.configRevision)
   const cache=useQueryClient()
   const remove=useCommand('applications',()=>pick([]))
   const start=useCommand<Task>('applications',t=>{cache.setQueryData(['task',t.id],t);pick([])})
   function organize() {
     if (!canSend) return
     start.mutate({path:'/tasks',method:'POST',body:{
-      purpose:'interview_review',roundId:round,materialIds:chosen.map(m=>m.id),expectedConfigRevision:revision,
+      purpose:'interview_review',roundId:round,materialIds:[...chosenIds],expectedConfigRevision:revision,
     }},{onError:()=>{void cache.invalidateQueries({queryKey:['model-route']})}})
   }
   const add=useMutation({mutationFn:async (files:File[])=>{
@@ -76,8 +82,8 @@ export function Materials({round}:{round:string}) {
         const url=m.file && contentUrl(m.file.id)
         const a=m.analysis
         return <Flex key={m.id} align="center" wrap gap="small">
-          <Checkbox checked={selected.includes(m.id)} disabled={m.kind==='image'||!!a&&['awaiting_confirmation','queued','running','unknown'].includes(a.state)}
-            onChange={e=>pick(e.target.checked?[...selected,m.id]:selected.filter(id=>id!==m.id))}>{m.title}</Checkbox>
+          <Checkbox checked={chosenIds.has(m.id)} disabled={!canSelect(m)}
+            onChange={e=>pick(ids=>e.target.checked?[...ids,m.id]:ids.filter(id=>id!==m.id))}>{m.title}</Checkbox>
           {a && <Tag>{a.state==='completed'?(a.resultCount?'已提取 '+a.resultCount+' 题':'未提取到问题'):states[a.state]}</Tag>}
           {url && (m.kind==='audio'?<audio controls src={url} preload="none" style={{maxWidth:'100%'}} />:
             m.kind==='video'?<video controls src={url} preload="metadata" style={{width:280,maxWidth:'100%'}} />:
