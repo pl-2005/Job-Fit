@@ -24,6 +24,7 @@ public class AgentGateway {
                 route.put(field,body.get(field).asString());
             route.put("configRevision",body.get("configRevision").asInt());
             if (body.hasNonNull("maxInputTokens")) route.put("maxInputTokens",body.get("maxInputTokens").asInt());
+            if (body.path("pdfVision").asBoolean(false)) route.put("pdfVision",true);
             return route;
         } catch (Exception e) {
             throw new ApiError.Failure(503,"MODEL_UNAVAILABLE","请检查 Agent 连接和「模型服务」中的用途绑定及能力验证",Map.of());

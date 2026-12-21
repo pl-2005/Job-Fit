@@ -21,9 +21,11 @@ class ChatController {
     private final RevisionService revisions;
     private final GenerationService generation;
     private final ObjectMapper json;
+    private final PdfVision vision;
 
     ChatController(EntityManager em,CommandLog commands,TurnService turns,RevisionService revisions,
-                   GenerationService generation,ObjectMapper json) {
+                   GenerationService generation,ObjectMapper json,PdfVision vision) {
+        this.vision=vision;
         this.em=em;
         this.commands=commands;
         this.turns=turns;
@@ -158,6 +160,18 @@ class ChatController {
             revisions.edit(id,edit);
             return generation.draft(id);
         },GenerationService.View::languageId,ref -> generation.draft(json.readValue(ref,UUID.class)));
+    }
+
+    @GetMapping("/suggestions/{id}/pdf-comparison")
+    @Transactional(readOnly=true)
+    org.springframework.http.ResponseEntity<PdfVision.Comparison> compare(@PathVariable UUID id,
+            @RequestParam(defaultValue="2") int page) {
+        var turn=em.createQuery("from ChatTurn where suggestionId=:id",Turn.class)
+            .setParameter("id",id).getSingleResultOrNull();
+        if (turn==null) throw ApiError.missing();
+        var comparison=vision.compare(turn,turns.session(turn.sessionId,false).pdfDraftId,page);
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(comparison);
     }
 
     @PostMapping("/suggestions/{id}/decision")

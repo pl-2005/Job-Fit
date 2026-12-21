@@ -328,7 +328,7 @@
     },
     {
       "name": "selected_facts",
-      "description": "仅简历改稿可查询本轮已选事实。",
+      "description": "简历改稿和 PDF 调整按需查询本轮已选事实及引用路径。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -378,7 +378,7 @@
     },
     {
       "name": "search_workspace",
-      "description": "查询工作台公开给对话的业务字段（已隐藏身份、联系方式和敏感信息）。限定段落时无法跨稿查正文。",
+      "description": "按任务权限查询工作区。identity 返回姓名、求职意向、所在地、联系方式和链接，profile 包含有效个人资料及推荐人。限定段落时不可跨稿查询正文。面试整理仅允许按关键词检索 profile，query 必填且最多 80 字符，最多返回 3 条。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -408,6 +408,7 @@
             "enum": [
               "overview",
               "imports",
+              "identity",
               "profile",
               "companies",
               "jobs",
@@ -449,6 +450,230 @@
           "matches",
           "more"
         ]
+      }
+    },
+    {
+      "name": "read_preview",
+      "description": "仅获授权的 PDF 调整任务读取原稿页图及测量。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "pageCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "png": {
+                  "type": "string",
+                  "contentEncoding": "base64",
+                  "contentMediaType": "image/png"
+                }
+              },
+              "required": [
+                "page",
+                "png"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "pageCount",
+          "measurements",
+          "issues",
+          "images"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "render_preview",
+      "description": "临时渲染候选，返回页图及测量，不写入修订。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "font": {
+                "type": "integer",
+                "minimum": 9,
+                "maximum": 16
+              },
+              "margin": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 32
+              },
+              "gap": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32
+              },
+              "lineHeight": {
+                "type": "integer",
+                "minimum": 110,
+                "maximum": 220
+              },
+              "headingScale": {
+                "type": "integer",
+                "minimum": 90,
+                "maximum": 180
+              },
+              "nameScale": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "font",
+              "margin",
+              "gap"
+            ],
+            "additionalProperties": false
+          },
+          "patches": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 100
+          },
+          "headerAfter": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "lines": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "showPhoto": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "lines",
+              "showPhoto"
+            ]
+          },
+          "templateAfter": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "page",
+          "layout",
+          "patches"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "pageCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "png": {
+                  "type": "string",
+                  "contentEncoding": "base64",
+                  "contentMediaType": "image/png"
+                }
+              },
+              "required": [
+                "page",
+                "png"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "pageCount",
+          "measurements",
+          "issues",
+          "images"
+        ],
+        "additionalProperties": false
       }
     }
   ],
@@ -627,7 +852,9 @@
               "search_history",
               "read_draft",
               "selected_facts",
-              "search_workspace"
+              "search_workspace",
+              "read_preview",
+              "render_preview"
             ]
           },
           "arguments": {
@@ -957,6 +1184,80 @@
               "matches",
               "more"
             ]
+          }
+        },
+        "required": [
+          "callId",
+          "remaining",
+          "data"
+        ]
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "pageCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "measurements": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "images": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "png": {
+                      "type": "string",
+                      "contentEncoding": "base64",
+                      "contentMediaType": "image/png"
+                    }
+                  },
+                  "required": [
+                    "page",
+                    "png"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "pageCount",
+              "measurements",
+              "issues",
+              "images"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

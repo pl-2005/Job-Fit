@@ -253,9 +253,13 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
     </div>
     {problem && <Alert type="error" title={problem.message} />}
     <TaskStatus key={taskId} agent={agent} />
+    {session.targetKind==='pdf_draft' && revisionRoute.data && !revisionRoute.data.pdfVision &&
+      <Typography.Text type="secondary">
+        当前仅文字调整。启用视觉检查请在<a href="#/settings/models">模型服务</a>为 PDF 调整绑定已通过图像识别验证的模型。
+      </Typography.Text>}
     {!!quotes.length && <Flex gap="small" wrap>{quotes.map(m=><Tag key={m.id} closable onClose={()=>setQuotes(quotes.filter(q=>q!==m))}>
       引用 {m.seq} · {m.text.slice(0,16)}</Tag>)}</Flex>}
-    <Input.TextArea placeholder={global?'例如，最近几次面试都问到了哪些问题？':session.targetKind==='pdf_draft'?'例如，将段距缩小到 6 pt，精简项目描述':'例如，精简项目描述，突出我的具体贡献'}
+    <Input.TextArea placeholder={global?'例如，最近几次面试都问到了哪些问题？':session.targetKind==='pdf_draft'?'例如，在求职意向旁加上电话和邮箱，改为单栏':'例如，精简项目描述，突出我的具体贡献'}
       aria-label={global?'全局提问':'改稿要求'} value={text}
       disabled={send.isPending} maxLength={30000} onChange={e=>change(e.target.value)} autoSize={{minRows:3,maxRows:8}}
       onCompositionStart={()=>{composing.current=true}}
@@ -279,6 +283,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
         onClick={()=>send.mutate({intent:'revise'})}>发送</Button>
     </Flex>
     {selected && draft && <SuggestionModal key={selected.item.id} item={selected.item} turn={selected.turn} draft={draft}
+      pdf={session.targetKind==='pdf_draft'}
       restart={()=>change(selected.turn.requestText)} hasInput={!!text} onClose={()=>setSelected(undefined)} />}
   </Flex>
 }

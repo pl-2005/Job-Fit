@@ -1372,6 +1372,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "pdfVision": {
+            "type": "boolean"
+          },
+          "maxInputTokens": {
+            "type": "integer"
           }
         },
         "required": [
@@ -2124,10 +2130,76 @@
                         "maxItems": 100
                       },
                       "layoutBefore": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "font": {
+                            "type": "integer",
+                            "minimum": 9,
+                            "maximum": 16
+                          },
+                          "gap": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 32
+                          },
+                          "margin": {
+                            "type": "integer",
+                            "minimum": 10,
+                            "maximum": 32
+                          },
+                          "lineHeight": {
+                            "type": "integer",
+                            "minimum": 110,
+                            "maximum": 220
+                          },
+                          "headingScale": {
+                            "type": "integer",
+                            "minimum": 90,
+                            "maximum": 180
+                          },
+                          "nameScale": {
+                            "type": "integer",
+                            "minimum": 120,
+                            "maximum": 300
+                          }
+                        }
                       },
                       "layoutAfter": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "font": {
+                            "type": "integer",
+                            "minimum": 9,
+                            "maximum": 16
+                          },
+                          "gap": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 32
+                          },
+                          "margin": {
+                            "type": "integer",
+                            "minimum": 10,
+                            "maximum": 32
+                          },
+                          "lineHeight": {
+                            "type": "integer",
+                            "minimum": 110,
+                            "maximum": 220
+                          },
+                          "headingScale": {
+                            "type": "integer",
+                            "minimum": 90,
+                            "maximum": 180
+                          },
+                          "nameScale": {
+                            "type": "integer",
+                            "minimum": 120,
+                            "maximum": 300
+                          }
+                        }
                       },
                       "note": {
                         "type": "string",
@@ -2149,6 +2221,36 @@
                         },
                         "minItems": 0,
                         "maxItems": 100
+                      },
+                      "headerAfter": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "lines": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          "showPhoto": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "lines",
+                          "showPhoto"
+                        ]
+                      },
+                      "templateAfter": {
+                        "type": "string",
+                        "format": "uuid"
                       }
                     },
                     "required": [
@@ -3010,7 +3112,9 @@
               "search_history",
               "read_draft",
               "selected_facts",
-              "search_workspace"
+              "search_workspace",
+              "read_preview",
+              "render_preview"
             ]
           },
           "arguments": {
@@ -3339,6 +3443,80 @@
                   "matches",
                   "more"
                 ]
+              }
+            },
+            "required": [
+              "callId",
+              "remaining",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "remaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "pageCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "measurements": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "issues": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "images": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "png": {
+                          "type": "string",
+                          "contentEncoding": "base64",
+                          "contentMediaType": "image/png"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "png"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "pageCount",
+                  "measurements",
+                  "issues",
+                  "images"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [

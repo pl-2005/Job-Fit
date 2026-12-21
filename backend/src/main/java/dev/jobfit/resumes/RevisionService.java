@@ -153,7 +153,16 @@ class RevisionService {
         if (prior.pdfDraftId!=null) {
             next.templateId=prior.templateId;
             next.layout=prior.layout;
+            next.pdfHeader=prior.pdfHeader;
             if (layout!=null) {
+                if (layout.headerAfter()!=null) {
+                    if (!prior.pdfHeader.equals(layout.headerBefore())) throw conflict();
+                    next.pdfHeader=layout.headerAfter();
+                }
+                if (layout.templateAfter()!=null) {
+                    if (!prior.templateId.equals(layout.templateBefore())) throw conflict();
+                    next.templateId=layout.templateAfter();
+                }
                 var updated=new HashMap<>(prior.layout);
                 layout.after().forEach((k,v) -> {
                     if (v.equals(layout.before().get(k))) return;
@@ -198,7 +207,7 @@ class RevisionService {
             gaps.removeIf(g -> t.gaps.contains(g) && !prior.gaps.contains(g));
             prior.gaps.stream().filter(g -> touched.contains(g.sectionId())).forEach(gaps::add);
             var change=t.layoutChange;
-            append(b,current,body,"reverted",refs,gaps,change==null?null:new LayoutChange(change.after(),change.before()));
+            append(b,current,body,"reverted",refs,gaps,change==null?null:change.reverse());
             t.decision = "reverted";
         } else {
             if (!"pending".equals(t.decision)) throw conflict();

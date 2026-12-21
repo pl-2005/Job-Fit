@@ -2,6 +2,7 @@ package dev.jobfit.imports;
 
 import static dev.jobfit.imports.ImportData.*;
 import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.agent.AgentReads;
 import dev.jobfit.shared.agent.AgentGateway;
 import dev.jobfit.shared.agent.Decision;
 import dev.jobfit.shared.command.CommandLog;
@@ -30,6 +31,7 @@ public class ImportTasks {
     record View(UUID id,int version,String purpose,String state,List<Step> units,Instant updatedAt,
                 String lastEventId,List<UUID> pendingConfirmationIds,String outcome) {}
 
+    private final AgentReads reads;
     private final AgentGateway agent;
     private final ImportRepository repo;
     private final DocumentReader reader;
@@ -39,7 +41,8 @@ public class ImportTasks {
     private final ObjectMapper json = JsonMapper.builder().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
 
     ImportTasks(AgentGateway agent,ImportRepository repo,DocumentReader reader,Candidates candidates,
-                TransactionTemplate tx,CommandLog commands) {
+                TransactionTemplate tx,CommandLog commands,AgentReads reads) {
+        this.reads=reads;
         this.agent = agent;
         this.repo = repo;
         this.reader = reader;
@@ -82,6 +85,7 @@ public class ImportTasks {
     /** 按批次版本、任务用途和授权单元范围读取待发送内容。 */
     byte[] content(ImportTask task, UUID id) {
         check(task);
+        reads.require(task.purpose,"ocr".equals(task.purpose)?"read_scan":"read_import","current");
         if (!task.unitIds.contains(id.toString())) throw ApiError.missing();
         var unit = repo.get(Unit.class,id);
         var source = repo.source(task.batchId,unit.sourceId);

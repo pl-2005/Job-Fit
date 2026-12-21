@@ -1,6 +1,7 @@
 package dev.jobfit.resumes;
 
 import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.agent.AgentReads;
 import jakarta.persistence.EntityManager;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -16,7 +17,12 @@ class ChatTools {
     private final EntityManager em;
     private final ObjectMapper json;
 
-    ChatTools(JdbcClient db,EntityManager em,ObjectMapper json) {
+    private final PdfVision vision;
+    private final AgentReads reads;
+
+    ChatTools(JdbcClient db,EntityManager em,ObjectMapper json,PdfVision vision,AgentReads reads) {
+        this.reads=reads;
+        this.vision=vision;
         this.db=db;
         this.em=em;
         this.json=json;
@@ -25,7 +31,9 @@ class ChatTools {
     private static final Map<String,Set<String>> TOOLS=Map.of(
         "search_history",Set.of("global_chat","resume_revise","pdf_adjust"),
         "read_draft",Set.of("global_chat","resume_revise","pdf_adjust"),
-        "selected_facts",Set.of("resume_revise"),
+        "selected_facts",Set.of("resume_revise","pdf_adjust"),
+        "read_preview",Set.of("pdf_adjust"),
+        "render_preview",Set.of("pdf_adjust"),
         "search_workspace",Set.of("global_chat","resume_revise","pdf_adjust"));
 
     private static final Map<String,String> SOURCES=Map.ofEntries(
@@ -36,7 +44,7 @@ class ChatTools {
                 (select count(*) from interview_question q join interview_round i on q.round_id=i.id
                     where i.position is not null) as questions,
                 (select jsonb_object_agg(kind,total) from
-                    (select kind,count(*) total from profile_item where archived_at is null and kind<>'reference'
+                    (select kind,count(*) total from profile_item where archived_at is null
                         group by kind) counts) as profile_by_kind,
                 (select jsonb_object_agg(status,total) from
                     (select status,count(*) total from job group by status) counts) as jobs_by_status"""),
@@ -44,13 +52,15 @@ class ChatTools {
             select b.created_at,b.state,c.kind,c.disposition,count(c.id) as candidates
             from import_batch b left join import_candidate c on c.batch_id=b.id
             group by b.id,c.kind,c.disposition order by b.created_at desc,c.kind,c.disposition"""),
+        Map.entry("identity","""
+            select i.kind,r.id as revision,r.revision_no,r.created_at,r.data
+            from profile_item i join profile_item_revision r on r.id=i.current_revision_id
+            where i.archived_at is null and i.kind='identity' order by r.created_at desc,r.id"""),
         Map.entry("profile","""
             select i.kind,r.id as revision,r.revision_no,r.source_kind,r.created_at,
-                case when i.kind='identity' then jsonb_build_object('headline',r.data->'headline')
-                when i.kind='proper_name' and r.data->>'confirmed'='false' then r.data-'translated'
-                else r.data-'url' end as data
+                r.data
             from profile_item i join profile_item_revision r on r.id=i.current_revision_id
-            where i.archived_at is null and i.kind<>'reference' order by r.created_at desc,r.id"""),
+            where i.archived_at is null order by r.created_at desc,r.id"""),
         Map.entry("companies","""
             select c.id,c.name,c.notes,(select count(*) from job j where j.company_id=c.id) as jobs
             from company c order by c.name"""),
@@ -85,11 +95,11 @@ class ChatTools {
                 coalesce(v.data->>'title',v.data->>'label',v.data->>'original',i.kind) as item_title,v.id as revision_id
             from resume_item_selection s join resume r on r.id=s.resume_id
             join profile_item i on i.id=s.item_id join profile_item_revision v on v.id=i.current_revision_id
-            where i.archived_at is null and i.kind<>'reference'
+            where i.archived_at is null
             order by r.updated_at desc,r.id,s.position"""),
         Map.entry("versions","""
             select l.resume_id,r.title,l.language,d.id,d.revision_no,d.origin,d.pdf_draft_id,d.template_id,
-                d.layout,d.gaps,d.created_at,d.id=coalesce(p.current_revision_id,l.current_revision_id) as current,
+                d.pdf_header,d.layout,d.gaps,d.created_at,d.id=coalesce(p.current_revision_id,l.current_revision_id) as current,
                 v.page_count,v.issues,f.format,f.version_no,f.confirmed_at
             from draft_revision d join resume_language l on l.id=d.language_id join resume r on r.id=l.resume_id
             left join pdf_draft p on p.id=d.pdf_draft_id left join pdf_preview v on v.revision_id=d.id
@@ -131,15 +141,14 @@ class ChatTools {
             where not m.removed and i.position is not null
             order by i.interviewed_on desc nulls last,m.id"""),
         Map.entry("interview_text","""
-            select c.name as company,j.title,i.position,i.interviewed_on,m.title,m.kind,t.id as text_revision_id,t.body
+            select j.id as job_id,c.name as company,j.title,i.position,i.interviewed_on,m.title,m.kind,t.id as text_revision_id,t.body
             from interview_material m join interview_text t on t.id=m.text_revision_id
             join interview_round i on i.id=m.round_id join job j on j.id=i.job_id join company c on c.id=j.company_id
             where not m.removed and i.position is not null order by i.interviewed_on desc nulls last,t.id""")
     );
 
-    private static final Pattern PRIVATE=Pattern.compile(
-        "(?i)https?://\\S+|[\\w.+-]{1,128}@[\\w.-]+|(?<!\\d)(?:\\+?86[- ]?)?1[3-9]\\d[- ]?\\d{4}[- ]?\\d{4}(?!\\d)"
-        +"|(?<!\\d)\\d{15,19}[xX]?(?!\\d)|(?:微信号?|电话|地址|密码|密钥|token|password|api[_ -]?key)\\s*[:：=]\\s*[^\\s,，;；]+|sk-[\\w-]{10,}");
+    private static final Pattern SECRET=Pattern.compile(
+        "(?i)(?:密码|密钥|token|password|api[_ -]?key)\\s*[:：=]\\s*[^\\s,，;；]+|sk-[\\w-]{10,}");
 
     record Log(UUID attempt,String name,String source,int hits,java.time.Instant at) {}
 
@@ -149,40 +158,32 @@ class ChatTools {
                 rs.getString("source"),rs.getInt("hits"),rs.getTimestamp("created_at").toInstant())).list();
     }
 
-    List<String> personal() {
-        var values=new ArrayList<String>();
-        for (String raw:db.sql("""
-            select r.data::text from profile_item i join profile_item_revision r on r.id=i.current_revision_id
-            where i.kind='identity' and i.archived_at is null""").query(String.class).list()) {
-            var identity=json.readTree(raw);
-            for (var key:List.of("nameZh","nameEn","location")) values.add(identity.path(key).asString(""));
-            for (var key:List.of("links","contacts"))
-                for (var item:identity.path(key)) values.add(item.path("value").asString(""));
-        }
-        values.removeIf(String::isBlank);
-        return values;
+    String redact(String s) {
+        return s==null?null:SECRET.matcher(s).replaceAll("[已隐藏]");
     }
 
-    String redact(String s,List<String> personal) {
-        if (s==null) return null;
-        for (var token:personal) s=s.replace(token,"[已隐藏]");
-        return PRIVATE.matcher(s).replaceAll("[已隐藏]");
-    }
-
-    private Object clean(Object value,List<String> personal) {
+    private Object clean(Object value) {
         if (value instanceof Map<?,?> map) {
             var result=new LinkedHashMap<String,Object>();
-            map.forEach((k,v) -> result.put(k.toString(),clean(v,personal)));
+            map.forEach((k,v) -> result.put(k.toString(),clean(v)));
             return result;
         }
-        if (value instanceof List<?> list) return list.stream().map(v -> clean(v,personal)).toList();
+        if (value instanceof List<?> list) return list.stream().map(v -> clean(v)).toList();
         if (!(value instanceof String s) || s.matches("(?i)[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}")) return value;
-        return redact(s,personal);
+        return redact(s);
     }
 
     private static int number(Map<String,Object> args,String key,int fallback,int min,int max) {
         if (args.getOrDefault(key,fallback) instanceof Integer n && n>=min && n<=max) return n;
         throw ApiError.invalid("查询范围无效");
+    }
+
+    List<String> sources(String purpose) {
+        return SOURCES.keySet().stream().filter(name -> {
+            var source=WorkspaceSources.source(purpose,name);
+            return reads.allows(purpose,source.tool(),source.scope()) &&
+                (!"profile".equals(name) || reads.allows(purpose,"read_identity","workspace"));
+        }).sorted().toList();
     }
 
     Map<String,Object> invoke(ResumeTask.Unit unit,EvidenceTools.Request request) {
@@ -197,6 +198,13 @@ class ChatTools {
         int count=db.sql("select count(*) from chat_tool_call where attempt_id=?").param(unit.attemptId).query(Integer.class).single();
         if (count>=BUDGET) throw new ApiError.Failure(409,"BUDGET_EXHAUSTED","本轮查询次数已用完",Map.of());
         var args=request.arguments();
+        if ("read_preview".equals(request.name()) || "render_preview".equals(request.name())) {
+            reads.require(task.purpose,"read_preview","current");
+            var result=vision.run(task,request.name(),args);
+            db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
+                .params(task.id,unit.attemptId,request.callId(),request.name(),result.pageCount(),"pdf").update();
+            return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",result);
+        }
         if (args==null || !Set.of("query","offset","limit","sectionIds","source","start","revisionId").containsAll(args.keySet()) ||
             !(args.getOrDefault("query","") instanceof String query) || query.length()>160)
             throw ApiError.invalid("查询参数无效");
@@ -206,7 +214,6 @@ class ChatTools {
         if (args.get("revisionId") instanceof String raw) {
             try { revisionId=UUID.fromString(raw); } catch (IllegalArgumentException e) { throw ApiError.invalid("稿件修订标识无效"); }
         } else if (args.containsKey("revisionId")) throw ApiError.invalid("稿件修订标识无效");
-        var personal=personal();
         var matches=new ArrayList<Object>();
         var turn=em.find(Chat.Turn.class,input.turnId());
         var name=request.name();
@@ -215,6 +222,7 @@ class ChatTools {
             if (!(args.getOrDefault("sectionIds",List.of()) instanceof List<?> ids) || ids.size()>10 ||
                 ids.stream().anyMatch(id -> !(id instanceof String)))
                 throw ApiError.invalid("段落范围无效");
+            reads.require(task.purpose,"read_resume",input.baseRevisionId()==null?"workspace":"current");
             ResumeResults.Draft base;
             if (input.baseRevisionId()!=null) {
                 if (revisionId!=null && !revisionId.equals(input.baseRevisionId()))
@@ -228,27 +236,39 @@ class ChatTools {
             var rows=base.body.sections().stream()
                 .filter(s -> input.sectionIds().isEmpty() || input.sectionIds().contains(s.id()))
                 .filter(s -> ids.isEmpty() || ids.contains(s.id().toString()))
-                .map(s -> clean(json.convertValue(s,Map.class),personal))
+                .map(s -> clean(json.convertValue(s,Map.class)))
                 .filter(s -> contains(s,query)).skip(offset).limit(limit+1).toList();
             matches.addAll(rows);
         } else if ("selected_facts".equals(name)) {
-            input.facts().stream().map(f -> clean(json.convertValue(f,Map.class),personal))
+            reads.require(task.purpose,"read_selection","current");
+            input.facts().stream().map(f -> clean(json.convertValue(f,Map.class)))
                 .filter(f -> contains(f,query)).skip(offset).limit(limit+1).forEach(matches::add);
         } else {
             JdbcClient.StatementSpec statement;
             if ("search_history".equals(name)) {
+                reads.require(task.purpose,"read_chat","session");
                 statement=db.sql("""
                     select row_to_json(h)::text from (
                         select m.seq,m.role,m.content as text from chat_message m join chat_turn t on t.id=m.turn_id
                         join resume_task r on r.id=t.task_id where m.session_id=? and m.seq<? and t.intent<>'compress'
                         and r.state='completed' order by m.seq desc) h""").params(input.sessionId(),turn.position);
             } else if ("search_workspace".equals(name) && args.get("source") instanceof String source && SOURCES.containsKey(source)) {
-                if ("sections".equals(source) && !input.sectionIds().isEmpty()) throw ApiError.invalid("已限定段落范围");
+                if (Set.of("sections","versions").contains(source) && !input.sectionIds().isEmpty()) throw ApiError.invalid("已限定段落范围");
+                if (!sources(task.purpose).contains(source)) throw ApiError.invalid("该来源不在本轮读取范围");
                 category=source;
-                statement=db.sql("select row_to_json(h)::text from ("+SOURCES.get(source)+") h");
+                var grant=WorkspaceSources.source(task.purpose,source);
+                var sql="select row_to_json(h)::text from ("+SOURCES.get(source)+") h";
+                if (grant.column()==null) statement=db.sql(sql);
+                else {
+                    var byJob=grant.column().equals("job_id") || source.equals("jobs");
+                    var filter=byJob?"(select job_id from resume where id=?)":"?";
+                    if ("jd".equals(source)) filter+=" and h.current";
+                    if ("analyses".equals(source) || "requirements".equals(source)) filter+=" and h.current";
+                    statement=db.sql(sql+" where h."+grant.column()+"="+filter).param(task.resumeId);
+                }
             } else throw ApiError.invalid("工具或检索来源无效");
             try (var rows=statement.query(String.class).stream()) {
-                rows.map(raw -> clean(json.readValue(raw,Map.class),personal)).filter(row -> contains(row,query))
+                rows.map(raw -> clean(json.readValue(raw,Map.class))).filter(row -> contains(row,query))
                     .skip(offset).limit(limit+1).forEach(matches::add);
             }
         }
@@ -272,9 +292,27 @@ class ChatTools {
         return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",Map.of("matches",page,"more",more));
     }
 
+    Map<String,Object> interviewProfile(EvidenceTools.Request request,String purpose) {
+        reads.require(purpose,"read_profile","workspace");
+        reads.require(purpose,"read_identity","workspace");
+        var args=request.arguments();
+        if (request.callId()==null || args==null || !args.keySet().equals(Set.of("source","query")) ||
+            !"profile".equals(args.get("source")) || !(args.get("query") instanceof String query) ||
+            query.isBlank() || query.length()>80) throw ApiError.invalid("需要个人资料关键词");
+        try (var rows=db.sql("select json_build_object('kind',kind,'data',data)::text from ("+SOURCES.get("profile")+") h")
+                .query(String.class).stream()) {
+            var matches=rows.map(raw -> clean(json.readValue(raw,Map.class)))
+                .filter(row -> contains(row,query) && json.writeValueAsString(row).length()<=3200).limit(4).toList();
+            return Map.of("callId",request.callId(),"remaining",0,"data",
+                Map.of("matches",matches.stream().limit(3).toList(),"more",matches.size()>3));
+        }
+    }
+
     private boolean contains(Object row,String query) {
         if (query.isBlank()) return true;
         var haystack=json.writeValueAsString(row).toLowerCase(Locale.ROOT);
+        if (row instanceof Map<?,?> data && "identity".equals(data.get("kind")))
+            haystack+=" 个人信息 基本信息 姓名 所在地 求职意向 联系方式 手机 电话 邮箱 链接 email phone";
         for (var term:query.strip().toLowerCase(Locale.ROOT).split("\\s+"))
             if (!haystack.contains(term)) return false;
         return true;

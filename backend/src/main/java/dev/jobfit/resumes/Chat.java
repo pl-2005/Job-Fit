@@ -37,7 +37,13 @@ final class Chat {
     }
     record Line(UUID id,UUID turnId,String seq,String role,String text) {}
     record Patch(UUID sectionId,Section before,Section after,Integer beforePosition,Integer afterPosition) {}
-    record LayoutChange(Map<String,Integer> before,Map<String,Integer> after) {}
+    record LayoutChange(Map<String,Integer> before,Map<String,Integer> after,
+                        Documents.Header headerBefore,Documents.Header headerAfter,
+                        UUID templateBefore,UUID templateAfter) {
+        LayoutChange reverse() {
+            return new LayoutChange(after,before,headerAfter,headerBefore,templateAfter,templateBefore);
+        }
+    }
     record Suggestion(UUID id,List<Patch> patches,String state,UUID baseRevisionId,LayoutChange layoutChange) {}
     record Context(int maxInputTokens,int estimatedTokens,List<UUID> includedMessageIds,
                    boolean compressionPending,String recallStatus) {}

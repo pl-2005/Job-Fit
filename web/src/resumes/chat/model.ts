@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { read } from '../../shared/api'
+import type { PdfHeader } from '../documents/model'
 import type { Draft } from '../agent/model'
 
 type Section = Draft['body']['sections'][number]
@@ -9,7 +10,8 @@ export type Session = {
 }
 export type Line = {id:string;turnId:string;role:'user'|'assistant';modelName?:string|null;text:string;seq:string}
 export type Suggestion = {
-  layoutChange?:{before:Record<string,number>;after:Record<string,number>}|null
+  layoutChange?:{before:Record<string,number>;after:Record<string,number>
+    headerBefore?:PdfHeader|null;headerAfter?:PdfHeader|null;templateBefore?:string|null;templateAfter?:string|null}|null
   id:string;state:'pending'|'stale'|'accepted'|'reverted'|'rejected'
   patches:{sectionId:string;before:Section|null;after:Section|null;beforePosition?:number;afterPosition?:number}[]
 }

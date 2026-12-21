@@ -3,6 +3,7 @@ import { Typography } from 'antd'
 import { read } from './api'
 
 export type ModelRoute = {
+  pdfVision?: boolean
   providerName: string; modelName: string; upstreamModelId: string; configRevision: number
 }
 

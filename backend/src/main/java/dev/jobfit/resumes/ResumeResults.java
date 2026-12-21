@@ -57,6 +57,7 @@ final class ResumeResults {
         int revisionNo = 1;
         String origin = "initial";
         UUID pdfDraftId,templateId;
+        @JdbcTypeCode(SqlTypes.JSON) Documents.Header pdfHeader;
         @JdbcTypeCode(SqlTypes.JSON) Map<String,Integer> layout;
         @JdbcTypeCode(SqlTypes.JSON) Document body;
         @JdbcTypeCode(SqlTypes.JSON) List<Gap> gaps;

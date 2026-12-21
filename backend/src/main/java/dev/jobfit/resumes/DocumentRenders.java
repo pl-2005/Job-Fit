@@ -67,7 +67,7 @@ class DocumentRenders {
         String name="Resume-"+w.language+"-v"+w.versionNo+(proof==null?"":"-r"+draft.revisionNo)+"."+template.format;
         u.transition("running");
         return new DocumentRenderer.Source(template.templateKey,w.language,template.format,template.resourceKey,
-            template.sha256,w.personalFields,parts,draft.layout,!draft.gaps.isEmpty(),name);
+            template.sha256,proof==null?w.personalFields:draft.pdfHeader.render(w.personalFields),parts,draft.layout,!draft.gaps.isEmpty(),name);
     }
 
     private void publish(UUID attempt,DocumentRenderer.Result result) {

@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Card, Col, Flex, Modal, Popconfirm, Row, Tag, Typography } from 'antd'
-import { writer } from '../../shared/api'
+import { names, useTemplates } from '../documents/model'
+import { read, writer } from '../../shared/api'
+import { Image, Pagination } from 'antd'
 import type { Draft } from '../agent/model'
 import type { Suggestion, Turn } from './model'
 
@@ -53,8 +55,8 @@ export function suggestionState(item: Suggestion, turn: Turn, draft: Draft): Sug
   return item.state === 'pending' && turn.baseRevisionId !== draft.id ? 'stale' : item.state
 }
 
-const layoutNames: Record<string, string> = { font: '字号', gap: '段距', margin: '页边距' }
-const layoutUnits: Record<string, string> = { font: 'pt', gap: 'pt', margin: 'mm' }
+const layoutNames: Record<string, string> = { font: '字号', gap: '段距', margin: '页边距', lineHeight:'行高', headingScale:'小节标题相对模板', nameScale:'姓名相对正文' }
+const layoutUnits: Record<string, string> = { font: 'pt', gap: 'pt', margin: 'mm', lineHeight:'%', headingScale:'%', nameScale:'%' }
 
 function PatchContent({ lines, missing, kind }: { lines: DiffLine[]; missing: string; kind: 'removed' | 'added' }) {
   if (!lines.length) return <Typography.Text type="secondary">{missing}</Typography.Text>
@@ -67,7 +69,44 @@ function PatchContent({ lines, missing, kind }: { lines: DiffLine[]; missing: st
   </Flex>
 }
 
-export function SuggestionModal({ item, turn, draft, restart, hasInput, onClose }: {
+type Inspection = {pageCount:number; images:{page:number;png:string}[]}
+
+function PdfComparison({id}:{id:string}) {
+  const preview=useMutation({
+    mutationFn:(page:number)=>read<{before:Inspection;after:Inspection}>('/suggestions/'+id+'/pdf-comparison?page='+page),
+    gcTime:0,
+  })
+  const data=preview.data
+  const page=preview.variables ?? 1
+  if (!data) return <Flex vertical gap="small">
+    <Button loading={preview.isPending} onClick={()=>preview.mutate(page)}>对比排版效果</Button>
+    {preview.error && <Alert type="error" title={preview.error.message} />}
+  </Flex>
+  return <Flex vertical gap="small">
+    <Row gutter={12}>
+      {[data.before,data.after].map((side,i)=>{
+        const picture=side.images.find(p=>p.page===page)
+        return <Col span={12} key={i}>
+          <Card size="small" title={(i?'修改后':'修改前')+' · 共 '+side.pageCount+' 页'}>
+            {picture ? <Image width="100%" alt={(i?'候选':'原稿')+'第 '+page+' 页'} src={'data:image/png;base64,'+picture.png}/>
+              : <Typography.Text type="secondary">此版本没有这一页</Typography.Text>}
+          </Card>
+        </Col>
+      })}
+    </Row>
+    <Pagination simple current={page} pageSize={1} total={Math.max(data.before.pageCount,data.after.pageCount)}
+      showSizeChanger={false} onChange={next=>preview.mutate(next)} />
+  </Flex>
+}
+
+function TemplateLabel({id}:{id:string}) {
+  const templates=useTemplates('zh-CN','pdf')
+  const template=templates.data?.find(row=>row.id===id)
+  return <Typography.Text>模板　{template ? names[template.key] : '加载中'}</Typography.Text>
+}
+
+export function SuggestionModal({ item, turn, draft, restart, hasInput, onClose, pdf }: {
+  pdf?: boolean
   item: Suggestion; turn: Turn; draft: Draft; restart: () => void; hasInput: boolean; onClose: () => void
 }) {
   const cache = useQueryClient()
@@ -109,25 +148,32 @@ export function SuggestionModal({ item, turn, draft, restart, hasInput, onClose 
     <Flex vertical gap="middle">
       {state === 'stale' && <Alert type="warning" title={'建议已过期，当前为修订 ' + draft.revisionNo} />}
       {command.error && <Alert type="error" title={command.error.message} />}
-      {layoutKeys.length > 0 && <Row gutter={[16,16]}>
-        <Col xs={24} md={12}>
-          <Card size="small" title="修改前 · 版式">
-            <Flex vertical gap={4}>
-              {layoutKeys.map(key => <Typography.Text key={key}>
-                {layoutNames[key] ?? key}　{item.layoutChange!.before[key]} {layoutUnits[key] ?? ''}
-              </Typography.Text>)}
-            </Flex>
-          </Card>
-        </Col>
-        <Col xs={24} md={12}>
-          <Card size="small" title="修改后 · 版式">
-            <Flex vertical gap={4}>
-              {layoutKeys.map(key => <Typography.Text key={key} type="success">
-                {layoutNames[key] ?? key}　{item.layoutChange!.after[key]} {layoutUnits[key] ?? ''}
-              </Typography.Text>)}
-            </Flex>
-          </Card>
-        </Col>
+      {pdf && state === 'pending' && <PdfComparison id={item.id} />}
+      {item.layoutChange && <Row gutter={[16,16]}>
+        {(['before','after'] as const).map(side=>{
+          const change=item.layoutChange!
+          const before=side==='before'
+          const header=before?change.headerBefore:change.headerAfter
+          const template=before?change.templateBefore:change.templateAfter
+          return <Col xs={24} md={12} key={side}>
+            <Card size="small" title={before?'修改前':'修改后'}>
+              <Flex vertical gap={4}>
+                {header && <>
+                  <Typography.Text strong>{header.name || '不显示姓名'}</Typography.Text>
+                  <Typography.Text style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>
+                    {header.lines.join('\\n') || '无顶栏信息'}
+                  </Typography.Text>
+                  {change.headerBefore?.showPhoto!==change.headerAfter?.showPhoto &&
+                    <Typography.Text>{header.showPhoto?'显示原照片':'隐藏照片'}</Typography.Text>}
+                </>}
+                {template && <TemplateLabel id={template} />}
+                {layoutKeys.map(key=><Typography.Text key={key} type={before?undefined:'success'}>
+                  {layoutNames[key] ?? key}　{change[side][key]} {layoutUnits[key] ?? ''}
+                </Typography.Text>)}
+              </Flex>
+            </Card>
+          </Col>
+        })}
       </Row>}
       {item.patches.map(patch => {
         const diff = diffLines(sectionLines(patch.before), sectionLines(patch.after))

@@ -60,7 +60,7 @@ public class SessionController {
                     "/api/v1/applications/**", "/api/v1/rounds/**", "/api/v1/materials/**",
                     "/api/v1/questions/**", "/api/v1/text-revisions/**", "/api/v1/companies/**", "/api/v1/jobs/**", "/api/v1/resumes/**",
                     "/api/v1/analyses/**", "/api/v1/resume-languages/*/draft",
-                    "/api/v1/sessions/**", "/api/v1/suggestions/*/decision",
+                    "/api/v1/sessions/**", "/api/v1/suggestions/*/decision", "/api/v1/suggestions/*/pdf-comparison",
                     "/api/v1/templates", "/api/v1/resume-languages/*/finals", "/api/v1/resume-languages/*/word-finals",
                     "/api/v1/finals/**", "/api/v1/final-downloads", "/api/v1/pdf-drafts/**",
                     "/api/v1/imports/**", "/api/v1/import-text-revisions/**", "/api/v1/tasks/**",

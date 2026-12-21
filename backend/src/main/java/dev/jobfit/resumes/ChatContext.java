@@ -23,8 +23,8 @@ class ChatContext {
         this.json=json;
     }
 
-    private Material line(Message m,String label,List<String> personal) {
-        return Material.of(m.id,"message",m.id,label+" · "+m.seq,json.writeValueAsString(new Line(m.id,m.turnId,""+m.seq,m.role,tools.redact(m.content,personal))));
+    private Material line(Message m,String label) {
+        return Material.of(m.id,"message",m.id,label+" · "+m.seq,json.writeValueAsString(new Line(m.id,m.turnId,""+m.seq,m.role,tools.redact(m.content))));
     }
 
     private static int cost(List<Material> rows) {
@@ -32,16 +32,10 @@ class ChatContext {
     }
 
     ChatInput freeze(Session session,Turn turn,Resume.Language branch,TurnService.Request request,int limit) {
-        var personal=tools.personal();
         boolean compress = turn.intent.equals("compress");
         var materials = new ArrayList<Material>();
-        var facts = compress || session.global() || session.pdfDraftId!=null ? List.<ResumeMaterials.Fact>of() :
-            profiles.facts(org.hibernate.Hibernate.unproxy(branch.resume,Resume.class).itemIds).stream()
-                .filter(f -> !f.kind().equals("reference")).map(f -> {
-                    var data=new TreeMap<>(f.data());
-                    data.remove("url");
-                    return new ResumeMaterials.Fact(f.id(),f.revisionId(),f.kind(),data);
-                }).toList();
+        var facts = compress || session.global() || (session.pdfDraftId!=null && "regenerate".equals(turn.intent)) ? List.<ResumeMaterials.Fact>of() :
+            profiles.facts(org.hibernate.Hibernate.unproxy(branch.resume,Resume.class).itemIds);
         var scope = request.sectionIds()==null ? List.<UUID>of() : request.sectionIds();
         var quotes = request.quotedMessageIds()==null ? List.<UUID>of() : request.quotedMessageIds();
         if (quotes.size()>100 || scope.size()>100 || quotes.stream().anyMatch(Objects::isNull) || scope.stream().anyMatch(Objects::isNull))
@@ -51,12 +45,13 @@ class ChatContext {
         if (!compress) {
             materials.add(Material.of(turn.id,"user_input",turn.id,"本轮要求",json.writeValueAsString(
                 Map.of("language",branch==null?"zh-CN":branch.language,"instruction",turn.requestText,
+                    "sources",tools.sources(session.global()?"global_chat":session.pdfDraftId==null?"resume_revise":"pdf_adjust"),
                     "intent",session.global()?"ask":turn.intent,"partial",!scope.isEmpty()))));
             if (!session.global()) {
                 var base=em.find(Draft.class,turn.baseRevisionId);
                 record Heading(UUID id,String title,int length) {}
                 var sections=base.body.sections().stream().filter(s -> scope.isEmpty() || scope.contains(s.id()))
-                    .map(s -> new Heading(s.id(),tools.redact(s.title(),personal),s.text().length())).toList();
+                    .map(s -> new Heading(s.id(),tools.redact(s.title()),s.text().length())).toList();
                 if (!scope.isEmpty() && scope.size()!=sections.size()) throw ApiError.invalid("段落不属于当前稿");
                 var resume=org.hibernate.Hibernate.unproxy(branch.resume,Resume.class);
                 var document=new LinkedHashMap<String,Object>();
@@ -66,26 +61,37 @@ class ChatContext {
                 document.put("selectedFacts",facts.size());
                 if (session.pdfDraftId!=null) {
                     document.put("layout",base.layout);
+                    if (scope.isEmpty() && "revise".equals(turn.intent)) document.put("visualCheck",true);
                     document.put("templateId",base.templateId);
+                    if (scope.isEmpty()) {
+                        var source=em.find(Documents.Final.class,em.find(Documents.Pdf.class,session.pdfDraftId).wordFinalId);
+                        document.put("header",base.pdfHeader);
+                        document.put("hasPhoto",source.photoAssetId!=null);
+                        var templates=new TreeMap<String,UUID>();
+                        em.createQuery("from DocumentTemplate where language=:lang and format='pdf' order by versionNo",
+                            Documents.Template.class).setParameter("lang",source.language).getResultList()
+                            .forEach(t -> templates.put(t.templateKey,t.id));
+                        document.put("templates",templates);
+                    }
                 }
                 materials.add(Material.of(base.id,"draft",base.id,"当前稿目录 · 修订 "+base.revisionNo,json.writeValueAsString(document)));
             }
             for (UUID id : quotes) {
                 var m = em.find(Message.class,id);
                 if (m==null || !m.sessionId.equals(session.id)) throw ApiError.invalid("只能引用本会话消息");
-                if (selected.add(id)) materials.add(line(m,"引用",personal));
+                if (selected.add(id)) materials.add(line(m,"引用"));
             }
             if (request.recallQuery()!=null && !request.recallQuery().isBlank()) {
                 if (request.recallQuery().length()>2000) throw ApiError.invalid("查找内容过长");
                 var hits = em.createQuery("from ChatMessage where sessionId=:s and locate(lower(:q),lower(content))>0 order by seq desc",Message.class)
                     .setParameter("s",session.id).setParameter("q",request.recallQuery().trim()).setMaxResults(5).getResultList();
                 recall = hits.isEmpty()?"no_match":"matched";
-                for (var m : hits) if (selected.add(m.id)) materials.add(line(m,"找回的消息",personal));
+                for (var m : hits) if (selected.add(m.id)) materials.add(line(m,"找回的消息"));
             }
         }
         if (session.summary!=null)
             materials.add(Material.of(session.id,"summary",session.id,"已压缩至消息 "+session.throughSeq,
-                json.writeValueAsString(Map.of("summary",tools.redact(session.summary,personal)))));
+                json.writeValueAsString(Map.of("summary",tools.redact(session.summary)))));
         // Leave room for tool instructions and a first page of results.
         int capacity=compress?limit:limit-Math.min(8192,limit/3);
         if (cost(materials)>capacity) throw ApiError.invalid("输入超过模型容量，请缩小段落、资料或引用范围");
@@ -99,7 +105,7 @@ class ChatContext {
         for (var row : rows) grouped.computeIfAbsent(row.turnId,k -> new ArrayList<>()).add(row);
         long to = 0;
         for (var group : grouped.values()) {
-            var chunk = group.stream().filter(m -> !selected.contains(m.id)).map(m -> line(m,compress?"待压缩":"近期消息",personal)).toList();
+            var chunk = group.stream().filter(m -> !selected.contains(m.id)).map(m -> line(m,compress?"待压缩":"近期消息")).toList();
             if (cost(materials)+cost(chunk)-1536>capacity || selected.size()+chunk.size()>100) {
                 if (compress) break;
                 throw new ApiError.Failure(409,"COMPRESSION_REQUIRED","当前对话需要先压缩历史消息",Map.of());
@@ -118,7 +124,7 @@ class ChatContext {
                 .setParameter("s",session.id).setParameter("seq",session.throughSeq).setMaxResults(2).getResultList();
             for (var message : previous.reversed()) {
                 if (selected.contains(message.id)) continue;
-                var material = line(message,"压缩前最后一轮",personal);
+                var material = line(message,"压缩前最后一轮");
                 if (selected.size()==100 || cost(materials)+material.bytes().length+8>capacity) break;
                 materials.add(material);
                 selected.add(message.id);

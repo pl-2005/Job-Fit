@@ -3,6 +3,7 @@ package dev.jobfit.resumes;
 import dev.jobfit.shared.agent.AgentGateway;
 import dev.jobfit.shared.agent.Decision;
 import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.agent.AgentReads;
 import dev.jobfit.shared.command.CommandLog;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ public class ResumeTasks {
     record Preview(UUID id,UUID unitId,String purpose,Map<String,Object> route,List<ResumeScope.Material> materials,
                    String inputHash,String state,int version) {}
 
+    private final AgentReads reads;
     private final ResumeTaskStore store;
     private final ResumeRepository resumes;
     private final ResumeScope scope;
@@ -30,7 +32,8 @@ public class ResumeTasks {
     private final ChatTools chat;
 
     ResumeTasks(ResumeTaskStore store,ResumeRepository resumes,ResumeScope scope,AgentGateway agent,
-                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation,EvidenceTools tools,ChatTools chat) {
+                CommandLog commands,TransactionTemplate tx,ObjectMapper json,EvidenceContinuation continuation,EvidenceTools tools,ChatTools chat,AgentReads reads) {
+        this.reads=reads;
         this.chat=chat;
         this.tools = tools;
         this.store = store;
@@ -56,7 +59,9 @@ public class ResumeTasks {
                 var label=switch(c.source()) {
                     case "overview" -> "求职概览";
                     case "imports" -> "资料导入进度";
+                    case "identity" -> "个人基本信息";
                     case "profile" -> "我的资料";
+                    case "pdf" -> "read_preview".equals(c.name())?"PDF 原稿页图":"PDF 候选页图";
                     case "companies","jobs","jd" -> "公司与职位";
                     case "analyses","requirements" -> "岗位分析";
                     case "resumes","resume_items","sections","versions" -> "简历与版本";
@@ -194,9 +199,22 @@ public class ResumeTasks {
     @Transactional
     public byte[] material(UUID attempt,UUID confirmation,UUID ref) {
         var u = store.authorized(attempt,confirmation);
-        return store.verified(u).materials().stream().filter(m -> m.id().equals(ref))
+        var material=store.verified(u).materials().stream().filter(m -> m.id().equals(ref))
             .filter(m -> !u.task.purpose.equals("evidence_lookup") || !m.kind().equals("fact"))
-            .findFirst().orElseThrow(ApiError::missing).bytes();
+            .findFirst().orElseThrow(ApiError::missing);
+        var purpose=u.task.purpose;
+        var tool=switch (material.kind()) {
+            case "jd" -> "read_jd";
+            case "draft" -> "read_resume";
+            case "message" -> "read_chat";
+            case "summary" -> u.task.chatInput==null?"read_analysis":"read_chat";
+            case "user_input" -> "evidence_lookup".equals(purpose)?"read_analysis":"read_request";
+            case "fact" -> "read_selection";
+            default -> throw ApiError.missing();
+        };
+        reads.require(purpose,tool,"current");
+        if ("draft".equals(material.kind()) && "pdf_adjust".equals(purpose)) reads.require(purpose,"read_layout","current");
+        return material.bytes();
     }
 
     @Transactional

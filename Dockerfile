@@ -8,6 +8,7 @@ RUN npm run build
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /backend
 COPY backend/ .
+COPY contracts/7.4-agent-read-policy.json /contracts/
 COPY --from=web /web/dist/ src/main/resources/static/
 RUN sh mvnw -B package
 

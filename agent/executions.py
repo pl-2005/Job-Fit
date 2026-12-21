@@ -164,7 +164,7 @@ class Execution:
 
     def send(self, instructions, text="", **options):
         """发送前向业务服务复核授权，并按确认的路由解析供应商密钥。"""
-        if self.limit and not options.get("image"):
+        if self.limit and (not options.get("image") or self.request.operation == "pdf_adjust"):
             # Conservative UTF-8 upper bound when the provider has no local tokenizer.
             payload = instructions + text + json.dumps(options.get("tool", []), ensure_ascii=False)
             if len(payload.encode()) + 128 > self.limit:
@@ -175,7 +175,7 @@ class Execution:
         if current != dict(params, route=self.target):
             raise ValueError("authorization changed")
         key = registry.resolve(self.request.operation, self.target)
-        if self.request.operation not in ("evidence_lookup", "chat_compress", "ocr"):
+        if not options.get("image") and self.request.operation not in ("evidence_lookup", "chat_compress", "ocr"):
             self.preview.start()
             options["on_delta"] = self.preview.delta
         first_call = not self.model_called

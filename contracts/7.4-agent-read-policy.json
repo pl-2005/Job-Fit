@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "proposal",
+  "status": "active",
   "precedence": ["deny", "default", "onDemand", "authorization"],
   "unknownTool": "deny",
   "unknownAgent": "deny",

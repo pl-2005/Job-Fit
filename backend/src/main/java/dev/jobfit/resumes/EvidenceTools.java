@@ -1,7 +1,9 @@
 package dev.jobfit.resumes;
 
+import dev.jobfit.applications.ReviewTasks;
 import dev.jobfit.profile.ResumeMaterials.Fact;
 import dev.jobfit.shared.api.ApiError;
+import dev.jobfit.shared.agent.AgentReads;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.*;
@@ -39,12 +41,16 @@ class EvidenceTools {
     record Search(UUID requirementId,List<String> keywords,Integer limit) {}
     record Detail(UUID experienceId,UUID revisionId,List<String> fieldPaths) {}
 
+    private final AgentReads reads;
     private final ResumeTaskStore store;
     private final EntityManager em;
     private final ObjectMapper json;
 
     private final ChatTools chat;
-    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json,ChatTools chat) {
+    private final ReviewTasks reviews;
+    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json,ChatTools chat,ReviewTasks reviews,AgentReads reads) {
+        this.reads=reads;
+        this.reviews = reviews;
         this.chat = chat;
         this.store = store;
         this.em = em;
@@ -120,12 +126,17 @@ class EvidenceTools {
 
     @PostMapping("/internal/v1/business/executions/{attempt}/tools")
     Map<String,Object> invoke(@PathVariable UUID attempt,@RequestBody Request request) {
+        if ("search_workspace".equals(request.name) && reviews.attempt(attempt)) {
+            var purpose=reviews.checkProfileLookup(attempt,request.confirmationId,request.taskId,request.unitId,request.roundId);
+            return chat.interviewProfile(request,purpose);
+        }
         var unit = store.authorized(attempt,request.confirmationId);
         if (unit.task.chatInput!=null) {
             store.checkLatest(unit.task);
             store.verified(unit);
             return chat.invoke(unit,request);
         }
+        reads.require(unit.task.purpose,"read_selection","current");
         if (!unit.task.purpose.equals("evidence_lookup") || !unit.task.id.equals(request.taskId) ||
             !unit.id.equals(request.unitId) || !unit.roundId.equals(request.roundId) || request.callId==null)
             throw ApiError.missing();

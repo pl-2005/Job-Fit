@@ -79,6 +79,13 @@
   </dependencies>
   <build>
     <finalName>jobfit</finalName>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource>
+        <directory>../contracts</directory>
+        <includes><include>7.4-agent-read-policy.json</include></includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

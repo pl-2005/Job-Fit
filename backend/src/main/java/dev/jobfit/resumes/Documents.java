@@ -37,8 +37,26 @@ final class Documents {
         UUID wordFinalId,currentRevisionId;
         Instant createdAt=Instant.now();
     }
+    record Header(String name,List<String> lines,boolean showPhoto) {
+        static Header from(Personal p) {
+            return new Header(p.name(),p.lines(),p.photoAssetId()!=null);
+        }
+
+        Personal render(Personal source) {
+            return new Personal(name,lines,showPhoto?source.photoAssetId():null);
+        }
+
+        Header checked(Personal source) {
+            if (name==null || name.length()>200 || name.contains("\n") || lines==null || lines.size()>50 ||
+                lines.stream().anyMatch(line -> line==null || line.length()>2000 || line.contains("\n")) ||
+                lines.stream().mapToInt(String::length).sum()>10000 || (showPhoto && source.photoAssetId()==null))
+                throw dev.jobfit.shared.api.ApiError.invalid("请检查 PDF 顶栏文字、行数或照片来源");
+            return this;
+        }
+    }
+
     record Sheet(UUID id,UUID wordFinalId,UUID revisionId,int revisionNo,UUID templateId,
-                 ResumeResults.Document body,Map<String,Integer> layout) {}
+                 ResumeResults.Document body,Map<String,Integer> layout,Header header,boolean hasPhoto) {}
 
     @Entity(name="PdfPreview") @Table(name="pdf_preview")
     static class Preview {

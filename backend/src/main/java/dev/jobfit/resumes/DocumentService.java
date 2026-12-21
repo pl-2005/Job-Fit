@@ -43,7 +43,7 @@ class DocumentService {
 
     record Word(UUID expectedRevisionId,UUID templateId) {}
     record Create(UUID wordFinalId,UUID templateId) {}
-    record Edit(UUID expectedRevisionId,UUID templateId,ResumeResults.Document body,Map<String,Object> layout) {}
+    record Edit(UUID expectedRevisionId,UUID templateId,ResumeResults.Document body,Map<String,Object> layout,Header header) {}
     record Confirm(UUID expectedRevisionId,UUID previewId) {}
 
     private <T> T get(Class<T> type,UUID id) {
@@ -133,7 +133,7 @@ class DocumentService {
             pdf.wordFinalId=source.id;
             pdf.currentRevisionId=source.revisionId;
             em.persist(pdf);
-            pdfs.save(pdf,get(ResumeResults.Draft.class,source.revisionId),null,input.templateId,null);
+            pdfs.save(pdf,get(ResumeResults.Draft.class,source.revisionId),null,input.templateId,null,null);
             return pdfs.view(pdf);
         },Sheet::id,this::restore);
     }
@@ -143,7 +143,7 @@ class DocumentService {
         return commands.execute("editPdfDraft",key,List.of(id,input),200,() -> {
             var pdf=pdfs.get(id,true);
             if (!pdf.currentRevisionId.equals(input.expectedRevisionId)) throw RevisionService.conflict();
-            pdfs.save(pdf,get(ResumeResults.Draft.class,pdf.currentRevisionId),input.body,input.templateId,input.layout);
+            pdfs.save(pdf,get(ResumeResults.Draft.class,pdf.currentRevisionId),input.body,input.templateId,input.layout,input.header);
             return pdfs.view(pdf);
         },Sheet::id,this::restore);
     }
@@ -187,8 +187,8 @@ class DocumentService {
             var source=get(Final.class,pdf.wordFinalId);
             var revision=get(ResumeResults.Draft.class,p.revisionId);
             var f=allocate(revisions.branch(source.languageId,true),"pdf",revision.id,revision.templateId);
-            f.personalFields=source.personalFields;
-            f.photoAssetId=source.photoAssetId;
+            f.personalFields=revision.pdfHeader.render(source.personalFields);
+            f.photoAssetId=f.personalFields.photoAssetId();
             f.previewId=p.id;
             f.assetId=p.assetId;
             em.persist(f);

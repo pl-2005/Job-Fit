@@ -39,7 +39,8 @@ class TurnService {
 
     record Request(UUID baseRevisionId,String intent,String message,List<UUID> sectionIds,List<UUID> quotedMessageIds,String recallQuery,Boolean directSend,Integer expectedConfigRevision,UUID editMessageId) {}
     record Output(List<Patch> patches,String note,List<Reference> factRefs,List<Gap> missing,
-                  Map<String,Object> layoutBefore,Map<String,Object> layoutAfter) {}
+                  Map<String,Object> layoutBefore,Map<String,Object> layoutAfter,
+                  Documents.Header headerAfter,UUID templateAfter) {}
 
     Session session(UUID id,boolean lock) {
         var s = em.find(Session.class,id,lock?LockModeType.PESSIMISTIC_WRITE:LockModeType.NONE);
@@ -191,11 +192,25 @@ class TurnService {
             var base=em.find(Draft.class,t.baseRevisionId);
             require(Objects.equals(input.pdfDraftId(),s.pdfDraftId) && Objects.equals(base.pdfDraftId,s.pdfDraftId));
             if (s.pdfDraftId!=null) require(output.layoutBefore!=null && output.layoutAfter!=null &&
-                output.layoutAfter.keySet().equals(base.layout.keySet()));
+                output.layoutAfter.keySet().equals(output.layoutBefore.keySet()));
+            if (output.headerAfter!=null || output.templateAfter!=null)
+                require(s.pdfDraftId!=null && input.sectionIds().isEmpty() && "revise".equals(t.intent));
             if (output.layoutAfter!=null) {
-                require(s.pdfDraftId!=null && s.pdfDraftId.equals(base.pdfDraftId) && base.layout.equals(output.layoutBefore));
+                require(s.pdfDraftId!=null && s.pdfDraftId.equals(base.pdfDraftId) && base.layout.equals(PdfRevisions.layout(output.layoutBefore)));
                 var after=PdfRevisions.layout(output.layoutAfter);
-                if (!base.layout.equals(after)) t.layoutChange=new LayoutChange(base.layout,after);
+                var header=Objects.equals(output.headerAfter,base.pdfHeader)?null:output.headerAfter;
+                var template=Objects.equals(output.templateAfter,base.templateId)?null:output.templateAfter;
+                if (header!=null || template!=null || !base.layout.equals(after)) {
+                    require(input.sectionIds().isEmpty() && "revise".equals(t.intent));
+                    var source=em.find(Documents.Final.class,em.find(Documents.Pdf.class,s.pdfDraftId).wordFinalId);
+                    if (header!=null) header.checked(source.personalFields);
+                    if (template!=null) {
+                        var target=em.find(Documents.Template.class,template);
+                        require(target!=null && target.language.equals(source.language) && "pdf".equals(target.format));
+                    }
+                    t.layoutChange=new LayoutChange(base.layout,after,header==null?null:base.pdfHeader,header,
+                        template==null?null:base.templateId,template);
+                }
             }
             if (!output.patches.isEmpty() || t.layoutChange!=null) {
                 if (!output.patches.isEmpty()) RevisionService.apply(base.body,output.patches);
