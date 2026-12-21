@@ -50,6 +50,32 @@ class ChatToolTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not fully read"):
             self.run_chat(dict(note="删", changes=[dict(id=self.section["id"], text=None)]))
 
+    def test_pdf_header_and_template_without_body(self):
+        self.execution.request.operation = "pdf_adjust"
+        self.docs["user_input"][0].update(sources=["identity", "profile"])
+        header = dict(name="测试", lines=["开发"], showPhoto=True)
+        self.docs["draft"][0].update(layout=dict(gap=9, font=11), header=header, hasPhoto=True,
+                                     templateId="old", templates={"columns": "new"})
+        lines = ["开发 | 13800000000 | test@example.com"]
+        result = self.run_chat(dict(tool="search_workspace", arguments=dict(source="identity")),
+                               dict(note="联系方式放在意向旁", changes=[], header=dict(lines=lines),
+                                    template="columns", layout=dict(lineHeight=135)))
+        prompt = self.execution.send.call_args.args[0]
+        self.assertIn("identity", prompt)
+        self.assertNotIn("applications", prompt)
+        self.assertEqual(result["headerAfter"], {**header, "lines": lines})
+        self.assertEqual(result["templateAfter"], "new")
+        self.assertEqual(result["layoutAfter"]["lineHeight"], 135)
+        self.assertEqual(result["patches"], [])
+        self.assertEqual(header["lines"], ["开发"])
+
+    def test_pdf_partial_cannot_change_header(self):
+        self.execution.request.operation = "pdf_adjust"
+        self.docs["user_input"][0]["partial"] = True
+        self.docs["draft"][0].update(layout=dict(gap=9, font=11))
+        with self.assertRaisesRegex(ValueError, "body-only"):
+            self.run_chat(dict(note="越界", changes=[], header=dict(name="测试")))
+
     def test_pdf_layout_needs_no_body(self):
         self.execution.request.operation = "pdf_adjust"
         self.docs["draft"][0]["layout"] = dict(gap=9, font=11)
