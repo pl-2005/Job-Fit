@@ -39,12 +39,14 @@ export function TaskStatus({agent,inlinePreview=true}: {agent:ReturnType<typeof 
         <Button onClick={()=>agent.close(true)}>退出本次补查</Button>
       </Flex>}
       {current.units.map(u => u.error && <Alert key={u.id} type="warning" title={u.error.message}
-        action={<Flex wrap gap="small">
-          {u.allowedActions.includes('retry') && <Button disabled={busy} onClick={()=>act(u.id,'retry',undefined,u.route?.configRevision)}>
-            重试{u.target.language && labels[u.target.language]}</Button>}
-          {u.allowedActions.includes('reconcile') && <Button disabled={busy} onClick={()=>act(u.id,'reconcile')}>查询结果</Button>}
-          {u.allowedActions.includes('retry_unknown') && <Button disabled={busy}
-            onClick={()=>act(u.id,'retry_unknown',undefined,u.route?.configRevision)}>重新发送</Button>}
+        description={<Flex vertical gap="small">
+          <Flex wrap gap="small">
+            {u.allowedActions.includes('retry') && <Button disabled={busy} onClick={()=>act(u.id,'retry',undefined,u.route?.configRevision)}>
+              重试{u.target.language && labels[u.target.language]}</Button>}
+            {u.allowedActions.includes('reconcile') && <Button disabled={busy} onClick={()=>act(u.id,'reconcile')}>查询结果</Button>}
+            {u.allowedActions.includes('retry_unknown') && <Button disabled={busy}
+              onClick={()=>act(u.id,'retry_unknown',undefined,u.route?.configRevision)}>重新发送</Button>}
+          </Flex>
           {!!u.route && <SendRoute route={u.route} />}
         </Flex>} />)}
       {chat && log.data?.items.some(row=>row.toolName) && <Collapse size="small" items={[{
