@@ -200,6 +200,8 @@ def resolve(purpose, expected=None):
             where model_id=%s and validation_state='passed'""", (route["modelId"],)).fetchall()
         if not set(REQUIRES[purpose]).issubset({c["capability"] for c in passed}):
             raise SettingsError("模型缺少该用途所需能力",422,"MODEL_CAPABILITY_REQUIRED")
+        if purpose == "pdf_adjust" and any(c["capability"] == "ocr" for c in passed):
+            route["pdfVision"] = True
         if expected is None:
             return route
         if route != expected:

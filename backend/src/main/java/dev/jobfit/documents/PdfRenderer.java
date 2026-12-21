@@ -12,7 +12,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 final class PdfRenderer {
-    record Output(byte[] bytes,int pages) {}
+    record Output(byte[] bytes,int pages,Object measurements) {}
 
     private static Browser launch(Playwright playwright) {
         var options=new BrowserType.LaunchOptions().setHeadless(true);
@@ -34,6 +34,7 @@ final class PdfRenderer {
         if (photo!=null) data.put("photo","data:image/png;base64,"+Base64.getEncoder().encodeToString(photo));
         byte[] bytes;
         int pages;
+        Object measurements;
         try (var playwright=Playwright.create(new Playwright.CreateOptions().setEnv(
                  Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD","1")));
              var browser=launch(playwright)) {
@@ -42,6 +43,19 @@ final class PdfRenderer {
             page.emulateMedia(new Page.EmulateMediaOptions().setMedia(Media.PRINT));
             page.setContent(new String(template,StandardCharsets.UTF_8));
             pages=((Number)page.evaluate("data => window.compose(data)",data)).intValue();
+            measurements=page.evaluate("""
+                () => Array.from(document.querySelectorAll('main'), (main,index) => {
+                  const box=main.getBoundingClientRect()
+                  const blocks=Array.from(main.children, element => {
+                    const rect=element.getBoundingClientRect()
+                    return [element.tagName,Math.round(rect.left),Math.round(rect.top-box.top),
+                            Math.round(rect.width),Math.round(rect.height)]
+                  })
+                  const used=main.lastElementChild?.getBoundingClientRect().bottom-box.top || 0
+                  return {page:index+1,contentHeight:Math.round(used),availableHeight:Math.round(box.height),
+                          bottomFreePercent:Math.round(100*(1-used/box.height)),blocks}
+                })
+                """);
             bytes=page.pdf(new Page.PdfOptions().setPreferCSSPageSize(true).setPrintBackground(true));
         }
         try (var pdf=Loader.loadPDF(bytes)) {
@@ -56,7 +70,7 @@ final class PdfRenderer {
             if (characters(expected.toString()).entrySet().stream().anyMatch(e -> actual.getOrDefault(e.getKey(),0)<e.getValue()))
                 issues.add(new Issue(null,"文字","blocking","导出文字与原稿不符，请检查特殊字符、字体或排版。"));
         }
-        return new Output(bytes,pages);
+        return new Output(bytes,pages,measurements);
     }
 
     private static Map<Integer,Integer> characters(String text) {

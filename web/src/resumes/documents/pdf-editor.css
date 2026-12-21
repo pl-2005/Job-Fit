@@ -1,0 +1,12 @@
+.pdf-preview-bar {
+  padding-block: 10px;
+  font-weight: 400;
+}
+
+.pdf-preview-bar .ant-btn:not(.ant-btn-icon-only) {
+  padding-inline: 8px;
+}
+
+.pdf-preview-bar .ant-select {
+  padding-inline: 7px;
+}

@@ -35,6 +35,29 @@ public class DocumentRenderer {
         return out.toByteArray();
     }
 
+    public record PageImage(int page,String png) {}
+    public record Inspection(int pageCount,Object measurements,List<Issue> issues,List<PageImage> images) {}
+
+    /** Rasterize the same print output as export, without persisting a draft or file asset. */
+    public Inspection inspect(Source source,int focus) throws IOException {
+        var template=new ClassPathResource("templates/"+source.resource).getContentAsByteArray();
+        if (!"pdf".equals(source.format) || !FileService.digest(template).equals(source.sha256))
+            throw new IOException("PDF 模板校验失败");
+        var issues=new ArrayList<Issue>();
+        var result=PdfRenderer.write(source,template,image(source.personal.photoAssetId()),issues);
+        var images=new ArrayList<PageImage>();
+        var pages=new TreeSet<>(List.of(1,Math.min(focus,result.pages()),result.pages()));
+        try (var pdf=org.apache.pdfbox.Loader.loadPDF(result.bytes())) {
+            var renderer=new org.apache.pdfbox.rendering.PDFRenderer(pdf);
+            for (int page:pages) {
+                var out=new ByteArrayOutputStream();
+                ImageIO.write(renderer.renderImageWithDPI(page-1,96),"png",out);
+                images.add(new PageImage(page,Base64.getEncoder().encodeToString(out.toByteArray())));
+            }
+        }
+        return new Inspection(result.pages(),result.measurements(),issues,images);
+    }
+
     public Result render(Source source) throws Exception {
         var template=new ClassPathResource("templates/"+source.resource).getContentAsByteArray();
         if (!FileService.digest(template).equals(source.sha256)) throw new IOException("模板校验失败");

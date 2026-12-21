@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 class PdfRevisions {
-    static final Map<String,Integer> DEFAULTS=Map.of("font",11,"gap",10,"margin",17);
+    static final Map<String,Integer> DEFAULTS=Map.of("font",11,"gap",10,"margin",17,"lineHeight",148,"headingScale",100,"nameScale",200);
     private final EntityManager em;
     private final DocumentRenders renders;
 
@@ -32,7 +32,8 @@ class PdfRevisions {
 
     Sheet view(Pdf pdf) {
         var draft=em.find(Draft.class,pdf.currentRevisionId);
-        return new Sheet(pdf.id,pdf.wordFinalId,draft.id,draft.revisionNo,draft.templateId,draft.body,draft.layout);
+        return new Sheet(pdf.id,pdf.wordFinalId,draft.id,draft.revisionNo,draft.templateId,draft.body,draft.layout,
+            draft.pdfHeader,em.find(Final.class,pdf.wordFinalId).photoAssetId!=null);
     }
 
     static Map<String,Integer> layout(Map<String,?> values) {
@@ -42,8 +43,11 @@ class PdfRevisions {
                 case "font" -> n>=9 && n<=16;
                 case "gap" -> n>=0 && n<=32;
                 case "margin" -> n>=10 && n<=32;
+                case "lineHeight" -> n>=110 && n<=220;
+                case "headingScale" -> n>=90 && n<=180;
+                case "nameScale" -> n>=120 && n<=300;
                 default -> false;
-            }) throw ApiError.invalid("仅支持字号 9–16 pt、段距 0–32 pt、页边距 10–32 mm 的整数值");
+            }) throw ApiError.invalid("PDF 参数无效，请检查字号、段距、页边距、行高和字号比例");
             result.put(entry.getKey(),n);
         }
         return result;
@@ -63,8 +67,10 @@ class PdfRevisions {
         em.persist(p);
     }
 
-    void save(Pdf pdf,Draft prior,Document body,UUID templateId,Map<String,?> options) {
+    void save(Pdf pdf,Draft prior,Document body,UUID templateId,Map<String,?> options,Header header) {
         var draft=new Draft();
+        var source=em.find(Final.class,pdf.wordFinalId).personalFields;
+        draft.pdfHeader=header!=null?header.checked(source):prior.pdfHeader!=null?prior.pdfHeader:Header.from(source);
         draft.languageId=prior.languageId;
         draft.body=body==null?prior.body:body;
         RevisionService.validate(draft.body);
