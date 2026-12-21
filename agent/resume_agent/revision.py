@@ -29,6 +29,11 @@ ADJUST = """本轮为 PDF 排版。可在返回对象增加 layout，包含希�
 font 为正文字号 9–16 pt，gap 为段距 0–32 pt，margin 为页边距 10–32 mm。
 仅调整排版时 changes 必须为空。不创建新事实，不需要引用资料。不要声称已实际预览或确认。"""
 
+REDRAFT_PDF = """本轮 intent 为 regenerate，任务是根据当前 PDF 稿件重新起草全文。
+即使 instruction 提到所选资料，本轮正文的依据仍仅限当前稿。先用 read_draft 读取当前稿的全部段落，按 more 和 nextStart 续读。
+保留已核实的事实、段落 ID、顺序和排版参数，按现有段落交付完整的改写正文。省略 refs、position 和 layout。
+如果某段包含隐藏字段或无法完整读取，请保留原段，在 note 中说明。"""
+
 
 class Change(BaseModel):
     id: UUID | None = None
@@ -55,6 +60,8 @@ def revise(execution, rules, docs, text):
     original = {row["id"]: row for row in sections}
     pdf = execution.request.operation == "pdf_adjust"
     prompt = rules + REVISE + (ADJUST if pdf else "")
+    if pdf and docs["user_input"][0].get("intent") == "regenerate":
+        prompt += "\n" + REDRAFT_PDF
     facts = []
     for fact in docs.get("fact", []):
         facts.append({**fact, "fieldPaths": paths(fact)})

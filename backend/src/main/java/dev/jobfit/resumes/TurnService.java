@@ -127,7 +127,8 @@ class TurnService {
             var b = s.global()?null:revisions.branch(s.languageId,false);
             if (!Objects.equals(current,request.baseRevisionId)) throw RevisionService.conflict();
             var requestText=compress?"压缩上下文":request.message;
-            if ("regenerate".equals(request.intent) && requestText==null) requestText="根据所选资料重新起草当前稿";
+            if ("regenerate".equals(request.intent) && requestText==null)
+                requestText=s.pdfDraftId==null?"根据所选资料重新起草当前稿":"根据当前 PDF 稿件重新起草全文";
             if (requestText==null || requestText.isBlank() || requestText.length()>30000)
                 throw ApiError.invalid("请输入不超过 30000 字的要求");
             if (request.editMessageId!=null) discardFrom(s,request.editMessageId,requestText);

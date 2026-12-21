@@ -57,6 +57,19 @@ class ChatToolTest(unittest.TestCase):
         self.assertEqual(result["layoutAfter"], dict(gap=5, font=11))
         self.execution.client.post.assert_not_called()
 
+    def test_pdf_redraft_uses_current_body_even_for_an_existing_failed_turn(self):
+        self.execution.request.operation = "pdf_adjust"
+        self.docs["draft"][0].update(layout=dict(gap=9, font=11), selectedFacts=0)
+        self.docs["user_input"][0] = dict(intent="regenerate", instruction="根据所选资料重新起草当前稿")
+        result = self.run_chat(dict(tool="read_draft", arguments=dict(limit=10)),
+                               dict(note="完成", changes=[dict(id=self.section["id"], title="项目", text="改写正文")]))
+        prompt = self.execution.send.call_args_list[0].args[0]
+        self.assertIn("正文的依据仍仅限当前稿", prompt)
+        self.assertNotIn("selected_facts", prompt)
+        self.assertEqual(result["patches"][0]["before"], self.section)
+        self.assertEqual(result["patches"][0]["after"]["text"], "改写正文")
+        self.assertEqual(result["layoutBefore"], result["layoutAfter"])
+
     def test_global_history_and_revision_bound_draft(self):
         self.execution.request.operation = "global_chat"
         self.docs.pop("draft")

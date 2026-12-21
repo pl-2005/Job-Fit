@@ -66,10 +66,9 @@ window.compose=async function(data) {
       if(heading) add(row,'h2',heading)
       const p=add(row,'p',chars.join(''))
       if(fits()) break
-      // Move an intact section only when it can fit on a fresh page.
-      // Otherwise use the space below the contact header for its opening lines.
+      // Start a section here if there is room for the heading and two text lines.
       const remaining=page.getBoundingClientRect().bottom-p.getBoundingClientRect().top
-      if(page.children.length>1 && (row.offsetHeight<=page.clientHeight ||
+      if(page.children.length>1 && (chars.length<2 ||
           remaining<2*parseFloat(getComputedStyle(p).lineHeight))) {
         row.remove()
         next()
@@ -83,8 +82,16 @@ window.compose=async function(data) {
         else hi=mid
       }
       if(!lo) throw Error('Section cannot fit')
-      for(let i=lo-1;i>lo*.9;i--) {
-        if(/\s/u.test(chars[i])) {lo=i+1;break}
+      // Preserve a word boundary only if doing so keeps the last fitted line.
+      p.textContent=chars.slice(0,lo).join('')
+      const fittedHeight=p.offsetHeight
+      if(!/\s/u.test(chars[lo])) {
+        for(let i=lo-1;i>lo*.9;i--) {
+          if(!/\s/u.test(chars[i])) continue
+          p.textContent=chars.slice(0,i+1).join('')
+          if(p.offsetHeight===fittedHeight) lo=i+1
+          break
+        }
       }
       p.textContent=chars.splice(0,lo).join('')
       if(!fits()) throw Error('Page overflow')
