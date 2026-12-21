@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "status": "proposal",
+  "precedence": ["deny", "default", "onDemand", "authorization"],
+  "unknownTool": "deny",
+  "unknownAgent": "deny",
+  "grantBinding": ["workspaceId", "taskId", "purpose", "modelRoute", "tool", "objectIds", "fields", "revisionIds", "expiresAt"],
+  "relatedBy": {
+    "read_profile_history": "当前勾选或导入比对命中的同一资料条目",
+    "read_job": "同一公司的职位",
+    "read_jd": "同一职位的历史 JD",
+    "read_analysis": "同一职位的分析记录",
+    "read_resume": "同一简历的其他修订或语言分支，遵守本轮段落限制",
+    "read_application": "同一职位的投递",
+    "read_archive": "同一职位的投递归档正文",
+    "read_round": "同一职位的其他面试轮次",
+    "read_questions": "同一职位各轮面试题卡",
+    "read_transcript": "同一职位各轮面试文本"
+  },
+  "scopes": {
+    "current": "本次任务绑定的对象、版本或选区",
+    "batch": "同一导入批次",
+    "related": "与任务有明确业务关联的记录",
+    "session": "本会话已完成的历史轮次",
+    "workspace": "本人工作区内全部对应业务记录"
+  },
+  "tools": {
+    "read_scan": "扫描页图像",
+    "read_import": "导入原文与定位",
+    "read_candidates": "导入批次、候选与核对记录",
+    "read_identity": "姓名、所在地、联系方式、链接等个人敏感字段",
+    "read_photo": "个人照片",
+    "read_profile": "有效资料、简介、经历、技能、专名与推荐人",
+    "read_profile_history": "资料历史修订与归档",
+    "read_selection": "简历勾选的资料及事实字段",
+    "read_job": "公司、职位、备注与求职进度",
+    "read_jd": "JD 各版全文",
+    "read_analysis": "岗位要求、证据来源、缺口与用户补充",
+    "read_resume": "简历列表、语言、版本与段落正文",
+    "read_layout": "模板、版式、页数、测量与诊断",
+    "read_preview": "PDF 渲染页图像",
+    "read_application": "投递记录与文件版本",
+    "read_archive": "投递时留存的简历正文",
+    "read_round": "面试轮次、准备、反馈与结果",
+    "read_questions": "题卡、追问、回答与评价",
+    "read_transcript": "面试文本与转写修订",
+    "read_media": "面试原始音视频",
+    "read_file": "导入、简历及投递的原始文件",
+    "read_chat": "会话消息、引用与摘要",
+    "read_overview": "工作区业务统计",
+    "read_task": "业务任务状态与失败原因",
+    "read_settings": "用户偏好及非密钥模型配置",
+    "read_request": "本轮要求、选区与目标语言"
+  },
+  "policies": {
+    "remaining_business": "本人工作区内，未被本任务默认或按需范围覆盖的其余业务工具及记录，按对象、字段、版本和用途单次授权后可读。",
+    "common": [
+      "其他用户或工作区的数据",
+      "已彻底删除、已移除且无保留权限的内容",
+      "API 密钥、密码、令牌、私钥、数据库凭据及其他认证秘密",
+      "系统内部指令、底层运行日志与非业务基础设施数据"
+    ]
+  },
+  "agents": {
+    "ocr": {
+      "module": "资料导入",
+      "name": "扫描识别",
+      "default": { "read_scan": "current" },
+      "onDemand": { "read_import": "batch", "read_profile": "workspace", "read_identity": "workspace" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "同批其他扫描页、源文件"
+    },
+    "import_extract": {
+      "module": "资料导入",
+      "name": "资料提取",
+      "default": { "read_import": "current" },
+      "onDemand": { "read_candidates": "batch", "read_scan": "current", "read_profile": "workspace", "read_identity": "workspace", "read_profile_history": "related" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他批次原文、原始文件"
+    },
+    "job_analyze": {
+      "module": "岗位分析",
+      "name": "JD 分析",
+      "default": { "read_jd": "current", "read_job": "current" },
+      "onDemand": { "read_jd": "related", "read_analysis": "related", "read_job": "related" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "个人资料、简历、投递记录"
+    },
+    "evidence_lookup": {
+      "module": "岗位分析",
+      "name": "证据匹配",
+      "default": { "read_analysis": "current", "read_selection": "current" },
+      "onDemand": { "read_jd": "current", "read_job": "current", "read_profile": "workspace", "read_identity": "workspace", "read_profile_history": "related", "read_resume": "current" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他简历、历史面试与投递"
+    },
+    "resume_generate": {
+      "module": "简历工作台",
+      "name": "简历生成",
+      "default": { "read_request": "current", "read_selection": "current", "read_jd": "current", "read_analysis": "current" },
+      "onDemand": { "read_identity": "workspace", "read_profile": "workspace", "read_job": "current", "read_resume": "related", "read_settings": "workspace", "read_application": "related", "read_questions": "related" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "照片、跨岗位参考稿、其他会话"
+    },
+    "resume_revise": {
+      "module": "简历工作台",
+      "name": "简历修改",
+      "default": { "read_request": "current", "read_chat": "current", "read_resume": "current" },
+      "onDemand": { "read_selection": "current", "read_identity": "workspace", "read_profile": "workspace", "read_profile_history": "related", "read_job": "current", "read_jd": "current", "read_analysis": "current", "read_resume": "related", "read_layout": "current", "read_application": "related", "read_archive": "related", "read_round": "related", "read_questions": "related", "read_transcript": "related", "read_settings": "workspace", "read_chat": "session" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他简历、其他会话、原始文件"
+    },
+    "pdf_adjust": {
+      "module": "PDF 工作台",
+      "name": "PDF 调整",
+      "default": { "read_request": "current", "read_chat": "current", "read_resume": "current", "read_layout": "current" },
+      "onDemand": { "read_preview": "current", "read_selection": "current", "read_identity": "workspace", "read_photo": "workspace", "read_profile": "workspace", "read_resume": "related", "read_jd": "current", "read_analysis": "current", "read_settings": "workspace", "read_chat": "session" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "无关岗位、其他会话、投递与面试"
+    },
+    "global_chat": {
+      "module": "全局对话",
+      "name": "全局助手",
+      "default": { "read_request": "current", "read_chat": "current" },
+      "onDemand": { "read_overview": "workspace", "read_candidates": "workspace", "read_profile": "workspace", "read_identity": "workspace", "read_profile_history": "workspace", "read_job": "workspace", "read_jd": "workspace", "read_analysis": "workspace", "read_selection": "workspace", "read_resume": "workspace", "read_layout": "workspace", "read_application": "workspace", "read_archive": "workspace", "read_round": "workspace", "read_questions": "workspace", "read_transcript": "workspace", "read_task": "workspace", "read_settings": "workspace", "read_chat": "session" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他会话、照片、导入原文、音视频和文件原件"
+    },
+    "chat_compress": {
+      "module": "对话服务",
+      "name": "历史压缩",
+      "default": { "read_chat": "current" },
+      "onDemand": {},
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他会话、资料库、简历与岗位原文"
+    },
+    "interview_text": {
+      "module": "面试复盘",
+      "name": "文本复盘",
+      "default": { "read_transcript": "current", "read_round": "current", "read_job": "current", "read_jd": "current", "read_archive": "current" },
+      "onDemand": { "read_profile": "workspace", "read_identity": "workspace", "read_analysis": "related", "read_application": "related", "read_round": "related", "read_questions": "related", "read_transcript": "related" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "其他岗位复盘、原始音视频"
+    },
+    "interview_media": {
+      "module": "面试复盘",
+      "name": "音视频复盘",
+      "default": { "read_media": "current", "read_round": "current", "read_job": "current", "read_jd": "current", "read_archive": "current" },
+      "onDemand": { "read_profile": "workspace", "read_identity": "workspace", "read_analysis": "related", "read_application": "related", "read_round": "related", "read_questions": "related", "read_transcript": "related" },
+      "authorization": "remaining_business",
+      "deny": "common",
+      "authorizationExamples": "同轮其他音视频、跨岗位复盘"
+    }
+  }
+}
