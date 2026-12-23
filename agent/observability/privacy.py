@@ -25,12 +25,12 @@ class Privacy:
         self.secrets.update(v for k, v in os.environ.items() if v and (FIELD.search(k) or k == "PGPASSWORD"))
 
     def text(self, value):
-        for secret in sorted(self.secrets, key=len, reverse=True):
-            if secret and secret in value:
-                value = value.replace(secret, REDACTED)
         value = MEDIA.sub("[media]", value)
         value = USERINFO.sub(r"\1", PEM.sub(REDACTED, value))
         value = ASSIGN.sub(r"\1[REDACTED]", KEY.sub(REDACTED, AUTH.sub(REDACTED, value)))
+        for secret in sorted(self.secrets, key=len, reverse=True):
+            if secret and secret in value:
+                value = value.replace(secret, REDACTED)
         return CONTACT.sub(REDACTED, value) if self.level == "sanitized" else value
 
     def clean(self, value, *, content=False):
