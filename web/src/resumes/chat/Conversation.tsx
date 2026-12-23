@@ -11,6 +11,7 @@ import { useResumeTask } from '../agent/useResumeTask'
 import type { Draft } from '../agent/model'
 import { usePages, type Line, type Session, type Suggestion, type Turn } from './model'
 import { suggestionState, suggestionStatus, SuggestionModal } from './SuggestionModal'
+import { WorkspaceActions } from './WorkspaceActions'
 import { DraftAction } from './DraftActionSlot'
 
 export function Conversation({session,draft,resumeId}:{session:Session;draft?:Draft;resumeId:string}) {
@@ -131,9 +132,10 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
   useEffect(()=>{
     if (!latest || latest.taskId!==pendingSuggestionTask.current || latest.state!=='completed') return
     pendingSuggestionTask.current=undefined
+    if (latest.workspace?.state==='applied') void cache.invalidateQueries({predicate:q=>q.queryKey[0]!=='chat'})
     const item=latest.suggestions.find(suggestion=>suggestion.state==='pending' || suggestion.state==='stale')
     if (item) setSelected({item,turn:latest})
-  },[latest,taskId,taskState])
+  },[latest,taskId,taskState,cache])
 
   useEffect(()=>{
     const next=continuation.current
@@ -185,9 +187,10 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
       }}>
       {messages.hasNextPage && <Button type="link" loading={messages.isFetchingNextPage} onClick={older}>更早的消息</Button>}
       {!last && <Empty image={<CommentOutlined style={{fontSize:46}} />} styles={{image:{height:52}}}
-        description={global?"可以问我投递进度、面试问题、简历或 PDF 内容":"从左侧当前稿开始对话"} />}
+        description={global?"可以查询或更新资料、职位、简历和面试记录":"从左侧当前稿开始对话"} />}
       {messages.rows.slice().reverse().map(m=>{
         const turn=turns.rows.find(t=>t.id===m.turnId)
+        const hasOperations=global && turns.rows.slice(0,turns.rows.findIndex(t=>t.id===m.turnId)+1).some(t=>t.workspace)
         const editingThis=editing?.id===m.id
         const quoted=quotes.some(q=>q.id===m.id)
         return <div key={m.id} data-message={m.id} className={'chat-message '+m.role+(editingThis?' is-editing':'')}>
@@ -208,7 +211,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
                   icon={copied===m.id?<CheckOutlined />:<CopyOutlined />} aria-label="复制"
                   onClick={()=>void copyMessage(m)} />
               </Tooltip>
-              {m.role==='user' && turn?.intent!=='compress' &&
+              {m.role==='user' && turn?.intent!=='compress' && !hasOperations &&
                 <Tooltip title="编辑">
                   <Button className="chat-message-action" type="text" size="small" shape="circle"
                     icon={<EditOutlined />} aria-label="编辑" disabled={busy || send.isPending}
@@ -237,6 +240,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
               重新发送将丢弃此消息之后的对话历史。
             </Typography.Text>
           </Flex> : <p className="chat-bubble">{m.text}</p>}
+          {global && m.role==='assistant' && turn?.workspace && <WorkspaceActions path={path} turn={turn} busy={busy} />}
           {m.role==='user' && turn?.state==='skipped' && <Tag>已跳过</Tag>}
           {m.role==='user' && turn?.state==='failed' && <Tag color="error">生成失败</Tag>}
         </div>

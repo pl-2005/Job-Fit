@@ -2,6 +2,7 @@ package dev.jobfit.resumes;
 
 import dev.jobfit.shared.api.ApiError;
 import dev.jobfit.shared.agent.AgentReads;
+import dev.jobfit.shared.agent.WorkspaceWrite;
 import jakarta.persistence.EntityManager;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -33,6 +34,7 @@ class ChatTools {
     }
 
     private static final Map<String,Set<String>> TOOLS=Map.of(
+        "write_tools",Set.of("global_chat"),
         "list_photos",Set.of("global_chat","resume_revise","pdf_adjust"),
         "read_photo",Set.of("global_chat","resume_revise","pdf_adjust"),
         "search_history",Set.of("global_chat","resume_revise","pdf_adjust"),
@@ -55,7 +57,10 @@ class ChatTools {
                 (select jsonb_object_agg(status,total) from
                     (select status,count(*) total from job group by status) counts) as jobs_by_status"""),
         Map.entry("imports","""
-            select b.id batch_id,b.created_at,b.state,c.id,c.kind,c.disposition,c.decision,
+            select b.id batch_id,b.version,b.created_at,b.state,c.id,c.version candidate_version,c.conflict_revision_id,
+                (select jsonb_agg(jsonb_build_object('source_id',s.id,'unit_id',u.id,'version',u.version,'state',u.state))
+                 from import_source s left join import_unit u on u.source_id=s.id
+                 where s.batch_id=b.id and s.removed_at is null) units,c.kind,c.disposition,c.decision,
                 coalesce(c.corrected,c.extracted) as data,c.applied_revision_id
             from import_batch b left join import_candidate c on c.batch_id=b.id
             order by b.created_at desc,b.id,c.id"""),
@@ -66,12 +71,12 @@ class ChatTools {
         Map.entry("profile_history","""
             select i.id item_id,i.kind,i.archived_at,r.id revision,r.revision_no,r.created_at,r.data
             from profile_item i join profile_item_revision r on r.item_id=i.id order by r.created_at desc,r.id"""),
-        Map.entry("settings","select display_defaults from profile"),
+        Map.entry("settings","select version,avatar_photo_id,display_defaults from profile"),
         Map.entry("tasks","""
             select * from (
-                select t.id,t.purpose,t.state,t.updated_at,u.error_code from resume_task t left join resume_unit u on t.id=u.task_id
-                union all select id,purpose,state,updated_at,error_code from import_task
-                union all select t.id,t.purpose,t.state,t.updated_at,u.error_code from application_task t
+                select t.id,t.version,u.id unit_id,t.purpose,t.state,t.updated_at,u.error_code from resume_task t left join resume_unit u on t.id=u.task_id
+                union all select id,version,null::uuid,purpose,state,updated_at,error_code from import_task
+                union all select t.id,t.version,u.id unit_id,t.purpose,t.state,t.updated_at,u.error_code from application_task t
                     left join application_unit u on t.id=u.task_id
             ) tasks order by updated_at desc,id"""),
         Map.entry("archives","""
@@ -83,22 +88,22 @@ class ChatTools {
             join pdf_draft p on p.current_revision_id=d.id join document_template t on t.id=d.template_id
             left join pdf_preview v on v.revision_id=d.id order by d.created_at desc,d.id"""),
         Map.entry("identity","""
-            select i.kind,r.id as revision,r.revision_no,r.created_at,r.data
+            select i.id item_id,i.kind,r.id as revision,r.revision_no,r.created_at,r.data
             from profile_item i join profile_item_revision r on r.id=i.current_revision_id
             where i.archived_at is null and i.kind='identity' order by r.created_at desc,r.id"""),
         Map.entry("profile","""
-            select i.kind,r.id as revision,r.revision_no,r.source_kind,r.created_at,
+            select i.id item_id,i.kind,r.id as revision,r.revision_no,r.source_kind,r.created_at,
                 r.data
             from profile_item i join profile_item_revision r on r.id=i.current_revision_id
             where i.archived_at is null order by r.created_at desc,r.id"""),
         Map.entry("companies","""
-            select c.id,c.name,c.notes,(select count(*) from job j where j.company_id=c.id) as jobs
+            select c.id,c.version,c.name,c.website,c.notes,(select count(*) from job j where j.company_id=c.id) as jobs
             from company c order by c.name"""),
         Map.entry("jobs","""
-            select j.id,j.company_id,c.name as company,c.notes company_notes,j.title,j.location,j.status,j.notes,j.updated_at
+            select j.id,j.version,j.url,j.company_id,c.name as company,c.notes company_notes,j.title,j.location,j.status,j.notes,j.updated_at
             from job j join company c on c.id=j.company_id order by j.updated_at desc,j.id"""),
         Map.entry("jd","""
-            select j.id as job_id,c.name as company,j.title,d.revision_no,d.id=j.current_jd_revision_id as current,
+            select j.id as job_id,d.id jd_revision_id,c.name as company,j.title,d.revision_no,d.id=j.current_jd_revision_id as current,
                 d.created_at,d.body
             from job_jd_revision d join job j on j.id=d.job_id join company c on c.id=j.company_id
             order by d.created_at desc,d.id"""),
@@ -116,7 +121,7 @@ class ChatTools {
             from job_requirement q join job_analysis a on a.id=q.analysis_id join resume r on r.id=a.resume_id
             order by a.created_at desc,a.id,q.position"""),
         Map.entry("resumes","""
-            select r.id,r.title,r.job_id,c.name as company,j.title as job,l.id as language_id,l.language,
+            select r.id,r.photo_id,r.display_options,r.title,r.job_id,c.name as company,j.title as job,l.id as language_id,l.language,
                 l.current_revision_id,l.current_revision_id is not null as has_draft,r.version,r.updated_at
             from resume r join resume_language l on l.resume_id=r.id left join job j on j.id=r.job_id
             left join company c on c.id=j.company_id order by r.updated_at desc,l.id"""),
@@ -128,9 +133,9 @@ class ChatTools {
             where i.archived_at is null
             order by r.updated_at desc,r.id,s.position"""),
         Map.entry("versions","""
-            select l.resume_id,r.title,l.language,d.id,d.revision_no,d.origin,d.pdf_draft_id,d.template_id,
+            select l.resume_id,l.id language_id,r.title,l.language,d.id,d.revision_no,d.origin,d.pdf_draft_id,d.template_id,
                 d.pdf_header,d.layout,d.gaps,d.created_at,d.id=coalesce(p.current_revision_id,l.current_revision_id) as current,
-                v.page_count,v.issues,f.format,f.version_no,f.confirmed_at
+                v.id preview_id,v.page_count,v.issues,f.id final_id,f.format,f.version_no,f.confirmed_at
             from draft_revision d join resume_language l on l.id=d.language_id join resume r on r.id=l.resume_id
             left join pdf_draft p on p.id=d.pdf_draft_id left join pdf_preview v on v.revision_id=d.id
             left join document_final f on f.revision_id=d.id
@@ -145,7 +150,7 @@ class ChatTools {
         Map.entry("applications","""
             select a.id as application_id,j.id as job_id,c.name as company,j.title,j.location,j.status,a.applied_on,
                 a.channel,a.notes,a.version,
-                (select jsonb_agg(jsonb_build_object('format',f.format,'language',f.language,'version',f.version_no,
+                (select jsonb_agg(jsonb_build_object('archiveId',f.id,'format',f.format,'language',f.language,'version',f.version_no,
                     'source',f.source_kind) order by f.format,f.language) from application_file f
                     where f.application_id=a.id) as files
             from application a join job j on j.id=a.job_id join company c on c.id=j.company_id
@@ -158,7 +163,7 @@ class ChatTools {
             from interview_round i join job j on j.id=i.job_id join company c on c.id=j.company_id
             where i.position is not null order by i.interviewed_on desc nulls last,i.id"""),
         Map.entry("questions","""
-            select q.id as question_id,j.id as job_id,c.name as company,j.title,i.position,i.interviewed_on,
+            select q.id as question_id,q.version,q.round_id,j.id as job_id,c.name as company,j.title,i.position,i.interviewed_on,
                 q.topic,q.question,q.follow_ups,q.answer_summary,q.evaluation,q.suggested_answer
             from interview_question q join interview_round i on i.id=q.round_id join job j on j.id=i.job_id
             join company c on c.id=j.company_id where i.position is not null
@@ -228,9 +233,20 @@ class ChatTools {
         var allowed=TOOLS.get(request.name());
         if (allowed==null) throw ApiError.invalid("工具或检索来源无效");
         if (!allowed.contains(task.purpose)) throw ApiError.invalid("工具在本次对话不可用");
-        int count=db.sql("select count(*) from chat_tool_call where attempt_id=?").param(unit.attemptId).query(Integer.class).single();
-        if (count>=BUDGET) throw new ApiError.Failure(409,"BUDGET_EXHAUSTED","本轮查询次数已用完",Map.of());
+        int count=db.sql("select count(*) from chat_tool_call where attempt_id=? and tool_name<>'read_photo'").param(unit.attemptId).query(Integer.class).single();
+        if (count>=BUDGET && !"read_photo".equals(request.name())) throw new ApiError.Failure(409,"BUDGET_EXHAUSTED","本轮查询次数已用完",Map.of());
         var args=request.arguments();
+        if ("write_tools".equals(request.name())) {
+            if (args==null || !args.keySet().equals(Set.of("module")) || !(args.get("module") instanceof String module))
+                throw ApiError.invalid("请选择业务模块");
+            var catalog=WorkspaceWrite.catalog(module);
+            var data=new LinkedHashMap<String,Object>();
+            data.put("tools",catalog);
+            if ("resumes".equals(module))
+                data.put("templates",db.sql("select id,language,format,template_key from document_template").query().listOfRows());
+            log(unit,request,module,catalog.size(),List.of());
+            return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",data);
+        }
         if (Set.of("list_photos","read_photo").contains(request.name())) {
             reads.require(task.purpose,"read_photo","workspace");
             if (args==null) throw ApiError.invalid("照片查询参数无效");
@@ -246,13 +262,18 @@ class ChatTools {
                 if (!args.keySet().equals(Set.of("photoId")) || !(args.get("photoId") instanceof String id) ||
                     !(Boolean.TRUE.equals(task.route.get("imageVision")) || Boolean.TRUE.equals(task.route.get("pdfVision"))))
                     throw ApiError.invalid("查看照片需要照片编号和视觉模型");
+                if (!db.sql("""
+                    select exists(select 1 from chat_tool_call where attempt_id=? and tool_name='list_photos'
+                        and jsonb_exists(targets,?))
+                    """).params(unit.attemptId,id).query(Boolean.class).single())
+                    throw ApiError.invalid("请先列出本轮照片");
                 try { data=photos.read(UUID.fromString(id)); }
                 catch (IllegalArgumentException ex) { throw ApiError.invalid("照片编号无效"); }
                 hits=1;
             }
-            db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
-                .params(task.id,unit.attemptId,request.callId(),request.name(),hits,"photos").update();
-            return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",data);
+            log(unit,request,"photos",hits,(List<?>)data.getOrDefault("matches",List.of()));
+            int cost="read_photo".equals(request.name())?0:1;
+            return Map.of("callId",request.callId(),"remaining",BUDGET-count-cost,"data",data);
         }
         if ("read_preview".equals(request.name()) || "render_preview".equals(request.name())) {
             reads.require(task.purpose,"read_preview","current");
@@ -321,9 +342,25 @@ class ChatTools {
             }
         }
         var data=page(matches,limit,start);
-        db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
-            .params(task.id,unit.attemptId,request.callId(),name,((List<?>)data.get("matches")).size(),category).update();
+        log(unit,request,category,matches.size(),matches);
         return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",data);
+    }
+
+    private void log(ResumeTask.Unit unit,EvidenceTools.Request request,String source,int hits,List<?> rows) {
+        var targets=new LinkedHashMap<UUID,String>();
+        if (("global_chat".equals(unit.task.purpose) || "photos".equals(source)) && !source.isEmpty())
+            for (var row:rows) if (row instanceof Map<?,?> m)
+                for (var field:List.of("id","item_id","application_id","question_id","material_id","round_id","job_id",
+                        "language_id","pdf_draft_id","batch_id","company_id"))
+                    if (m.get(field)!=null) {
+                        var label=new StringJoiner(" · ");
+                        for (var key:List.of("company","name","title","label","kind","question","purpose","channel","position"))
+                            if (m.get(key)!=null) label.add(m.get(key).toString());
+                        var text=label.toString();
+                        targets.put(UUID.fromString(m.get(field).toString()),text.substring(0,Math.min(text.length(),160)));
+                    }
+        db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source,targets) values(?,?,?,?,?,?,?::jsonb)")
+            .params(unit.task.id,unit.attemptId,request.callId(),request.name(),hits,source,json.writeValueAsString(targets)).update();
     }
 
     private Map<String,Object> page(ArrayList<Object> matches,int limit,int start) {

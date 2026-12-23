@@ -17,6 +17,14 @@ export type Suggestion = {
 }
 export type Turn = {
   id:string;taskId:string;intent:string;requestText:string;baseRevisionId:string;state:string
+  workspace?:{
+    state:'pending'|'applied'|'rejected'|'undone'
+    labels:string[]
+    writes:{name:string;id?:string|null;values:Record<string,unknown>}[]
+    canUndo:boolean
+    taskIds:string[]
+    targets:Record<string,string>
+  }|null
   suggestions:Suggestion[];context:{recallStatus:string}
 }
 type Page<T> = {items:T[];nextCursor:string|null}

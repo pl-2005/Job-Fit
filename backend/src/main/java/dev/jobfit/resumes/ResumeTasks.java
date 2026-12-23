@@ -56,7 +56,7 @@ public class ResumeTasks {
         for (var u : task.units) {
             int count = 0;
             if (task.chatInput!=null) for (var c:chat.calls(task.id)) {
-                var label=switch(c.source()) {
+                var label="write_tools".equals(c.name())?"可用写入工具":switch(c.source()) {
                     case "overview" -> "求职概览";
                     case "imports" -> "资料导入进度";
                     case "photos" -> "read_photo".equals(c.name())?"个人照片原图":"个人照片列表";

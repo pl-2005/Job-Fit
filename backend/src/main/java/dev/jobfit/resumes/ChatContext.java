@@ -46,7 +46,7 @@ class ChatContext {
             materials.add(Material.of(turn.id,"user_input",turn.id,"本轮要求",json.writeValueAsString(
                 Map.of("language",branch==null?"zh-CN":branch.language,"instruction",turn.requestText,
                     "sources",tools.sources(session.global()?"global_chat":session.pdfDraftId==null?"resume_revise":"pdf_adjust"),
-                    "intent",session.global()?"ask":turn.intent,"partial",!scope.isEmpty()))));
+                    "intent",session.global()?"global_chat":turn.intent,"partial",!scope.isEmpty()))));
             if (!session.global()) {
                 var base=em.find(Draft.class,turn.baseRevisionId);
                 record Heading(UUID id,String title,int length) {}

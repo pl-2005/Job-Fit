@@ -123,6 +123,29 @@ class ChatToolTest(unittest.TestCase):
                                    dict(note="完成"))
             self.assertEqual(result, {"note": "完成"})
 
+    def test_write_only_with_global_server_catalog(self):
+        action = dict(name="update_job", id=str(uuid4()), values={"expectedVersion": 2, "notes": "回访"})
+        final = dict(note="更新备注", writes=[action])
+        with self.assertRaisesRegex(ValueError, "invalid write"):
+            self.run_chat(final)
+        self.execution.request.operation = "global_chat"
+        with self.assertRaisesRegex(ValueError, "undeclared"):
+            self.run_chat(final)
+
+        def catalog(url, json):
+            response = Mock()
+            tools = {"update_job": {"target": "id", "fields": "expectedVersion notes"}}
+            response.raise_for_status.return_value.json.return_value = dict(
+                callId=json["callId"], remaining=7, data=dict(tools=tools))
+            return response
+
+        self.execution.client.post.side_effect = catalog
+        lookup = dict(tool="write_tools", arguments=dict(module="jobs"))
+        self.assertEqual(self.run_chat(lookup, final), final)
+        for field in ("confirmed", "sql", "expectedConfigRevision"):
+            with self.assertRaisesRegex(ValueError, "undeclared"):
+                self.run_chat(lookup, dict(note="越权", writes=[dict(action, values={field: True})]))
+
     def test_no_model_supplied_session_or_sql(self):
         result = self.run_chat(dict(tool="search_history", arguments=dict(sessionId=str(uuid4()), sql="select 1")),
                                dict(note="未查", changes=[]))

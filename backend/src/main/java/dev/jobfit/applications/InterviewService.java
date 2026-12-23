@@ -62,6 +62,12 @@ class InterviewService {
             .setParameter("id",round).getResultStream().findFirst().orElseThrow(ApiError::missing);
     }
 
+    RoundView lockedView(UUID id) {
+        jobs.lock(jobOf(id));
+        round(id,true);
+        return view(id);
+    }
+
     RoundView save(UUID key,UUID job,UUID id,Changes c) {
         c.allow("expectedVersion","position","interviewedOn","mode","types","result","feedback","preparation");
         return records.write(id==null?"createRound":"updateRound",key,Arrays.asList(job,id,c),id==null?201:200,() -> {

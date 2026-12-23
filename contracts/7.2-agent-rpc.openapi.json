@@ -2608,6 +2608,39 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 10000
+                      },
+                      "writes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "values": {
+                              "type": "object",
+                              "minProperties": 1
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "values"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
                       }
                     },
                     "required": [
@@ -3139,7 +3172,8 @@
               "render_preview",
               "list_photos",
               "read_photo",
-              "read_context"
+              "read_context",
+              "write_tools"
             ]
           },
           "arguments": {
@@ -3609,6 +3643,72 @@
                   "photoId",
                   "mime",
                   "image"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "remaining",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "remaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "tools": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "string"
+                        },
+                        "reversible": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "module",
+                        "label",
+                        "target",
+                        "fields",
+                        "reversible"
+                      ]
+                    }
+                  },
+                  "templates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "tools"
                 ]
               }
             },

@@ -22,9 +22,11 @@ class ChatController {
     private final GenerationService generation;
     private final ObjectMapper json;
     private final PdfVision vision;
+    private final WorkspacePlans plans;
 
     ChatController(EntityManager em,CommandLog commands,TurnService turns,RevisionService revisions,
-                   GenerationService generation,ObjectMapper json,PdfVision vision) {
+                   GenerationService generation,ObjectMapper json,PdfVision vision,WorkspacePlans plans) {
+        this.plans=plans;
         this.vision=vision;
         this.em=em;
         this.commands=commands;
@@ -151,6 +153,24 @@ class ChatController {
     @Transactional(propagation=Propagation.NOT_SUPPORTED)
     View send(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID id,@RequestBody TurnService.Request request) {
         return turns.create(key,id,request);
+    }
+
+    record WorkspaceDecision(String action) {}
+
+    @PostMapping("/sessions/{id}/turns/{turnId}/decision")
+    View decideWorkspace(@RequestHeader("Idempotency-Key") UUID key,@PathVariable UUID id,@PathVariable UUID turnId,
+                         @RequestBody WorkspaceDecision decision) {
+        return commands.execute("workspaceDecision",key,List.of(id,turnId,decision),200,() -> {
+            var session=turns.session(id,true);
+            var turn=em.find(Turn.class,turnId,LockModeType.PESSIMISTIC_WRITE);
+            if (!session.global() || turn==null || !id.equals(turn.sessionId)) throw ApiError.missing();
+            plans.decide(turn,decision.action());
+            var reply=em.createQuery("from ChatMessage where turnId=:id and role='assistant'",Message.class)
+                .setParameter("id",turnId).getSingleResult();
+            reply.content=WorkspacePlans.message(turn.workspacePlan);
+            session.updatedAt=java.time.Instant.now();
+            return turns.view(turn);
+        },View::id,turns::replay);
     }
 
     @PutMapping("/resume-languages/{id}/draft")

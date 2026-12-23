@@ -24,9 +24,11 @@ class TurnService {
     private final CommandLog commands;
     private final TransactionTemplate tx;
     private final ObjectMapper json;
+    private final WorkspacePlans plans;
 
     TurnService(EntityManager em,ResumeTaskStore tasks,AgentGateway agent,ChatContext context,RevisionService revisions,
-                CommandLog commands,TransactionTemplate tx,ObjectMapper json) {
+                CommandLog commands,TransactionTemplate tx,ObjectMapper json,WorkspacePlans plans) {
+        this.plans=plans;
         this.em=em;
         this.tasks=tasks;
         this.agent=agent;
@@ -96,6 +98,9 @@ class TurnService {
             s.title=titleFor(newText);
         var taskIds=em.createQuery("select t.taskId from ChatTurn t where t.sessionId=:s and t.position>=:pos",UUID.class)
             .setParameter("s",s.id).setParameter("pos",turn.position).getResultList();
+        if (em.createQuery("select count(t) from ChatTurn t where t.taskId in :ids and t.workspacePlan is not null",Long.class)
+                .setParameter("ids",taskIds).getSingleResult()>0)
+            throw ApiError.invalid("后续包含工作区操作，请发送新消息以保留操作记录");
         // Clear the session reference first so deleting the latest task does not cascade into the session.
         s.latestTaskId=null;
         em.flush();
@@ -184,6 +189,8 @@ class TurnService {
             if (s.global()) {
                 var note=result.path("note").asString("");
                 require(task.purpose.equals("global_chat") && !note.isBlank() && note.length()<=10000);
+                if (result.hasNonNull("writes"))
+                    note=plans.submit(t,task.units.getFirst().attemptId,result.get("writes"));
                 append(s,t,"assistant",note);
                 return t.id;
             }

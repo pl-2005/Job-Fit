@@ -78,7 +78,8 @@ def revise(execution, rules, docs, text):
     if execution.request.operation == "global_chat":
         result, _ = answer(execution, rules + GLOBAL, docs, {}, {})
         with span("validate_result"):
-            return {"note": Reply.model_validate({"note": result["note"], "changes": []}).note}
+            note = Reply.model_validate({"note": result["note"], "changes": []}).note
+            return dict(note=note, writes=result["writes"]) if "writes" in result else {"note": note}
     document = docs["draft"][0]
     if preview := getattr(execution, "preview", None):
         preview.revision_base = document

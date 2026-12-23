@@ -48,7 +48,7 @@ final class Chat {
     record Context(int maxInputTokens,int estimatedTokens,List<UUID> includedMessageIds,
                    boolean compressionPending,String recallStatus) {}
     record View(UUID id,UUID sessionId,UUID baseRevisionId,UUID taskId,String intent,List<Suggestion> suggestions,
-                String state,String requestText,Context context,List<Gap> gaps) {}
+                String state,String requestText,Context context,List<Gap> gaps,WorkspacePlans.Summary workspace) {}
 
     @Entity(name="ChatTurn") @Table(name="chat_turn")
     static class Turn {
@@ -58,6 +58,7 @@ final class Chat {
         String intent,requestText,decision;
         Instant decidedAt;
         @JdbcTypeCode(SqlTypes.JSON) Context contextMeta;
+        @JdbcTypeCode(SqlTypes.JSON) WorkspacePlans.Plan workspacePlan;
         @JdbcTypeCode(SqlTypes.JSON) LayoutChange layoutChange;
         @JdbcTypeCode(SqlTypes.JSON) List<Patch> patches = List.of();
         @JdbcTypeCode(SqlTypes.JSON) List<Reference> refs = List.of();
@@ -67,7 +68,8 @@ final class Chat {
             boolean stale = "pending".equals(decision) && !baseRevisionId.equals(current);
             var suggestions = suggestionId==null ? List.<Suggestion>of() :
                 List.of(new Suggestion(suggestionId,patches,stale?"stale":decision,baseRevisionId,layoutChange));
-            return new View(id,sessionId,baseRevisionId,taskId,intent,suggestions,state,requestText,contextMeta,gaps);
+            return new View(id,sessionId,baseRevisionId,taskId,intent,suggestions,state,requestText,contextMeta,gaps,
+                workspacePlan==null?null:workspacePlan.summary());
         }
     }
 }
