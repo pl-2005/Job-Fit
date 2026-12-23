@@ -13,6 +13,7 @@ import { usePages, type Line, type Session, type Suggestion, type Turn } from '.
 import { suggestionState, suggestionStatus, SuggestionModal } from './SuggestionModal'
 import { WorkspaceActions } from './WorkspaceActions'
 import { DraftAction } from './DraftActionSlot'
+import { MessageEditor } from './MessageEditor'
 
 export function Conversation({session,draft,resumeId}:{session:Session;draft?:Draft;resumeId:string}) {
   const global=session.targetKind==='global'
@@ -22,7 +23,7 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
   const inputKey='unsent:'+session.id
   const [text,setText]=useState(()=>sessionStorage.getItem(inputKey) ?? '')
   const [quotes,setQuotes]=useState<Line[]>([])
-  const [editing,setEditing]=useState<{id:string;text:string}>()
+  const [editingId,setEditingId]=useState<string>()
   const [copied,setCopied]=useState<string>()
   const [selected,setSelected]=useState<{item:Suggestion;turn:Turn}>()
   const pendingSuggestionTask=useRef<string | undefined>(undefined)
@@ -72,33 +73,28 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
     setCopied(message.id)
     copyTimer.current=window.setTimeout(()=>setCopied(undefined),1600)
   }
-  function submitEdit() {
-    if (!editing || busy || send.isPending || !editing.text.trim() || !revisionRoute.data) return
-    send.mutate({intent:'revise',message:editing.text,editMessageId:editing.id,quotedMessageIds:[],fromEdit:true})
-  }
   type SendInput={
     intent:'compress'|'revise'|'regenerate';expectedConfigRevision?:number
-    message?:string;editMessageId?:string;quotedMessageIds?:string[];fromEdit?:boolean
+    edit?:{line:Line;text:string}
   }
   const send=useMutation({
-    mutationFn:async({intent,expectedConfigRevision,message,editMessageId,quotedMessageIds}:SendInput)=>{
+    mutationFn:async({intent,expectedConfigRevision,edit}:SendInput)=>{
       const route=intent==='compress'?compressionRoute.data:revisionRoute.data
       if (!route && expectedConfigRevision==null) throw Error('目标模型不可用，请检查模型服务。')
       return write<Turn>(path+'/turns','POST',{
         intent,expectedConfigRevision:expectedConfigRevision ?? route!.configRevision,baseRevisionId:draft?.id,...(intent==='revise'?{
-          message:message ?? text,quotedMessageIds:quotedMessageIds ?? quotes.map(m=>m.id),
-          ...(editMessageId?{editMessageId}:{}),
+          message:edit?.text ?? text,quotedMessageIds:edit?[]:quotes.map(m=>m.id),
+          ...(edit?{editMessageId:edit.line.id}:{}),
         }:{}),
       })
     },
-    onSuccess:async(turn,vars)=>{
+    onSuccess:async(turn,{edit})=>{
       setWrite(()=>writer())
       if (turn.intent!=='compress') pendingSuggestionTask.current=turn.taskId
       if (turn.intent==='compress' && continuation.current) continuation.current.taskId=turn.taskId
-      if (vars.fromEdit) {
-        const editedSeq=messages.rows.find(m=>m.id===vars.editMessageId)?.seq
-        setEditing(undefined)
-        if (editedSeq) setQuotes(list=>list.filter(q=>Number(q.seq)<Number(editedSeq)))
+      if (edit) {
+        setEditingId(undefined)
+        setQuotes(list=>list.filter(q=>BigInt(q.seq)<BigInt(edit.line.seq)))
         await Promise.all([
           cache.resetQueries({queryKey:['chat',path+'/messages']}),
           cache.resetQueries({queryKey:['chat',path+'/turns']}),
@@ -109,13 +105,14 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
       }
       await cache.invalidateQueries({queryKey:['chat']})
     },
-    onError:(error,{intent,expectedConfigRevision,fromEdit})=>{
-      if (error instanceof ApiError && error.code==='COMPRESSION_REQUIRED' && !fromEdit && intent!=='compress' &&
+    onError:(error,{intent,expectedConfigRevision,edit})=>{
+      if (error instanceof ApiError && error.code==='COMPRESSION_REQUIRED' && !edit && intent!=='compress' &&
         revisionRoute.data && compressionRoute.data) {
         continuation.current={intent,text,revision:draft?.id,configRevision:expectedConfigRevision ?? revisionRoute.data.configRevision}
         send.mutate({intent:'compress',expectedConfigRevision:compressionRoute.data.configRevision})
       } else {
         continuation.current=null
+        if (edit) void cache.invalidateQueries({queryKey:['chat']})
         void cache.invalidateQueries({queryKey:['resumes']})
         void cache.invalidateQueries({queryKey:['model-route']})
       }
@@ -190,8 +187,8 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
         description={global?"可以查询或更新资料、职位、简历和面试记录":"从左侧当前稿开始对话"} />}
       {messages.rows.slice().reverse().map(m=>{
         const turn=turns.rows.find(t=>t.id===m.turnId)
-        const hasOperations=global && turns.rows.slice(0,turns.rows.findIndex(t=>t.id===m.turnId)+1).some(t=>t.workspace)
-        const editingThis=editing?.id===m.id
+        const editingThis=editingId===m.id
+        const blockedReason=m.editStatus==='WORKSPACE_HISTORY'?'重新发送会移除已执行的工作区操作记录，请发送新消息。':undefined
         const quoted=quotes.some(q=>q.id===m.id)
         return <div key={m.id} data-message={m.id} className={'chat-message '+m.role+(editingThis?' is-editing':'')}>
           <Flex justify="space-between" align="center" gap="small" wrap>
@@ -211,35 +208,23 @@ export function Conversation({session,draft,resumeId}:{session:Session;draft?:Dr
                   icon={copied===m.id?<CheckOutlined />:<CopyOutlined />} aria-label="复制"
                   onClick={()=>void copyMessage(m)} />
               </Tooltip>
-              {m.role==='user' && turn?.intent!=='compress' && !hasOperations &&
-                <Tooltip title="编辑">
-                  <Button className="chat-message-action" type="text" size="small" shape="circle"
-                    icon={<EditOutlined />} aria-label="编辑" disabled={busy || send.isPending}
-                    onClick={()=>setEditing({id:m.id,text:m.text})} />
+              {(m.editStatus==='AVAILABLE' || blockedReason) &&
+                <Tooltip title={blockedReason ?? '编辑'} trigger={['hover','focus']}>
+                  <span tabIndex={blockedReason?0:undefined}>
+                    <Button type="text" size="small" shape="circle" icon={<EditOutlined />} aria-label="编辑"
+                      disabled={!!blockedReason || busy || send.isPending} onClick={()=>{
+                        send.reset()
+                        setEditingId(m.id)
+                      }} />
+                  </span>
                 </Tooltip>}
             </Flex>}
           </Flex>
-          {editingThis ? <Flex vertical gap="small" className="chat-edit">
-            <Input.TextArea value={editing.text} aria-label="编辑消息" disabled={send.isPending}
-              maxLength={30000} autoSize={{minRows:2,maxRows:8}}
-              onChange={e=>setEditing({id:m.id,text:e.target.value})}
-              onCompositionStart={()=>{composing.current=true}}
-              onCompositionEnd={()=>{composing.current=false}}
-              onKeyDown={e=>{
-                if (e.key!=='Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
-                if (composing.current || e.nativeEvent.isComposing) return
-                e.preventDefault()
-                submitEdit()
-              }} />
-            <Flex gap="small" justify="flex-end">
-              <Button size="small" disabled={send.isPending} onClick={()=>setEditing(undefined)}>取消</Button>
-              <Button size="small" type="primary" icon={<SendOutlined />} loading={send.isPending}
-                disabled={busy || !editing.text.trim() || !revisionRoute.data} onClick={submitEdit}>重新发送</Button>
-            </Flex>
-            <Typography.Text type="secondary" style={{fontSize:12}}>
-              重新发送将丢弃此消息之后的对话历史。
-            </Typography.Text>
-          </Flex> : <p className="chat-bubble">{m.text}</p>}
+          {editingThis ? <MessageEditor initialText={m.text} disabled={busy || !revisionRoute.data}
+            pending={send.isPending} blockedReason={blockedReason} onCancel={()=>{
+              send.reset()
+              setEditingId(undefined)
+            }} onSubmit={text=>send.mutate({intent:'revise',edit:{line:m,text}})} /> : <p className="chat-bubble">{m.text}</p>}
           {global && m.role==='assistant' && turn?.workspace && <WorkspaceActions path={path} turn={turn} busy={busy} />}
           {m.role==='user' && turn?.state==='skipped' && <Tag>已跳过</Tag>}
           {m.role==='user' && turn?.state==='failed' && <Tag color="error">生成失败</Tag>}

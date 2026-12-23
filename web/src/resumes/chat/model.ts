@@ -8,7 +8,10 @@ export type Session = {
   id:string; targetKind:string; targetId:string; title:string; updatedAt:string; hasUnreadReply:boolean
   latestTurn:{taskId:string;state:string}|null
 }
-export type Line = {id:string;turnId:string;role:'user'|'assistant';modelName?:string|null;text:string;seq:string}
+export type Line = {
+  id:string;turnId:string;role:'user'|'assistant';modelName?:string|null;text:string;seq:string
+  editStatus:'AVAILABLE'|'UNAVAILABLE'|'WORKSPACE_HISTORY'
+}
 export type Suggestion = {
   layoutChange?:{before:Record<string,number>;after:Record<string,number>
     headerBefore?:PdfHeader|null;headerAfter?:PdfHeader|null;templateBefore?:string|null;templateAfter?:string|null}|null
