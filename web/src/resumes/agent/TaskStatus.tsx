@@ -34,7 +34,13 @@ export function TaskStatus({agent,inlinePreview=true}: {agent:ReturnType<typeof 
       </Flex>
       {inlinePreview && (current.purpose==='job_analyze' || current.purpose==='evidence_lookup') &&
         <LivePreview items={agent.previews[current.units[0].id]} label={steps[current.purpose]} />}
-      {current.units.map(u => u.waitingFor && <Supplement key={u.id} unit={u} busy={busy} act={act} />)}
+      {current.units.map(unit => {
+        if (!unit.waitingFor) return null
+        const round = unit.waitingFor.questions[0]?.id ?? unit.id
+        return <Supplement key={round} unit={unit} busy={busy} error={error} act={act}
+          open={agent.dismissedSupplement!==round}
+          onOpenChange={open=>agent.setDismissedSupplement(open ? undefined : round)} />
+      })}
       {current.state==='awaiting_input' && error && <Flex>
         <Button onClick={()=>agent.close(true)}>退出本次补查</Button>
       </Flex>}

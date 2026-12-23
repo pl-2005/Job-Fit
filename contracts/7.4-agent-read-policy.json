@@ -111,7 +111,7 @@
       "module": "简历工作台",
       "name": "简历修改",
       "default": { "read_request": "current", "read_chat": "current", "read_resume": "current" },
-      "onDemand": { "read_selection": "current", "read_identity": "workspace", "read_profile": "workspace", "read_profile_history": "related", "read_job": "current", "read_jd": "current", "read_analysis": "current", "read_resume": "related", "read_layout": "current", "read_application": "related", "read_archive": "related", "read_round": "related", "read_questions": "related", "read_transcript": "related", "read_settings": "workspace", "read_chat": "session" },
+      "onDemand": { "read_photo": "workspace", "read_selection": "current", "read_identity": "workspace", "read_profile": "workspace", "read_profile_history": "related", "read_job": "current", "read_jd": "current", "read_analysis": "current", "read_resume": "related", "read_layout": "current", "read_application": "related", "read_archive": "related", "read_round": "related", "read_questions": "related", "read_transcript": "related", "read_settings": "workspace", "read_chat": "session" },
       "authorization": "remaining_business",
       "deny": "common",
       "authorizationExamples": "其他简历、其他会话、原始文件"
@@ -129,10 +129,10 @@
       "module": "全局对话",
       "name": "全局助手",
       "default": { "read_request": "current", "read_chat": "current" },
-      "onDemand": { "read_overview": "workspace", "read_candidates": "workspace", "read_profile": "workspace", "read_identity": "workspace", "read_profile_history": "workspace", "read_job": "workspace", "read_jd": "workspace", "read_analysis": "workspace", "read_selection": "workspace", "read_resume": "workspace", "read_layout": "workspace", "read_application": "workspace", "read_archive": "workspace", "read_round": "workspace", "read_questions": "workspace", "read_transcript": "workspace", "read_task": "workspace", "read_settings": "workspace", "read_chat": "session" },
+      "onDemand": { "read_photo": "workspace", "read_overview": "workspace", "read_candidates": "workspace", "read_profile": "workspace", "read_identity": "workspace", "read_profile_history": "workspace", "read_job": "workspace", "read_jd": "workspace", "read_analysis": "workspace", "read_selection": "workspace", "read_resume": "workspace", "read_layout": "workspace", "read_application": "workspace", "read_archive": "workspace", "read_round": "workspace", "read_questions": "workspace", "read_transcript": "workspace", "read_task": "workspace", "read_settings": "workspace", "read_chat": "session" },
       "authorization": "remaining_business",
       "deny": "common",
-      "authorizationExamples": "其他会话、照片、导入原文、音视频和文件原件"
+      "authorizationExamples": "其他会话、导入原文、音视频和文件原件"
     },
     "chat_compress": {
       "module": "对话服务",

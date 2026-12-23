@@ -1378,6 +1378,10 @@
           },
           "maxInputTokens": {
             "type": "integer"
+          },
+          "imageVision": {
+            "type": "boolean",
+            "description": "本次路由通过图像能力验证，可按业务权限发送照片或扫描页。"
           }
         },
         "required": [
@@ -2240,6 +2244,17 @@
                           },
                           "showPhoto": {
                             "type": "boolean"
+                          },
+                          "photoId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -3093,8 +3108,15 @@
             "format": "uuid"
           },
           "roundId": {
-            "type": "string",
-            "format": "uuid"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "confirmationId": {
             "type": "string",
@@ -3114,7 +3136,10 @@
               "selected_facts",
               "search_workspace",
               "read_preview",
-              "render_preview"
+              "render_preview",
+              "list_photos",
+              "read_photo",
+              "read_context"
             ]
           },
           "arguments": {
@@ -3437,6 +3462,10 @@
                   },
                   "more": {
                     "type": "boolean"
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 },
                 "required": [
@@ -3517,6 +3546,70 @@
                   "images"
                 ],
                 "additionalProperties": false
+              }
+            },
+            "required": [
+              "callId",
+              "remaining",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "data": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "callId",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "callId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "remaining": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "photoId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "image": {
+                    "type": "string",
+                    "contentEncoding": "base64"
+                  },
+                  "mime": {
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp"
+                    ]
+                  }
+                },
+                "required": [
+                  "photoId",
+                  "mime",
+                  "image"
+                ]
               }
             },
             "required": [

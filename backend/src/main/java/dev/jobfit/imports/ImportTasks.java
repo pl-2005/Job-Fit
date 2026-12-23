@@ -153,6 +153,25 @@ public class ImportTasks {
         return t;
     }
 
+    public record Scope(String purpose,UUID batch,boolean vision) {}
+
+    public Scope queryScope(UUID id,UUID confirmation) {
+        var task=authorized(id,confirmation);
+        return new Scope(task.purpose,task.batchId,Boolean.TRUE.equals(task.route.get("imageVision")));
+    }
+
+    public Map<String,Object> scan(UUID id,UUID confirmation,UUID ref) {
+        var task=authorized(id,confirmation);
+        reads.require(task.purpose,"read_scan","current");
+        if (!Boolean.TRUE.equals(task.route.get("imageVision")) || !task.unitIds.contains(ref.toString()))
+            throw ApiError.missing();
+        var unit=repo.get(Unit.class,ref);
+        var source=repo.source(task.batchId,unit.sourceId);
+        if (source.assetId==null || !(unit.locator.get("page") instanceof Number n))
+            return Map.of("available",false);
+        return Map.of("available",true,"image",Base64.getEncoder().encodeToString(reader.scan(source.assetId,n.intValue())));
+    }
+
     public byte[] material(UUID id, UUID confirmation, UUID ref) {
         return content(authorized(id,confirmation),ref);
     }

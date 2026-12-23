@@ -46,9 +46,11 @@ class EvidenceTools {
     private final EntityManager em;
     private final ObjectMapper json;
 
+    private final dev.jobfit.imports.ImportTasks imports;
     private final ChatTools chat;
     private final ReviewTasks reviews;
-    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json,ChatTools chat,ReviewTasks reviews,AgentReads reads) {
+    EvidenceTools(ResumeTaskStore store,EntityManager em,ObjectMapper json,ChatTools chat,ReviewTasks reviews,AgentReads reads,dev.jobfit.imports.ImportTasks imports) {
+        this.imports=imports;
         this.reads=reads;
         this.reviews = reviews;
         this.chat = chat;
@@ -124,8 +126,41 @@ class EvidenceTools {
         return result;
     }
 
+    private Map<String,Object> context(UUID attempt,Request request) {
+        if (request.callId==null || request.arguments==null) throw ApiError.missing();
+        WorkspaceSources.Context ctx;
+        boolean scan=false;
+        if (attempt.equals(request.taskId) && attempt.equals(request.unitId)) {
+            var scope=imports.queryScope(attempt,request.confirmationId);
+            ctx=new WorkspaceSources.Context(scope.purpose(),null,null,scope.batch(),null);
+            scan=scope.vision() && reads.allows(scope.purpose(),"read_scan","current");
+        } else if (reviews.attempt(attempt)) {
+            var purpose=reviews.checkProfileLookup(attempt,request.confirmationId,request.taskId,request.unitId,request.roundId);
+            var job=em.createNativeQuery("select job_id from interview_round where id=? and position is not null",UUID.class)
+                .setParameter(1,request.roundId).getSingleResult();
+            ctx=new WorkspaceSources.Context(purpose,null,(UUID)job,null,request.roundId);
+        } else {
+            var unit=store.authorized(attempt,request.confirmationId);
+            if (!unit.id.equals(request.unitId) || !unit.task.id.equals(request.taskId) || unit.task.chatInput!=null ||
+                !Objects.equals(unit.roundId,request.roundId)) throw ApiError.missing();
+            store.verified(unit);
+            ctx=chat.resumeContext(unit.task);
+        }
+        Map<String,Object> data;
+        if ("scan".equals(request.arguments.get("source"))) {
+            if (!scan || !request.arguments.keySet().equals(Set.of("source","refId"))) throw ApiError.missing();
+            data=imports.scan(attempt,request.confirmationId,UUID.fromString((String)request.arguments.get("refId")));
+        } else if (scan && "catalog".equals(request.arguments.get("source"))) {
+            var names=new ArrayList<>(chat.sources(ctx.purpose()));
+            names.add("scan");
+            data=Map.of("sources",names);
+        } else data=chat.context(ctx,request.arguments);
+        return Map.of("callId",request.callId,"data",data);
+    }
+
     @PostMapping("/internal/v1/business/executions/{attempt}/tools")
     Map<String,Object> invoke(@PathVariable UUID attempt,@RequestBody Request request) {
+        if ("read_context".equals(request.name)) return context(attempt,request);
         if ("search_workspace".equals(request.name) && reviews.attempt(attempt)) {
             var purpose=reviews.checkProfileLookup(attempt,request.confirmationId,request.taskId,request.unitId,request.roundId);
             return chat.interviewProfile(request,purpose);

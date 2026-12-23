@@ -12,6 +12,7 @@ type Command =
 export function useResumeTask(resumeId:string, fallback?:string, sessionId?:string) {
   const key = 'resume-task:'+resumeId
   const [savedId,setId] = useState(() => localStorage.getItem(key) || fallback)
+  const [dismissedSupplement,setDismissedSupplement] = useState<string>()
   const id = sessionId ? fallback : savedId
   const cache = useQueryClient()
   const task = useTask(id)
@@ -65,6 +66,7 @@ export function useResumeTask(resumeId:string, fallback?:string, sessionId?:stri
 
   return {
     current, previews:task.previews, busy:command.isPending, active, error:command.error?.message || task.error?.message,
+    dismissedSupplement, setDismissedSupplement,
     close:(forget=false)=>{
       command.reset()
       if (forget && !sessionId) { localStorage.removeItem(key);setId(undefined) }

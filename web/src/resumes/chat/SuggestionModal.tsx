@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Card, Col, Flex, Modal, Popconfirm, Row, Tag, Typography } from 'antd'
+import { usePhotos } from '../../profile/photos/queries'
 import { names, useTemplates } from '../documents/model'
 import { read, writer } from '../../shared/api'
 import { Image, Pagination } from 'antd'
@@ -99,6 +100,12 @@ function PdfComparison({id}:{id:string}) {
   </Flex>
 }
 
+function PhotoLabel({id}:{id:string}) {
+  const photos=usePhotos()
+  const photo=photos.data?.find(p=>p.id===id)
+  return <Typography.Text>照片　{photo?.label ?? (photos.isLoading?'加载中':'已保留的历史照片')}</Typography.Text>
+}
+
 function TemplateLabel({id}:{id:string}) {
   const templates=useTemplates('zh-CN','pdf')
   const template=templates.data?.find(row=>row.id===id)
@@ -163,8 +170,8 @@ export function SuggestionModal({ item, turn, draft, restart, hasInput, onClose,
                   <Typography.Text style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>
                     {header.lines.join('\\n') || '无顶栏信息'}
                   </Typography.Text>
-                  {change.headerBefore?.showPhoto!==change.headerAfter?.showPhoto &&
-                    <Typography.Text>{header.showPhoto?'显示原照片':'隐藏照片'}</Typography.Text>}
+                  {header.showPhoto && header.photoId ? <PhotoLabel id={header.photoId}/> :
+                    <Typography.Text>{header.showPhoto?'使用 Word 原照片':'不使用照片'}</Typography.Text>}
                 </>}
                 {template && <TemplateLabel id={template} />}
                 {layoutKeys.map(key=><Typography.Text key={key} type={before?undefined:'success'}>

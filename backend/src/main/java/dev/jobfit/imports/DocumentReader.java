@@ -23,7 +23,7 @@ import javax.imageio.ImageIO;
 
 /** 将导入材料解析成带原文定位的单元，并按需渲染 PDF 扫描页。 */
 @Component
-class DocumentReader {
+public class DocumentReader {
     record Part(Map<String,Object> locator, String text, String state) {}
     private final FileService files;
 
@@ -136,13 +136,22 @@ class DocumentReader {
         } catch (IOException e) { throw ApiError.invalid("无法渲染扫描页，请手工补录"); }
     }
 
+    public String archiveText(UUID file) {
+        return parse(file,null,"generated").stream().map(Part::text).filter(Objects::nonNull)
+            .collect(java.util.stream.Collectors.joining("\n"));
+    }
+
     List<Part> read(UUID file, String paste) {
+        return parse(file,paste,"import");
+    }
+
+    private List<Part> parse(UUID file,String paste,String purpose) {
         Parts result = new Parts();
         try {
             if (file == null) result.lines(paste);
             else {
                 var info = files.info(file);
-                if (!"import".equals(info.purpose())) throw ApiError.invalid("请选择导入文件");
+                if (!purpose.equals(info.purpose())) throw ApiError.invalid("请选择导入文件");
                 String name = info.name().toLowerCase(Locale.ROOT);
                 try (var in = new BufferedInputStream(files.open(file))) {
                     switch (name.substring(name.lastIndexOf('.')+1)) {

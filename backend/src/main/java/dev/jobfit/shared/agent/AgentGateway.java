@@ -24,6 +24,7 @@ public class AgentGateway {
                 route.put(field,body.get(field).asString());
             route.put("configRevision",body.get("configRevision").asInt());
             if (body.hasNonNull("maxInputTokens")) route.put("maxInputTokens",body.get("maxInputTokens").asInt());
+            if (body.path("imageVision").asBoolean(false)) route.put("imageVision",true);
             if (body.path("pdfVision").asBoolean(false)) route.put("pdfVision",true);
             return route;
         } catch (Exception e) {

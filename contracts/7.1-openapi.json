@@ -15313,6 +15313,17 @@
           },
           "showPhoto": {
             "type": "boolean"
+          },
+          "photoId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

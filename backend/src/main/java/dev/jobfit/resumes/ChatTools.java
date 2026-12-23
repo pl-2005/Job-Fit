@@ -19,8 +19,12 @@ class ChatTools {
 
     private final PdfVision vision;
     private final AgentReads reads;
+    private final PhotoTools photos;
+    private final dev.jobfit.imports.DocumentReader documents;
 
-    ChatTools(JdbcClient db,EntityManager em,ObjectMapper json,PdfVision vision,AgentReads reads) {
+    ChatTools(JdbcClient db,EntityManager em,ObjectMapper json,PdfVision vision,AgentReads reads,PhotoTools photos,dev.jobfit.imports.DocumentReader documents) {
+        this.documents=documents;
+        this.photos=photos;
         this.reads=reads;
         this.vision=vision;
         this.db=db;
@@ -29,6 +33,8 @@ class ChatTools {
     }
 
     private static final Map<String,Set<String>> TOOLS=Map.of(
+        "list_photos",Set.of("global_chat","resume_revise","pdf_adjust"),
+        "read_photo",Set.of("global_chat","resume_revise","pdf_adjust"),
         "search_history",Set.of("global_chat","resume_revise","pdf_adjust"),
         "read_draft",Set.of("global_chat","resume_revise","pdf_adjust"),
         "selected_facts",Set.of("resume_revise","pdf_adjust"),
@@ -49,9 +55,33 @@ class ChatTools {
                 (select jsonb_object_agg(status,total) from
                     (select status,count(*) total from job group by status) counts) as jobs_by_status"""),
         Map.entry("imports","""
-            select b.created_at,b.state,c.kind,c.disposition,count(c.id) as candidates
+            select b.id batch_id,b.created_at,b.state,c.id,c.kind,c.disposition,c.decision,
+                coalesce(c.corrected,c.extracted) as data,c.applied_revision_id
             from import_batch b left join import_candidate c on c.batch_id=b.id
-            group by b.id,c.kind,c.disposition order by b.created_at desc,c.kind,c.disposition"""),
+            order by b.created_at desc,b.id,c.id"""),
+        Map.entry("import_text","""
+            select s.batch_id,u.id,u.locator,t.body,t.revision_no from import_source s
+            join import_unit u on u.source_id=s.id join import_text_revision t on t.id=u.current_text_revision_id
+            where s.removed_at is null and u.state='ready' order by s.position,u.position"""),
+        Map.entry("profile_history","""
+            select i.id item_id,i.kind,i.archived_at,r.id revision,r.revision_no,r.created_at,r.data
+            from profile_item i join profile_item_revision r on r.item_id=i.id order by r.created_at desc,r.id"""),
+        Map.entry("settings","select display_defaults from profile"),
+        Map.entry("tasks","""
+            select * from (
+                select t.id,t.purpose,t.state,t.updated_at,u.error_code from resume_task t left join resume_unit u on t.id=u.task_id
+                union all select id,purpose,state,updated_at,error_code from import_task
+                union all select t.id,t.purpose,t.state,t.updated_at,u.error_code from application_task t
+                    left join application_unit u on t.id=u.task_id
+            ) tasks order by updated_at desc,id"""),
+        Map.entry("archives","""
+            select a.job_id,a.applied_on,f.id,f.format,f.language,f.version_no,f.asset_id
+            from application_file f join application a on a.id=f.application_id order by a.applied_on desc,f.id"""),
+        Map.entry("layouts","""
+            select l.resume_id,d.id,d.template_id,t.template_key,d.layout,v.page_count,v.issues
+            from draft_revision d join resume_language l on l.id=d.language_id
+            join pdf_draft p on p.current_revision_id=d.id join document_template t on t.id=d.template_id
+            left join pdf_preview v on v.revision_id=d.id order by d.created_at desc,d.id"""),
         Map.entry("identity","""
             select i.kind,r.id as revision,r.revision_no,r.created_at,r.data
             from profile_item i join profile_item_revision r on r.id=i.current_revision_id
@@ -65,7 +95,7 @@ class ChatTools {
             select c.id,c.name,c.notes,(select count(*) from job j where j.company_id=c.id) as jobs
             from company c order by c.name"""),
         Map.entry("jobs","""
-            select j.id,c.name as company,j.title,j.location,j.status,j.notes,j.updated_at
+            select j.id,j.company_id,c.name as company,c.notes company_notes,j.title,j.location,j.status,j.notes,j.updated_at
             from job j join company c on c.id=j.company_id order by j.updated_at desc,j.id"""),
         Map.entry("jd","""
             select j.id as job_id,c.name as company,j.title,d.revision_no,d.id=j.current_jd_revision_id as current,
@@ -73,7 +103,7 @@ class ChatTools {
             from job_jd_revision d join job j on j.id=d.job_id join company c on c.id=j.company_id
             order by d.created_at desc,d.id"""),
         Map.entry("analyses","""
-            select a.id as analysis_id,r.id as resume_id,r.title,c.name as company,j.title as job,
+            select r.job_id,a.id as analysis_id,r.id as resume_id,r.title,c.name as company,j.title as job,
                 a.analysis_no,a.language_hint,a.evidence_version,a.scope,a.created_at,
                 a.id=r.current_analysis_id as current,
                 (select count(*) from job_requirement q where q.analysis_id=a.id) as requirements
@@ -81,7 +111,7 @@ class ChatTools {
             left join job j on j.id=r.job_id left join company c on c.id=j.company_id
             order by a.created_at desc,a.id"""),
         Map.entry("requirements","""
-            select a.resume_id,r.title,a.analysis_no,a.id=r.current_analysis_id as current,q.category,q.quote,q.gap,
+            select r.job_id,a.resume_id,r.title,a.analysis_no,a.id=r.current_analysis_id as current,q.category,q.quote,q.gap,
                 q.needs_review,(select jsonb_agg(e.explanation) from requirement_evidence e where e.requirement_id=q.id) as evidence
             from job_requirement q join job_analysis a on a.id=q.analysis_id join resume r on r.id=a.resume_id
             order by a.created_at desc,a.id,q.position"""),
@@ -92,7 +122,7 @@ class ChatTools {
             left join company c on c.id=j.company_id order by r.updated_at desc,l.id"""),
         Map.entry("resume_items","""
             select r.id as resume_id,r.title,s.position,i.id as item_id,i.kind,
-                coalesce(v.data->>'title',v.data->>'label',v.data->>'original',i.kind) as item_title,v.id as revision_id
+                coalesce(v.data->>'title',v.data->>'label',v.data->>'original',i.kind) as item_title,v.id as revision_id,v.data
             from resume_item_selection s join resume r on r.id=s.resume_id
             join profile_item i on i.id=s.item_id join profile_item_revision v on v.id=i.current_revision_id
             where i.archived_at is null
@@ -179,7 +209,10 @@ class ChatTools {
     }
 
     List<String> sources(String purpose) {
-        return SOURCES.keySet().stream().filter(name -> {
+        var names=new HashSet<>(SOURCES.keySet());
+        if ("job_analyze".equals(purpose)) names.addAll(List.of("company_jobs","jd_history"));
+        if (purpose.startsWith("interview_")) names.add("current_round");
+        return names.stream().filter(name -> {
             var source=WorkspaceSources.source(purpose,name);
             return reads.allows(purpose,source.tool(),source.scope()) &&
                 (!"profile".equals(name) || reads.allows(purpose,"read_identity","workspace"));
@@ -198,6 +231,29 @@ class ChatTools {
         int count=db.sql("select count(*) from chat_tool_call where attempt_id=?").param(unit.attemptId).query(Integer.class).single();
         if (count>=BUDGET) throw new ApiError.Failure(409,"BUDGET_EXHAUSTED","本轮查询次数已用完",Map.of());
         var args=request.arguments();
+        if (Set.of("list_photos","read_photo").contains(request.name())) {
+            reads.require(task.purpose,"read_photo","workspace");
+            if (args==null) throw ApiError.invalid("照片查询参数无效");
+            Map<String,Object> data;
+            int hits;
+            if ("list_photos".equals(request.name())) {
+                if (!Set.of("offset","limit","query").containsAll(args.keySet()) ||
+                    !(args.getOrDefault("query","") instanceof String query) || query.length()>160)
+                    throw ApiError.invalid("照片查询范围无效");
+                data=photos.list(query,number(args,"offset",0,0,100000),number(args,"limit",10,1,10));
+                hits=((List<?>)data.get("matches")).size();
+            } else {
+                if (!args.keySet().equals(Set.of("photoId")) || !(args.get("photoId") instanceof String id) ||
+                    !(Boolean.TRUE.equals(task.route.get("imageVision")) || Boolean.TRUE.equals(task.route.get("pdfVision"))))
+                    throw ApiError.invalid("查看照片需要照片编号和视觉模型");
+                try { data=photos.read(UUID.fromString(id)); }
+                catch (IllegalArgumentException ex) { throw ApiError.invalid("照片编号无效"); }
+                hits=1;
+            }
+            db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
+                .params(task.id,unit.attemptId,request.callId(),request.name(),hits,"photos").update();
+            return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",data);
+        }
         if ("read_preview".equals(request.name()) || "render_preview".equals(request.name())) {
             reads.require(task.purpose,"read_preview","current");
             var result=vision.run(task,request.name(),args);
@@ -256,22 +312,21 @@ class ChatTools {
                 if (Set.of("sections","versions").contains(source) && !input.sectionIds().isEmpty()) throw ApiError.invalid("已限定段落范围");
                 if (!sources(task.purpose).contains(source)) throw ApiError.invalid("该来源不在本轮读取范围");
                 category=source;
-                var grant=WorkspaceSources.source(task.purpose,source);
-                var sql="select row_to_json(h)::text from ("+SOURCES.get(source)+") h";
-                if (grant.column()==null) statement=db.sql(sql);
-                else {
-                    var byJob=grant.column().equals("job_id") || source.equals("jobs");
-                    var filter=byJob?"(select job_id from resume where id=?)":"?";
-                    if ("jd".equals(source)) filter+=" and h.current";
-                    if ("analyses".equals(source) || "requirements".equals(source)) filter+=" and h.current";
-                    statement=db.sql(sql+" where h."+grant.column()+"="+filter).param(task.resumeId);
-                }
+                var ctx=resumeContext(task);
+                statement=statement(ctx,source);
             } else throw ApiError.invalid("工具或检索来源无效");
             try (var rows=statement.query(String.class).stream()) {
-                rows.map(raw -> clean(json.readValue(raw,Map.class))).filter(row -> contains(row,query))
+                rows.map(this::workspaceRow).filter(row -> contains(row,query))
                     .skip(offset).limit(limit+1).forEach(matches::add);
             }
         }
+        var data=page(matches,limit,start);
+        db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
+            .params(task.id,unit.attemptId,request.callId(),name,((List<?>)data.get("matches")).size(),category).update();
+        return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",data);
+    }
+
+    private Map<String,Object> page(ArrayList<Object> matches,int limit,int start) {
         boolean more=matches.size()>limit;
         if (more) matches.removeLast();
         // Bound large source texts. Return an explicit continuation instead of pretending a fragment is a full record.
@@ -287,9 +342,51 @@ class ChatTools {
                 page.add(Map.of("fragment",raw.substring(from,to),"nextStart",to==raw.length()?0:to));
             }
         }
-        db.sql("insert into chat_tool_call(task_id,attempt_id,call_id,tool_name,hits,source) values(?,?,?,?,?,?)")
-            .params(task.id,unit.attemptId,request.callId(),name,page.size(),category).update();
-        return Map.of("callId",request.callId(),"remaining",BUDGET-count-1,"data",Map.of("matches",page,"more",more));
+        return Map.of("matches",page,"more",more);
+    }
+
+    WorkspaceSources.Context resumeContext(ResumeTask task) {
+        UUID job=task.resumeId==null?null:db.sql("select job_id from resume where id=?").param(task.resumeId)
+            .query(UUID.class).optional().orElse(null);
+        return new WorkspaceSources.Context(task.purpose,task.resumeId,job,null,null);
+    }
+
+    private JdbcClient.StatementSpec statement(WorkspaceSources.Context ctx,String source) {
+        if (!sources(ctx.purpose()).contains(source)) throw ApiError.invalid("该来源不在本轮读取范围");
+        var grant=WorkspaceSources.source(ctx.purpose(),source);
+        var key=switch(source) {
+            case "company_jobs" -> "jobs";
+            case "jd_history" -> "jd";
+            case "current_round" -> "rounds";
+            default -> source;
+        };
+        var sql="select row_to_json(h)::text from ("+SOURCES.get(key)+") h";
+        if (grant.predicate()==null) return db.sql(sql);
+        return db.sql(sql+" where "+grant.predicate()).param("resume",ctx.resume()).param("job",ctx.job())
+            .param("batch",ctx.batch()).param("round",ctx.round());
+    }
+
+    private Object workspaceRow(String raw) {
+        var row=json.readValue(raw,new tools.jackson.core.type.TypeReference<Map<String,Object>>() {});
+        if (row.remove("asset_id") instanceof String id) {
+            var text=documents.archiveText(UUID.fromString(id));
+            row.put("body",text.isBlank()?"未提取到可读正文":text);
+        }
+        return clean(row);
+    }
+
+    Map<String,Object> context(WorkspaceSources.Context ctx,Map<String,Object> args) {
+        if (args==null || !Set.of("source","query","limit","offset","start").containsAll(args.keySet())
+            || !(args.get("source") instanceof String source) || !(args.getOrDefault("query","") instanceof String query)
+            || query.length()>160) throw ApiError.invalid("查询参数无效");
+        if ("catalog".equals(source)) return Map.of("sources",sources(ctx.purpose()));
+        int limit=number(args,"limit",3,1,10),offset=number(args,"offset",0,0,100000);
+        int start=number(args,"start",0,0,1000000);
+        var matches=new ArrayList<Object>();
+        try (var rows=statement(ctx,source).query(String.class).stream()) {
+            rows.map(this::workspaceRow).filter(row -> contains(row,query)).skip(offset).limit(limit+1).forEach(matches::add);
+        }
+        return page(matches,limit,start);
     }
 
     Map<String,Object> interviewProfile(EvidenceTools.Request request,String purpose) {
