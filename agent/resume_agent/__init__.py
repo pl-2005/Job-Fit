@@ -6,9 +6,9 @@ from uuid import uuid4
 from langgraph.graph import END, START, StateGraph
 
 if "." in __package__:
-    from ..observability import capture, invoke_graph, span
+    from ..observability import capture, invoke_graph, span, tool_span
 else:
-    from observability import capture, invoke_graph, span
+    from observability import capture, invoke_graph, span, tool_span
 
 from .models import Analysis, ARGUMENTS, Findings, Initial, TOOLS
 from .revision import compress, revise
@@ -59,13 +59,16 @@ def run_resume(execution):
 
     def analyze(_):
         jd = docs["jd"][0]
-        answer = Analysis.model_validate_json(execution.send(RULES + ANALYZE, jd, structured=True))
-        rows = []
-        for i, item in enumerate(answer.requirements):
-            start = jd.index(item.quote)
-            rows.append(dict(inputKey=str(i), category=item.category, quote=item.quote,
-                             needsReview=item.needsReview or item.category == "unclear",
-                             locator=dict(startOffset=start, endOffset=start + len(item.quote))))
+        raw = execution.send(RULES + ANALYZE, jd, structured=True)
+        with span("validate_result"):
+            answer = Analysis.model_validate_json(raw)
+            rows = []
+            for i, item in enumerate(answer.requirements):
+                start = jd.index(item.quote)
+                rows.append(dict(inputKey=str(i), category=item.category, quote=item.quote,
+                                 needsReview=item.needsReview or item.category == "unclear",
+                                 locator=dict(startOffset=start, endOffset=start + len(item.quote))))
+            capture("outputs", {"requirements": len(rows)})
         return {"result": dict(languageHint=answer.languageHint, requirements=rows)}
 
     def decide(state):
@@ -80,24 +83,28 @@ def run_resume(execution):
         answer = execution.send(prompt, text, tool=TOOLS if remaining else False, structured=not remaining)
         if isinstance(answer, tuple):
             return {"call": answer}
-        results = Findings.model_validate_json(answer).model_dump(mode="json")
-        cited = {hit["requirementId"] for hit in results["evidence"]}
-        gaps = {gap["requirementId"] for gap in results["gaps"]}
-        for requirement in docs["summary"][0]:
-            if requirement["id"] not in cited | gaps:
-                results["gaps"].append(dict(requirementId=requirement["id"], reason="请补充可以核实该要求的相关经历。"))
-        results["stopReason"] = ("budget_exhausted" if not remaining else "needs_user") if results["gaps"] else "sufficient"
+        with span("validate_result"):
+            results = Findings.model_validate_json(answer).model_dump(mode="json")
+            cited = {hit["requirementId"] for hit in results["evidence"]}
+            gaps = {gap["requirementId"] for gap in results["gaps"]}
+            for requirement in docs["summary"][0]:
+                if requirement["id"] not in cited | gaps:
+                    results["gaps"].append(dict(requirementId=requirement["id"], reason="请补充可以核实该要求的相关经历。"))
+            results["stopReason"] = ("budget_exhausted" if not remaining else "needs_user") if results["gaps"] else "sufficient"
+            capture("outputs", dict(evidence=len(results["evidence"]), gaps=len(results["gaps"])))
         if preview:
             preview.step("已完成匹配", f"找到 {len(cited)} 项依据，{len(results['gaps'])} 项待补充")
         return {"result": results}
 
     def lookup(state):
         name, arguments = state["call"]
-        args = ARGUMENTS[name].model_validate(arguments).model_dump(mode="json", exclude_unset=True)
+        with span("validate_tool_request"):
+            capture("inputs", {"tool": name, "arguments": arguments})
+            args = ARGUMENTS[name].model_validate(arguments).model_dump(mode="json", exclude_unset=True)
+            capture("outputs", {"valid": True})
         payload = dict(taskId=str(req.taskId), unitId=str(req.unitId), confirmationId=str(req.confirmationId),
                        roundId=params["roundId"], name=name, arguments=args, callId=str(uuid4()))
-        with span(name, "tool"):
-            capture("inputs", payload)
+        with tool_span(payload):
             reply = execution.client.post(execution.url + "/tools", json=payload).raise_for_status().json()
             capture("outputs", reply)
             if reply["callId"] != payload["callId"]:
@@ -114,8 +121,10 @@ def run_resume(execution):
     def generate(_):
         language = params["language"]
         text = encode(dict(language=language, facts=docs["fact"], analysis=docs.get("summary", [])))
-        initial = Initial.model_validate_json(execution.send(RULES + GENERATE + "目标语言 " + language,
-                                                             text, structured=True))
+        raw = execution.send(RULES + GENERATE + "目标语言 " + language, text, structured=True)
+        with span("validate_result"):
+            initial = Initial.model_validate_json(raw)
+            capture("outputs", dict(sections=len(initial.sections), missing=len(initial.missing)))
         sections, refs = [], []
         for part in initial.sections:
             section = str(uuid4())
@@ -142,7 +151,11 @@ def run_resume(execution):
     graph.add_node("lookup", lookup)
     graph.add_node("generate", generate)
     graph.add_edge(START, {"job_analyze":"analyze", "evidence_lookup":"decide", "resume_generate":"generate"}[req.operation])
-    graph.add_conditional_edges("decide", lambda state: END if "result" in state else "lookup", ["lookup", END])
+
+    def route_after_decision(state):
+        return END if "result" in state else "lookup"
+
+    graph.add_conditional_edges("decide", route_after_decision, ["lookup", END])
     graph.add_edge("lookup", "decide")
     graph.add_edge("analyze", END)
     graph.add_edge("generate", END)

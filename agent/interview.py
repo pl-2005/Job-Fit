@@ -6,6 +6,11 @@ from uuid import uuid4
 import httpx
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+if __package__:
+    from .observability import capture, span, tool_span
+else:
+    from observability import capture, span, tool_span
+
 
 def optional_text(value):
     text = (value or "").strip()
@@ -44,11 +49,15 @@ def profile_matches(execution, query):
     payload = dict(taskId=str(request.taskId), unitId=str(request.unitId),
                    roundId=request.input["params"]["roundId"], confirmationId=str(request.confirmationId),
                    callId=call_id, name="search_workspace", arguments=dict(source="profile", query=query))
-    response = execution.client.post(execution.url + "/tools", json=payload).raise_for_status().json()
-    if not isinstance(response, dict) or response.get("callId") != call_id:
-        return []
-    matches = response["data"]["matches"]
-    return matches if isinstance(matches, list) else []
+    with tool_span(payload) as run:
+        response = execution.client.post(execution.url + "/tools", json=payload).raise_for_status().json()
+        if not isinstance(response, dict) or response.get("callId") != call_id:
+            if run:
+                run["error"] = "invalid_tool_reply"
+            return []
+        capture("outputs", response)
+        matches = response["data"]["matches"]
+        return matches if isinstance(matches, list) else []
 
 
 class PersonalAnswer(BaseModel):
@@ -60,6 +69,7 @@ class Suggestions(BaseModel):
     answers: list[PersonalAnswer]
 
 
+@span("personalize_answers")
 def personalize(execution, questions):
     cache = {}
     pending = {}
@@ -85,15 +95,17 @@ def personalize(execution, questions):
 只返回 JSON {"answers":[{"index":原题索引,"suggestedAnswer":回答或null}]}。"""
     data = dict(questions=list(pending.values()), profiles={k:v for k,v in cache.items() if v})
     try:
-        raw = execution.send(prompt, json.dumps(data, ensure_ascii=False), structured=True)
-        answers = Suggestions.model_validate_json(raw).answers
+        with span("generate_suggestions"):
+            raw = execution.send(prompt, json.dumps(data, ensure_ascii=False), structured=True)
+        with span("validate_result"):
+            answers = Suggestions.model_validate_json(raw).answers
+            for answer in answers:
+                text = answer.suggestedAnswer
+                if answer.index in pending and text and len(text) <= 20000:
+                    questions[answer.index].suggestedAnswer = text
     except (ValueError, httpx.HTTPError):
         # A failed optional enrichment must not discard the extracted interview.
         return
-    for answer in answers:
-        text = answer.suggestedAnswer
-        if answer.index in pending and text and len(text) <= 20000:
-            questions[answer.index].suggestedAnswer = text
 
 
 def analyze(execution):
@@ -121,7 +133,18 @@ Unicode 码点半开区间，保留换行，followUpIndex 为从 0 起的追问�
     else:
         prompt += "直接听取原音轨，sources 填空数组。"
     options = {} if text else {"media": (ref.mimeType, raw)}
-    response = execution.send(prompt, body, structured=True, **options)
+    with span("extract_questions"):
+        response = execution.send(prompt, body, structured=True, **options)
+    result, sources = validate_review(response, text, body, ref.refId)
+    execution.context = None
+    personalize(execution, result.questions)
+    output = [dict(q.model_dump(exclude={"sources", "profileQuery"}), sources=refs)
+              for q, refs in zip(result.questions, sources)]
+    return dict(materialRefId=str(ref.refId), questions=output)
+
+
+@span("validate_result")
+def validate_review(response, text, body, ref_id):
     result = Review.model_validate_json(response)
     sources = []
     for question in result.questions:
@@ -132,10 +155,8 @@ Unicode 码点半开区间，保留换行，followUpIndex 为从 0 起的追问�
             if not loc.startOffset < loc.endOffset <= len(body) or (
                     loc.followUpIndex is not None and loc.followUpIndex >= len(question.followUps)):
                 raise ValueError("invalid source range")
-            refs.append(dict(materialRefId=str(ref.refId), followUpIndex=loc.followUpIndex,
+            refs.append(dict(materialRefId=str(ref_id), followUpIndex=loc.followUpIndex,
                              locator=loc.model_dump(exclude={"followUpIndex"})))
         sources.append(refs)
-    personalize(execution, result.questions)
-    output = [dict(q.model_dump(exclude={"sources", "profileQuery"}), sources=refs)
-              for q, refs in zip(result.questions, sources)]
-    return dict(materialRefId=str(ref.refId), questions=output)
+    capture("outputs", {"questions": len(result.questions)})
+    return result, sources

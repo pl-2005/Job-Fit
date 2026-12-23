@@ -133,6 +133,13 @@ def span(name, kind="chain", *, root=False):
 
 
 @contextmanager
+def tool_span(call):
+    with span(call["name"], "tool") as run:
+        capture("inputs", call)
+        yield run
+
+
+@contextmanager
 def attempt(request):
     with span(request.operation, root=True) as run:
         metadata = {}

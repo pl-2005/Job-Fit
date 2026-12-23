@@ -16,13 +16,13 @@ from pydantic import BaseModel, Field
 
 if __package__:
     from .observability import attempt, capture, record_error, span
-    from . import import_tasks, interview, live
+    from . import import_tasks, interview, live, business_context
     from .resume_agent import run_resume
     from .config import agent_config
     from .model_settings import protocols, registry
 else:
     from observability import attempt, capture, record_error, span
-    import import_tasks, interview, live
+    import import_tasks, interview, live, business_context
     from resume_agent import run_resume
     from config import agent_config
     from model_settings import protocols, registry
@@ -143,6 +143,7 @@ class Execution:
         self.request = request
         self.preview = live.Preview(request)
         self.model_called = False
+        self.context = None
         self.client = client
         self.url = config["BUSINESS_URL"].rstrip("/") + "/internal/v1/business/executions/" + str(request.attemptId)
         self.query = {"confirmationId": str(request.confirmationId)}
@@ -150,6 +151,9 @@ class Execution:
         if self.target != request.route:
             raise ValueError("route changed")
         self.limit = None if request.operation in ("ocr","import_extract") else registry.input_limit(self.target["modelId"])
+
+        if request.operation in business_context.DEFAULTS and getattr(request, "input", None):
+            self.context = business_context.Context(self)
 
     @span("read_material", "retriever")
     def read(self, material):
@@ -162,7 +166,15 @@ class Execution:
         capture("outputs", {"content": result})
         return result
 
+    def public_models(self):
+        return business_context.public_models(registry)
+
     def send(self, instructions, text="", **options):
+        if self.context is not None:
+            return self.context.send(instructions, text, options)
+        return self.generate(instructions, text, **options)
+
+    def generate(self, instructions, text="", **options):
         """发送前向业务服务复核授权，并按确认的路由解析供应商密钥。"""
         if self.limit and (not options.get("image") or self.request.operation == "pdf_adjust"):
             # Conservative UTF-8 upper bound when the provider has no local tokenizer.

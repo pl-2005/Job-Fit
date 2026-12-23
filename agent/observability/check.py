@@ -35,20 +35,21 @@ def emit():
 
 async def verify(client, project, trace, level):
     runs = [r async for r in client.runs.query(
-        project_ids=[str(project.id)], trace_id=trace, page_size=4,
+        project_ids=[str(project.id)], trace_id=trace, page_size=5,
         selects=["ID", "NAME", "PARENT_RUN_IDS", "STATUS", "INPUTS", "OUTPUTS", "TOTAL_TOKENS"])]
     by_name = {r.name: r for r in runs}
-    if len(runs) != 4 or set(by_name) != {"jobfit_smoke", "LangGraph", "analyze", "openai_responses"}:
+    if len(runs) != 5 or set(by_name) != {"jobfit_smoke", "LangGraph", "analyze", "openai_responses", "validate_result"}:
         return False
     node, llm = by_name["analyze"], by_name["openai_responses"]
     graph = by_name["LangGraph"]
+    validation = by_name["validate_result"]
     tree = (graph.parent_run_ids == [trace] and node.parent_run_ids == [trace, graph.id]
-            and llm.parent_run_ids == [trace, graph.id, node.id])
+            and llm.parent_run_ids == validation.parent_run_ids == [trace, graph.id, node.id])
     if not tree or llm.total_tokens != 3 or any((r.status or "").lower() != "success" for r in runs):
         return False
     if level == "metadata":
         return all(not r.inputs and not r.outputs for r in runs)
-    if not all(r.inputs and r.outputs for r in runs):
+    if not all(r.inputs and r.outputs for r in runs if r is not validation) or not validation.outputs:
         return False
     return all(("Python" in json.dumps(data)) == (level == "full")
                for data in (node.inputs, node.outputs, llm.inputs, llm.outputs))

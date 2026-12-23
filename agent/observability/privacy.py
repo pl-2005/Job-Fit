@@ -43,7 +43,8 @@ class Privacy:
                 elif content and self.level == "sanitized" and k.lower() in (
                         "name", "address", "email", "phone", "mobile", "idcard", "contacts"):
                     v = REDACTED
-                elif k == "data" and value.get("type") in ("base64", "input_audio"):
+                elif (k == "data" and value.get("type") in ("base64", "input_audio")) or (
+                        k in ("image", "png") and isinstance(v, str)):
                     v = "[media]"
                 else:
                     v = self.clean(v, content=content)

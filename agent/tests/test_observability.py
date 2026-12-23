@@ -84,8 +84,8 @@ class TracingTest(unittest.TestCase):
             result = run_resume(SimpleNamespace(request=req, read=lambda ref: b"private-jd", send=send))
             self.assertEqual(result["requirements"][0]["quote"], "private-jd")
         self.assertNotIn("private", json.dumps(records))
-        self.assertEqual([(p,k) for p,k,_ in records], [("/runs","test-key")]*4)
-        root, graph, node, llm = [r for _,_,r in records]
+        self.assertEqual([(p,k) for p,k,_ in records], [("/runs","test-key")]*5)
+        root, graph, node, llm, validation = [r for _,_,r in records]
         self.assertEqual(root["session_name"], "test")
         self.assertEqual(root["extra"]["metadata"]["task_id"], str(req.taskId))
         self.assertEqual(node["name"], "analyze")
@@ -94,6 +94,8 @@ class TracingTest(unittest.TestCase):
         self.assertEqual(node["parent_run_id"], graph["id"])
         self.assertEqual(node["extra"]["metadata"]["langgraph_step"], 1)
         self.assertEqual(llm["parent_run_id"], node["id"])
+        self.assertEqual(validation["name"], "validate_result")
+        self.assertEqual(validation["parent_run_id"], node["id"])
         self.assertEqual(llm["trace_id"], root["id"])
         self.assertTrue(llm["dotted_order"].startswith(node["dotted_order"]+"."))
         self.assertEqual(llm["inputs"], {})

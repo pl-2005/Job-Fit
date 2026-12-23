@@ -19,10 +19,13 @@ class TraceLevels(TestCase):
         for level in ("metadata", "sanitized", "full", "typo"):
             with self.subTest(level=level), collector(level=level) as rows:
                 emit()
-            root, graph, step, model = [r for _, _, r in rows]
+            root, graph, step, model, validation = [r for _, _, r in rows]
             self.assertEqual(step["extra"]["metadata"]["langgraph_node"], "analyze")
             self.assertEqual(graph["name"], "LangGraph")
             self.assertEqual(model["parent_run_id"], step["id"])
+            self.assertEqual(validation["name"], "validate_result")
+            self.assertEqual(validation["parent_run_id"], step["id"])
+            self.assertEqual(validation["outputs"], {"requirements": 1} if level in ("full", "sanitized") else {})
             for run in (root, graph, step, model):
                 for field in ("inputs", "outputs"):
                     self.assertEqual(bool(run[field]), level in ("full", "sanitized"))
@@ -59,7 +62,7 @@ class TraceLevels(TestCase):
             executions.run(req)
             save.assert_called_with(req, "failed")
         runs = {r["name"]:r for _,_,r in rows}
-        for name in ("job_analyze", "LangGraph", "analyze"):
+        for name in ("job_analyze", "LangGraph", "analyze", "validate_result"):
             self.assertIn("ValidationError", runs[name]["error"])
         self.assertIn("invalid-json", str(runs["openai_chat_completions"]["outputs"]))
 
