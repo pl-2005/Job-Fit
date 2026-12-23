@@ -50,6 +50,35 @@ class ChatToolTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not fully read"):
             self.run_chat(dict(note="删", changes=[dict(id=self.section["id"], text=None)]))
 
+    def test_regenerates_invalid_json_after_tool_lookup(self):
+        final = json.dumps(dict(note="完成", changes=[
+            dict(id=self.section["id"], title="项目", text="改写正文")]))
+        self.execution.send.side_effect = [
+            json.dumps(dict(tool="read_draft")),
+            json.dumps(dict(tool="search_workspace", arguments=dict(source="profile"))),
+            final + "\n\n补充说明。",
+            final,
+        ]
+
+        result = revise(self.execution, "", self.docs, "")
+
+        self.assertEqual(result["patches"][0]["after"]["text"], "改写正文")
+        self.assertEqual([c.kwargs["json"]["name"] for c in self.execution.client.post.call_args_list],
+                         ["read_draft", "search_workspace"])
+        original, correction = self.execution.send.call_args_list[-2:]
+        self.assertEqual(original.args[1], correction.args[1])
+        self.assertTrue(correction.kwargs["structured"])
+
+    def test_repeated_invalid_json_never_dispatches_a_tool(self):
+        malformed = json.dumps(dict(tool="read_draft")) + "\n" + json.dumps(dict(tool="search_history"))
+        self.execution.send.side_effect = [malformed, malformed]
+
+        with self.assertRaises(json.JSONDecodeError):
+            revise(self.execution, "", self.docs, "")
+
+        self.assertEqual(self.execution.send.call_count, 2)
+        self.execution.client.post.assert_not_called()
+
     def test_pdf_header_and_template_without_body(self):
         self.execution.request.operation = "pdf_adjust"
         self.docs["user_input"][0].update(sources=["identity", "profile"])

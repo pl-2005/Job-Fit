@@ -6,12 +6,24 @@ import dev.jobfit.profile.ResumeMaterials;
 import dev.jobfit.resumes.ResumeScope.Material;
 import dev.jobfit.shared.api.ApiError;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import java.util.*;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
 class ChatContext {
+    private static final String HISTORY = """
+        select m, case when t.decision='pending' and t.baseRevisionId<>:revision then 'stale' else t.decision end
+        from ChatMessage m join ChatTurn t on t.id=m.turnId
+        where m.sessionId=:session
+        """;
+    private static final String COMPLETED_EDITS = """
+        and t.intent<>'compress' and exists (select 1 from ResumeTask r where r.id=t.taskId and r.state='completed')
+        """;
+    private record HistoryMessage(Message message,String suggestionState) {}
+    private record HistoryLine(UUID id,UUID turnId,String seq,String role,String text,String suggestionState) {}
+
     private final EntityManager em;
     private final ResumeMaterials profiles;
     private final ObjectMapper json;
@@ -23,8 +35,16 @@ class ChatContext {
         this.json=json;
     }
 
-    private Material line(Message m,String label) {
-        return Material.of(m.id,"message",m.id,label+" · "+m.seq,json.writeValueAsString(new Line(m.id,m.turnId,""+m.seq,m.role,tools.redact(m.content))));
+    private TypedQuery<HistoryMessage> history(UUID session,UUID revision,String filter) {
+        return em.createQuery(HISTORY+filter,HistoryMessage.class)
+            .setParameter("session",session).setParameter("revision",revision);
+    }
+
+    private Material line(HistoryMessage row,String label) {
+        var message=row.message();
+        var line=new HistoryLine(message.id,message.turnId,""+message.seq,message.role,
+            tools.redact(message.content),row.suggestionState());
+        return Material.of(message.id,"message",message.id,label+" · "+message.seq,json.writeValueAsString(line));
     }
 
     private static int cost(List<Material> rows) {
@@ -77,16 +97,16 @@ class ChatContext {
                 materials.add(Material.of(base.id,"draft",base.id,"当前稿目录 · 修订 "+base.revisionNo,json.writeValueAsString(document)));
             }
             for (UUID id : quotes) {
-                var m = em.find(Message.class,id);
-                if (m==null || !m.sessionId.equals(session.id)) throw ApiError.invalid("只能引用本会话消息");
+                var m = history(session.id,turn.baseRevisionId,"and m.id=:id").setParameter("id",id).getSingleResultOrNull();
+                if (m==null) throw ApiError.invalid("只能引用本会话消息");
                 if (selected.add(id)) materials.add(line(m,"引用"));
             }
             if (request.recallQuery()!=null && !request.recallQuery().isBlank()) {
                 if (request.recallQuery().length()>2000) throw ApiError.invalid("查找内容过长");
-                var hits = em.createQuery("from ChatMessage where sessionId=:s and locate(lower(:q),lower(content))>0 order by seq desc",Message.class)
-                    .setParameter("s",session.id).setParameter("q",request.recallQuery().trim()).setMaxResults(5).getResultList();
+                var hits = history(session.id,turn.baseRevisionId,"and locate(lower(:q),lower(m.content))>0 order by m.seq desc")
+                    .setParameter("q",request.recallQuery().trim()).setMaxResults(5).getResultList();
                 recall = hits.isEmpty()?"no_match":"matched";
-                for (var m : hits) if (selected.add(m.id)) materials.add(line(m,"找回的消息"));
+                for (var m : hits) if (selected.add(m.message().id)) materials.add(line(m,"找回的消息"));
             }
         }
         if (session.summary!=null)
@@ -96,43 +116,37 @@ class ChatContext {
         int capacity=compress?limit:limit-Math.min(8192,limit/3);
         if (cost(materials)>capacity) throw ApiError.invalid("输入超过模型容量，请缩小段落、资料或引用范围");
         // Skipped requests and compression receipts remain readable, but are not model history.
-        var rows = em.createQuery("""
-            select m from ChatMessage m join ChatTurn t on t.id=m.turnId join ResumeTask r on r.id=t.taskId
-            where m.sessionId=:s and m.seq>:seq and t.intent<>'compress' and r.state='completed'
-            order by m.seq""",Message.class)
-            .setParameter("s",session.id).setParameter("seq",session.throughSeq).setMaxResults(102).getResultList();
-        var grouped = new LinkedHashMap<UUID,List<Message>>();
-        for (var row : rows) grouped.computeIfAbsent(row.turnId,k -> new ArrayList<>()).add(row);
+        var rows = history(session.id,turn.baseRevisionId,COMPLETED_EDITS+"and m.seq>:seq order by m.seq")
+            .setParameter("seq",session.throughSeq).setMaxResults(102).getResultList();
+        var grouped = new LinkedHashMap<UUID,List<HistoryMessage>>();
+        for (var row : rows) grouped.computeIfAbsent(row.message().turnId,k -> new ArrayList<>()).add(row);
         long to = 0;
         for (var group : grouped.values()) {
-            var chunk = group.stream().filter(m -> !selected.contains(m.id)).map(m -> line(m,compress?"待压缩":"近期消息")).toList();
+            var chunk = group.stream().filter(m -> !selected.contains(m.message().id)).map(m -> line(m,compress?"待压缩":"近期消息")).toList();
             if (cost(materials)+cost(chunk)-1536>capacity || selected.size()+chunk.size()>100) {
                 if (compress) break;
                 throw new ApiError.Failure(409,"COMPRESSION_REQUIRED","当前对话需要先压缩历史消息",Map.of());
             }
             materials.addAll(chunk);
-            group.forEach(m -> selected.add(m.id));
-            to = group.getLast().seq;
+            group.forEach(m -> selected.add(m.message().id));
+            to = group.getLast().message().seq;
         }
         if (compress && to==0) throw ApiError.invalid(rows.isEmpty()?"暂无可压缩的对话":"最早一轮超过模型容量，请更换模型");
         if (!compress && session.throughSeq>0) {
             // Short follow-ups can still refer to the last explicit request covered by compression.
-            var previous = em.createQuery("""
-                select m from ChatMessage m join ChatTurn t on t.id=m.turnId join ResumeTask r on r.id=t.taskId
-                where m.sessionId=:s and m.seq<=:seq and t.intent<>'compress' and r.state='completed'
-                order by m.seq desc""",Message.class)
-                .setParameter("s",session.id).setParameter("seq",session.throughSeq).setMaxResults(2).getResultList();
-            for (var message : previous.reversed()) {
-                if (selected.contains(message.id)) continue;
-                var material = line(message,"压缩前最后一轮");
+            var previous = history(session.id,turn.baseRevisionId,COMPLETED_EDITS+"and m.seq<=:seq order by m.seq desc")
+                .setParameter("seq",session.throughSeq).setMaxResults(2).getResultList();
+            for (var row : previous.reversed()) {
+                if (selected.contains(row.message().id)) continue;
+                var material = line(row,"压缩前最后一轮");
                 if (selected.size()==100 || cost(materials)+material.bytes().length+8>capacity) break;
                 materials.add(material);
-                selected.add(message.id);
+                selected.add(row.message().id);
             }
         }
         var ids = materials.stream().filter(m -> m.kind().equals("message")).map(Material::id).toList();
         var context = new Context(limit,cost(materials),ids,compress,recall);
         return new ChatInput(session.id,turn.id,turn.baseRevisionId,session.pdfDraftId,turn.id,scope,facts,materials,context,
-            compress?rows.getFirst().seq:0,compress?to:0);
+            compress?rows.getFirst().message().seq:0,compress?to:0);
     }
 }

@@ -326,9 +326,11 @@ class ChatTools {
                 reads.require(task.purpose,"read_chat","session");
                 statement=db.sql("""
                     select row_to_json(h)::text from (
-                        select m.seq,m.role,m.content as text from chat_message m join chat_turn t on t.id=m.turn_id
+                        select m.seq,m.role,m.content as text,m.turn_id as "turnId",
+                            case when t.decision='pending' and t.base_revision_id<>? then 'stale' else t.decision end as "suggestionState"
+                        from chat_message m join chat_turn t on t.id=m.turn_id
                         join resume_task r on r.id=t.task_id where m.session_id=? and m.seq<? and t.intent<>'compress'
-                        and r.state='completed' order by m.seq desc) h""").params(input.sessionId(),turn.position);
+                        and r.state='completed' order by m.seq desc) h""").params(input.baseRevisionId(),input.sessionId(),turn.position);
             } else if ("search_workspace".equals(name) && args.get("source") instanceof String source && SOURCES.containsKey(source)) {
                 if (Set.of("sections","versions").contains(source) && !input.sectionIds().isEmpty()) throw ApiError.invalid("已限定段落范围");
                 if (!sources(task.purpose).contains(source)) throw ApiError.invalid("该来源不在本轮读取范围");
