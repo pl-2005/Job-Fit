@@ -12901,6 +12901,11 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "editStatus": {
+            "type": "string",
+            "enum": ["AVAILABLE", "UNAVAILABLE", "WORKSPACE_HISTORY"],
+            "description": "可编辑、消息类型不支持编辑，或替换此轮会移除已执行的工作区操作记录。"
+          },
           "modelName": {
             "type": [
               "string",
@@ -12938,7 +12943,8 @@
           "turnId",
           "seq",
           "role",
-          "text"
+          "text",
+          "editStatus"
         ]
       },
       "Template": {

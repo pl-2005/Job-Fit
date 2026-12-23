@@ -114,27 +114,29 @@ class ChatController {
         },SessionView::id,this::replay);
     }
 
-    record HistoryLine(UUID id,UUID turnId,String seq,String role,String text,String modelName) {}
-    record RoutedMessage(Message message,Map<String,Object> route) {
-        HistoryLine view() {
+    record HistoryLine(UUID id,UUID turnId,String seq,String role,String text,String modelName,TurnService.MessageEdit editStatus) {}
+    record RoutedMessage(Message message,Map<String,Object> route,String intent,long position) {
+        HistoryLine view(long protectedPosition) {
             var m=message;
             var name="assistant".equals(m.role) ? (String)route.get("modelName") : null;
-            return new HistoryLine(m.id,m.turnId,""+m.seq,m.role,m.content,name);
+            var editStatus=TurnService.MessageEdit.forMessage(m.role,intent,position,protectedPosition);
+            return new HistoryLine(m.id,m.turnId,""+m.seq,m.role,m.content,name,editStatus);
         }
     }
 
     @GetMapping("/sessions/{id}/messages")
     Window<HistoryLine> messages(@PathVariable UUID id,@RequestParam(required=false) UUID cursor,
                           @RequestParam(defaultValue="30") int limit) {
-        turns.session(id,false);
+        var session=turns.session(id,false);
         var row=cursor==null?null:em.find(Message.class,cursor);
         if (cursor!=null && (row==null || !row.sessionId.equals(id))) throw ApiError.missing();
+        long protectedPosition=turns.protectedPosition(session);
         var q=em.createQuery("""
-            select m,r.route from ChatMessage m join ChatTurn t on t.id=m.turnId
+            select m,r.route,t.intent,t.position from ChatMessage m join ChatTurn t on t.id=m.turnId
             join ResumeTask r on r.id=t.taskId
             where m.sessionId=:id and m.seq<:seq order by m.seq desc""",RoutedMessage.class)
             .setParameter("id",id).setParameter("seq",row==null?Long.MAX_VALUE:row.seq);
-        return Window.read(q,limit,rowData -> rowData.message.id,RoutedMessage::view);
+        return Window.read(q,limit,rowData -> rowData.message.id,rowData -> rowData.view(protectedPosition));
     }
 
     @GetMapping("/sessions/{id}/turns")

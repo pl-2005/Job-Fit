@@ -85,22 +85,42 @@ class TurnService {
             StringBuilder::appendCodePoint,StringBuilder::append).toString();
     }
 
+    enum MessageEdit {
+        AVAILABLE, UNAVAILABLE, WORKSPACE_HISTORY;
+
+        static MessageEdit forMessage(String role,String intent,long position,long protectedPosition) {
+            if (!"user".equals(role) || "compress".equals(intent)) return UNAVAILABLE;
+            return position<=protectedPosition ? WORKSPACE_HISTORY : AVAILABLE;
+        }
+    }
+
+    long protectedPosition(Session s) {
+        if (!s.global()) return 0;
+        var position=(Number)em.createNativeQuery("""
+            select coalesce(max(position),0) from chat_turn where session_id=:session
+            and workspace_plan is not null
+            and coalesce(workspace_plan->>'state','') not in ('pending','rejected')
+            """).setParameter("session",s.id).getSingleResult();
+        return position.longValue();
+    }
+
     private void discardFrom(Session s,UUID messageId,String newText) {
         var message=em.find(Message.class,messageId);
         if (message==null || !s.id.equals(message.sessionId)) throw ApiError.missing();
         if (!"user".equals(message.role)) throw ApiError.invalid("只能编辑用户消息");
         var turn=em.find(Turn.class,message.turnId);
         if (turn==null || !s.id.equals(turn.sessionId)) throw ApiError.missing();
-        if ("compress".equals(turn.intent)) throw ApiError.invalid("压缩消息不可编辑");
+        switch (MessageEdit.forMessage(message.role,turn.intent,turn.position,protectedPosition(s))) {
+            case UNAVAILABLE -> throw ApiError.invalid("压缩消息不可编辑");
+            case WORKSPACE_HISTORY -> throw ApiError.invalid("从此消息开始的对话包含已执行的工作区操作，请发送新消息以保留记录");
+            case AVAILABLE -> { }
+        }
         long earlier=em.createQuery("select count(t) from ChatTurn t where t.sessionId=:s and t.position<:pos",Long.class)
             .setParameter("s",s.id).setParameter("pos",turn.position).getSingleResult();
         if (earlier==0 && turn.requestText!=null && s.title.equals(titleFor(turn.requestText)))
             s.title=titleFor(newText);
         var taskIds=em.createQuery("select t.taskId from ChatTurn t where t.sessionId=:s and t.position>=:pos",UUID.class)
             .setParameter("s",s.id).setParameter("pos",turn.position).getResultList();
-        if (em.createQuery("select count(t) from ChatTurn t where t.taskId in :ids and t.workspacePlan is not null",Long.class)
-                .setParameter("ids",taskIds).getSingleResult()>0)
-            throw ApiError.invalid("后续包含工作区操作，请发送新消息以保留操作记录");
         // Clear the session reference first so deleting the latest task does not cascade into the session.
         s.latestTaskId=null;
         em.flush();
