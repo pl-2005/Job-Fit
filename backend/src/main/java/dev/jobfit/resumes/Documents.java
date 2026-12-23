@@ -37,19 +37,32 @@ final class Documents {
         UUID wordFinalId,currentRevisionId;
         Instant createdAt=Instant.now();
     }
-    record Header(String name,List<String> lines,boolean showPhoto) {
+    record Header(String name,List<String> lines,boolean showPhoto,UUID photoId) {
         static Header from(Personal p) {
-            return new Header(p.name(),p.lines(),p.photoAssetId()!=null);
+            return new Header(p.name(),p.lines(),p.photoAssetId()!=null,null);
         }
 
-        Personal render(Personal source) {
-            return new Personal(name,lines,showPhoto?source.photoAssetId():null);
+        // Null selects the frozen Word photo. A replacement always references a profile photo, never a file ID.
+        Personal render(Personal source,EntityManager em) {
+            UUID asset=source.photoAssetId();
+            if (showPhoto && photoId!=null)
+                asset=em.createQuery("select assetId from ProfilePhoto where id=:id",UUID.class)
+                    .setParameter("id",photoId).getSingleResult();
+            return new Personal(name,lines,showPhoto?asset:null);
+        }
+
+        Header checkSelection(Header prior,EntityManager em) {
+            if (photoId!=null && (prior==null || !photoId.equals(prior.photoId) || showPhoto && !prior.showPhoto)
+                && em.createQuery("select id from ProfilePhoto where id=:id and archivedAt is null",UUID.class)
+                    .setParameter("id",photoId).getSingleResultOrNull()==null)
+                throw dev.jobfit.shared.api.ApiError.invalid("请重新选择有效的个人照片");
+            return this;
         }
 
         Header checked(Personal source) {
             if (name==null || name.length()>200 || name.contains("\n") || lines==null || lines.size()>50 ||
                 lines.stream().anyMatch(line -> line==null || line.length()>2000 || line.contains("\n")) ||
-                lines.stream().mapToInt(String::length).sum()>10000 || (showPhoto && source.photoAssetId()==null))
+                lines.stream().mapToInt(String::length).sum()>10000 || (showPhoto && photoId==null && source.photoAssetId()==null))
                 throw dev.jobfit.shared.api.ApiError.invalid("请检查 PDF 顶栏文字、行数或照片来源");
             return this;
         }

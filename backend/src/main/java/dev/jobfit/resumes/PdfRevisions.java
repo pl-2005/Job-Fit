@@ -70,7 +70,7 @@ class PdfRevisions {
     void save(Pdf pdf,Draft prior,Document body,UUID templateId,Map<String,?> options,Header header) {
         var draft=new Draft();
         var source=em.find(Final.class,pdf.wordFinalId).personalFields;
-        draft.pdfHeader=header!=null?header.checked(source):prior.pdfHeader!=null?prior.pdfHeader:Header.from(source);
+        draft.pdfHeader=header!=null?header.checked(source).checkSelection(prior.pdfHeader,em):prior.pdfHeader!=null?prior.pdfHeader:Header.from(source);
         draft.languageId=prior.languageId;
         draft.body=body==null?prior.body:body;
         RevisionService.validate(draft.body);

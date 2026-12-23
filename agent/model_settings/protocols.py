@@ -68,9 +68,11 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
     choice = "auto" if isinstance(tool, list) else "required"
     images = image if isinstance(image, list) else [image] if image else []
     encoded = [base64.b64encode(raw).decode("ascii") for raw in images]
+    types = ["image/jpeg" if raw.startswith(b"\xff\xd8") else "image/webp" if raw.startswith(b"RIFF")
+             else "image/png" for raw in images]
     if protocol == "openai_responses":
         path = "/responses"
-        content = [{"type": "input_image", "image_url": "data:image/png;base64," + png} for png in encoded]
+        content = [{"type": "input_image", "image_url": "data:" + mime + ";base64," + png} for mime, png in zip(types, encoded)]
         if text:
             content.append({"type": "input_text", "text": text})
         payload.update(instructions=instructions, store=False,
@@ -82,7 +84,7 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
                            parallel_tool_calls=False)
     elif protocol == "openai_chat_completions":
         path = "/chat/completions"
-        content = [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + png}} for png in encoded]
+        content = [{"type": "image_url", "image_url": {"url": "data:" + mime + ";base64," + png}} for mime, png in zip(types, encoded)]
         if text:
             content.append({"type": "text", "text": text})
         payload["messages"] = [{"role": "system", "content": instructions},
@@ -93,8 +95,8 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
             payload.update(tools=[{"type": "function", "function": f} for f in functions], tool_choice=choice)
     elif protocol == "anthropic_messages":
         path = "/messages"
-        content = [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": png}}
-                   for png in encoded]
+        content = [{"type": "image", "source": {"type": "base64", "media_type": mime, "data": png}}
+                   for mime, png in zip(types, encoded)]
         content.append({"type": "text", "text": text or "请转写这张图片。"})
         payload.update(system=instructions, max_tokens=8192,
                        messages=[{"role": "user", "content": content if image else text}])
@@ -126,9 +128,9 @@ def generate(client, route, key, instructions, text="", *, image=None, media=Non
                 part = ({"type": "input_video", "video_url": url} if protocol == "openai_responses"
                         else {"type": "video_url", "video_url": {"url": url}})
         if protocol == "openai_responses":
-            payload["input"] = [{"role": "user", "content": [part]}]
+            payload["input"] = [{"role": "user", "content": [part, *content]}]
         else:
-            payload["messages"][-1]["content"] = [part]
+            payload["messages"][-1]["content"] = [part, *content] if text else [part]
     if on_delta is not None:
         payload["stream"] = True
         if protocol == "openai_chat_completions":

@@ -187,7 +187,7 @@ class DocumentService {
             var source=get(Final.class,pdf.wordFinalId);
             var revision=get(ResumeResults.Draft.class,p.revisionId);
             var f=allocate(revisions.branch(source.languageId,true),"pdf",revision.id,revision.templateId);
-            f.personalFields=revision.pdfHeader.render(source.personalFields);
+            f.personalFields=revision.pdfHeader.render(source.personalFields,em);
             f.photoAssetId=f.personalFields.photoAssetId();
             f.previewId=p.id;
             f.assetId=p.assetId;

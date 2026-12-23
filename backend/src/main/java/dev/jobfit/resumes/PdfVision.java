@@ -75,7 +75,7 @@ class PdfVision {
             throw ApiError.invalid("PDF 模板或顶栏无效");
         var parts=body.sections().stream().map(p -> new DocumentRenderer.Part(p.title(),p.text())).toList();
         var preview=new DocumentRenderer.Source(template.templateKey,source.language,template.format,template.resourceKey,
-            template.sha256,header.checked(source.personalFields).render(source.personalFields),parts,layout,!draft.gaps.isEmpty(),"preview.pdf");
+            template.sha256,header.checked(source.personalFields).checkSelection(draft.pdfHeader,em).render(source.personalFields,em),parts,layout,!draft.gaps.isEmpty(),"preview.pdf");
         try {
             return renderer.inspect(preview,page);
         } catch (IOException | com.microsoft.playwright.PlaywrightException error) {

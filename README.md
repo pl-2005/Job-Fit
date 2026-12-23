@@ -145,7 +145,7 @@ PDF 渲染还需要 Chromium/Chrome 和中英文字体，可用环境变量 `JOB
 
 1. 配置私有 MinIO。确认和渲染文件在业务服务本地完成，无需向模型发送资料。生成 PDF 还需要 Chromium 和中英文字体。本机可将环境变量 `JOBFIT_CHROMIUM` 指向 Chromium 或 Chrome 可执行文件。Windows 默认尝试系统安装的 Chrome，其他环境使用与 Playwright Java 1.56.0 匹配的浏览器。容器使用对应的 Playwright 镜像并安装 Noto CJK。
 2. 在语言草稿下选择「确认 Word 定稿」。系统固定当前正文、模板、展示姓名、联系方式、链接和照片，保存可编辑的 DOCX。定稿按语言和格式分别编号。生成失败可以从原快照重试。中英文 Word 均已生成时，在「定稿与版本」选择两个版本下载 ZIP。
-3. 在 Word 版本旁选择「PDF 排版」。可继续已有排版或新建独立草稿。中文支持简洁单栏与双栏技能版，英文支持英文单栏。支持 9–16 pt 正文字号、0–32 pt 段距、10–32 mm 页边距、110–220% 行高、90–180% 小节标题缩放和 120–300% 姓名字号比例。手动更改后选择「保存并重新预览」。也可以在本稿专属会话里通过「调整 PDF」模型绑定调整顶栏、原照片可见性、模板、排版、正文和段落顺序。整稿对话会提交当前顶栏、段落目录、模板、版式和相关消息，模型按需查询正文与个人资料。例如「在求职意向旁加上我的电话和邮箱」。预览核对后采纳，可撤回。每个 PDF 修订独立保存顶栏，个人资料库、Word 和既有定稿保持原样。
+3. 在 Word 版本旁选择「PDF 排版」。可继续已有排版或新建独立草稿。中文支持简洁单栏与双栏技能版，英文支持英文单栏。支持 9–16 pt 正文字号、0–32 pt 段距、10–32 mm 页边距、110–220% 行高、90–180% 小节标题缩放和 120–300% 姓名字号比例。手动更改后选择「保存并重新预览」。也可以在本稿专属会话里通过「调整 PDF」模型绑定调整顶栏、添加或更换照片、切换模板、排版、正文和段落顺序。整稿对话会提交当前顶栏、段落目录、模板、版式和相关消息，模型按需查询正文与个人资料。例如「在求职意向旁加上我的电话和邮箱」。预览核对后采纳，可撤回。每个 PDF 修订独立保存顶栏，个人资料库、Word 和既有定稿保持原样。
 4. 逐页核对生成的 PDF。姓名空缺、待补资料等提醒不阻止定稿。预览过期、文件不完整或存在阻断问题时不能确认。确认后下载的文件与该预览使用同一个存储对象，重复确认不会产生重复版本。浏览器关闭内置 PDF 阅读器时可使用「新窗口查看」。
 
 渲染逻辑位于 [documents](backend/src/main/java/dev/jobfit/documents/)，业务事务和修订归属位于 [resumes](backend/src/main/java/dev/jobfit/resumes/)。Word 与 PDF 共用定稿历史，PDF 正文按独立修订链复用段落和引用模型。渲染任务只访问冻结的修订和个人信息快照。模板在 [templates](backend/src/main/resources/templates/) 下，新增或变更模板时使用新的资源路径和版本，通过新的 Flyway 迁移登记 SHA-256，保留已发布模板。
@@ -175,16 +175,19 @@ PDF 渲染还需要 Chromium/Chrome 和中英文字体，可用环境变量 `JOB
 
 升级时重启业务后端和 Agent，后端自动执行包括 V13 在内的数据库迁移。点击任意页面的小猫卡片可打开「全局对话」，点「新对话」开始提问。无需先创建简历。小猫卡片仿照 ALGORITHM 项目的悬浮按钮：悬停时展开「全局对话」文案并旋转图标，按住拖动可改变位置并自动保存，点击或按 Enter/空格打开。全局对话抽屉较宽，左侧为可收起的对话记录侧边栏并以亮底标识当前对话，支持编辑会话标题；收起后纵向显示新对话与展开按钮，右侧为当前对话；悬停消息显示引用、复制与编辑图标，编辑用户消息并重新发送会丢弃该消息之后的会话历史。
 
-全局对话使用 global_chat 绑定，未绑定时使用默认文本模型。三种对话均可引用消息、切换会话、压缩历史和查看最近一轮查询记录。模型使用结构化 JSON 选择只读工具，每次执行最多查询 8 次，每页最多 10 条，受输入容量限制。多次查询可能产生多次模型调用。压缩、初稿和证据匹配不开放这些对话工具。
+全局对话使用 global_chat 绑定，未绑定时使用默认文本模型。三种对话均可引用消息、切换会话、压缩历史和查看最近一轮查询记录。模型使用结构化 JSON 选择只读工具，每次执行最多查询 8 次，每页最多 10 条，受输入容量限制。多次查询可能产生多次模型调用。历史压缩只读取当前会话。导入、岗位分析、简历生成和面试复盘使用各自受限的 read_context 补查入口。
 
 | 工具 | 用途 |
 | --- | --- |
+| list_photos | 全局对话、简历改稿和 PDF 排版均可按需列出照片及使用情况，无需另行授权 |
+| read_photo | 支持视觉的模型按需读取选中的原图，列表查询不发送原图 |
+| set_pdf_photo | 在当前 PDF 修改建议中添加、更换、移除照片或恢复 Word 原照，采纳后生效 |
 | search_history | 查本会话已完成的历史消息，含压缩前的原文，排除压缩回执 |
 | read_draft | 简历和 PDF 按本轮基线修订、段落范围、关键词或段落 ID 读取正文；全局对话用 revisionId 读取指定稿件修订 |
 | selected_facts | 简历改稿和 PDF 调整读取本轮已选资料及可引用字段路径 |
 | search_workspace | 查求职概览、资料和导入进度、公司与职位、JD 与岗位分析、简历选用资料与版本正文、投递、面试反馈、题卡和面试素材，按本轮权限提供来源 |
 
-查询结果会随后续请求发送给绑定模型。工作台按本机单用户设计，跨模块检索读取查询时的业务记录，其他会话的消息不开放。search_workspace 支持 overview、imports、identity、profile、companies、jobs、jd、analyses、requirements、resumes、resume_items、versions、sections、applications、rounds、questions、interview_text、interview_materials 来源；多个关键词可用空格分隔并需同时命中。identity 可查询中英文姓名、求职意向、所在地、联系方式和个人链接，profile 还包含推荐人等有效资料。服务端按 [读取权限配置](contracts/7.4-agent-read-policy.json) 限定可用来源、对象和版本。全局对话只回答问题，简历和 PDF 的修改仍需采纳。启用 LangSmith full 时，送入模型的个人资料也可能出现在 Trace 中。
+查询结果会随后续请求发送给绑定模型。工作台按本机单用户设计，跨模块检索读取查询时的业务记录，其他会话的消息不开放。search_workspace 支持 overview、imports、identity、profile、companies、jobs、jd、analyses、requirements、resumes、resume_items、versions、sections、applications、rounds、questions、interview_text、interview_materials、profile_history、archives、layouts、tasks、settings 来源；多个关键词可用空格分隔并需同时命中。identity 可查询中英文姓名、求职意向、所在地、联系方式和个人链接，profile 还包含推荐人等有效资料。服务端按 [读取权限配置](contracts/7.4-agent-read-policy.json) 限定可用来源、对象和版本。全局对话只回答问题，简历和 PDF 的修改仍需采纳。启用 LangSmith full 时，送入模型的个人资料也可能出现在 Trace 中。
 
 ### 模型服务
 
@@ -266,7 +269,7 @@ Java 的映射见 [application.properties](backend/src/main/resources/applicatio
 | `sanitized` | 同时显示输入输出结构、计数与布尔值。自由文本替换为占位符，JSON 字符串按结构处理，错误只保留类别 |
 | `full` | 同时显示任务输入与结果、读取材料、原生 LangGraph 节点状态、工具参数与返回、模型请求体（含 Prompt）、原始响应和错误详情 |
 
-开发调试时在根目录 `.env` 设置 `LANGSMITH_TRACING=true` 和 `LANGSMITH_TRACE_LEVEL=full`，重启 Agent。在 Tracing 中展开业务任务下的 `LangGraph`，选择节点查看 Input 和 Output，继续展开可查看模型或工具调用。模型返回解析失败时，在模型子记录查看原始响应，在失败节点查看 Error。失败前尚未产生的输出可能为空。
+开发调试时在根目录 `.env` 设置 `LANGSMITH_TRACING=true` 和 `LANGSMITH_TRACE_LEVEL=full`，重启 Agent。在 Tracing 中展开业务任务即可查看材料读取、模型调用、业务工具与结果校验。简历相关任务的步骤还会出现在 `LangGraph` 节点下。OCR 按页展开，对话和上下文补查按模型决策与工具调用的实际顺序展开，PDF 视觉复核按候选稿展开。模型返回解析失败时，可在模型子记录中查看原始响应，在失败的校验节点中查看 Error。失败前尚未产生的输出可能为空。
 
 **隐私范围**　`full` 会把已读取的 JD、简历、联系方式、对话、面试文本及异常详情发送到配置的 LangSmith 工作区。请只在允许上传这些资料的环境中使用。图片、音视频的二进制和 Base64 内容用占位符或字节数表示。各级别均排除请求头、运行时环境和供应商连接配置，过滤当前调用密钥、认证字段及常见凭据格式。自由文本中未标明用途的任意秘密无法保证自动识别，请勿粘贴密钥。切换级别只影响新任务，历史记录无法补录或自动清除。
 

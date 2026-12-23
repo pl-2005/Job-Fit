@@ -1,6 +1,7 @@
+import { usePhotos } from '../../profile/photos/queries'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Col, Divider, Flex, Input, InputNumber, Switch, Modal, Popover, Radio, Row, Select, Typography } from 'antd'
+import { Alert, Button, Card, Col, Divider, Flex, Input, InputNumber, Modal, Popover, Radio, Row, Select, Typography } from 'antd'
 import { QuestionCircleOutlined } from '@ant-design/icons'
 import { contentUrl, read, readPages, writer } from '../../shared/api'
 import { Loading, PageHeader } from '../../shared/Page'
@@ -126,6 +127,7 @@ function Editor({source,sheet}:{source:Version;sheet:Sheet}) {
 function EditDialog({source,sheet,onClose}:{source:Version;sheet:Sheet;onClose:()=>void}) {
   const path='/pdf-drafts/'+sheet.id
   const cache=useQueryClient()
+  const photos=usePhotos()
   const templates=useTemplates(source.language,'pdf')
   const [write]=useState(writer)
   const [local,setLocal]=useState(sheet)
@@ -164,11 +166,19 @@ function EditDialog({source,sheet,onClose}:{source:Version;sheet:Sheet;onClose:(
       <Flex align="center" gap="small" wrap>
         <Input aria-label="顶栏姓名" placeholder="姓名" maxLength={200} style={{flex:'1 1 200px'}}
           value={local.header.name} onChange={e=>setLocal({...local,header:{...local.header,name:e.target.value}})} />
-        {local.hasPhoto && <Flex align="center" gap="small">
-          <Typography.Text>显示原照片</Typography.Text>
-          <Switch aria-label="显示原照片" checked={local.header.showPhoto}
-            onChange={showPhoto=>setLocal({...local,header:{...local.header,showPhoto}})} />
-        </Flex>}
+        <Select aria-label="顶栏照片" style={{flex:'1 1 220px'}} loading={photos.isLoading}
+          value={!local.header.showPhoto?'none':local.header.photoId ?? 'original'}
+          onChange={value=>setLocal({...local,header:{...local.header,showPhoto:value!=='none',
+            photoId:value==='none'||value==='original'?null:value}})}
+          options={[{value:'none',label:'不使用照片'},...(local.hasPhoto?[{value:'original',label:'使用 Word 原照片'}]:[]),
+            ...(photos.data ?? []).map(p=>({value:p.id,label:p.label,asset:p.asset.id})),
+            ...(local.header.photoId && !photos.data?.some(p=>p.id===local.header.photoId)
+              ? [{value:local.header.photoId,label:'保留当前照片'}] : [])]}
+          optionRender={({data})=><Flex align="center" gap="small">
+            {'asset' in data && <img width={30} height={36} style={{objectFit:'contain'}} alt="" src={contentUrl(String(data.asset))} />}
+            {data.label}
+          </Flex>} />
+        {photos.error && <Typography.Text type="danger">照片库加载失败</Typography.Text>}
       </Flex>
       <Input.TextArea aria-label="顶栏信息" autoSize={{minRows:2,maxRows:8}} maxLength={10000}
         placeholder="求职意向、电话、邮箱、所在地或链接。换行可分行显示。"

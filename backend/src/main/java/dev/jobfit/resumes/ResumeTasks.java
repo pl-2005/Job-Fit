@@ -59,6 +59,12 @@ public class ResumeTasks {
                 var label=switch(c.source()) {
                     case "overview" -> "求职概览";
                     case "imports" -> "资料导入进度";
+                    case "photos" -> "read_photo".equals(c.name())?"个人照片原图":"个人照片列表";
+                    case "archives" -> "投递归档正文";
+                    case "layouts" -> "PDF 排版诊断";
+                    case "profile_history" -> "资料历史版本";
+                    case "tasks" -> "任务状态";
+                    case "settings" -> "偏好与模型设置";
                     case "identity" -> "个人基本信息";
                     case "profile" -> "我的资料";
                     case "pdf" -> "read_preview".equals(c.name())?"PDF 原稿页图":"PDF 候选页图";

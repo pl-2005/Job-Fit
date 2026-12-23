@@ -4,6 +4,11 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
+if "." in __package__:
+    from ..observability import capture, span
+else:
+    from observability import capture, span
+
 from .chat_tools import GLOBAL, answer, paths
 from .models import Reference, Text
 from . import pdf_vision
@@ -29,7 +34,7 @@ COMPRESS = """简洁归纳本会话的旧摘要与历史消息，保留用户偏
 ADJUST = """
 本轮为 PDF 排版。可组合修改顶栏、模板、版式和正文。仅提交建议，不能声称已保存。partial 为真只改选中段落。
 顶栏独立于 sections，draft.header 是当前顶栏。仅修改顶栏时 changes=[]，返回 header 对象，不新增正文段落。
-header 可指定 name（完整姓名）、lines（修改后的完整信息行数组，每个字符串单独一行）、showPhoto（是否显示原照片，仅 hasPhoto 为真可开启）。
+header 可指定 name（完整姓名）、lines（修改后的完整信息行数组，每个字符串单独一行）、showPhoto（是否显示当前照片）。添加、更换、移除或恢复照片用 set_pdf_photo 工具，先 list_photos 选择真实 id，不能用文件 id。
 未改字段省略。保留无关信息与顺序。求职意向、所在地、联系方式、个人链接均在 lines 中，可增删重排。
 用户要求从个人资料补充或核对信息时先调用 {"tool":"search_workspace","arguments":{"source":"identity"}}。
 使用 contacts 和 links 中实际的 label、value，不能用占位符、掩码或猜测。多项候选不明确才追问。
@@ -72,7 +77,8 @@ class Reply(BaseModel):
 def revise(execution, rules, docs, text):
     if execution.request.operation == "global_chat":
         result, _ = answer(execution, rules + GLOBAL, docs, {}, {})
-        return {"note": Reply.model_validate({"note": result["note"], "changes": []}).note}
+        with span("validate_result"):
+            return {"note": Reply.model_validate({"note": result["note"], "changes": []}).note}
     document = docs["draft"][0]
     if preview := getattr(execution, "preview", None):
         preview.revision_base = document
@@ -97,17 +103,38 @@ def revise(execution, rules, docs, text):
         baseline = pdf_vision.read_preview(execution, docs["user_input"][0]["instruction"])
         return pdf_vision.images(baseline), pdf_vision.measure_layout(baseline), pdf_vision.GUIDE
 
+    photo_edit = {}
     if "selectedFacts" in document:
-        result, text = answer(execution, prompt, docs, original, allowed, load_preview if can_preview else None)
-        reply = Reply.model_validate(result)
+        result, text = answer(execution, prompt, docs, original, allowed, load_preview if can_preview else None, photo_edit if pdf else None)
+        with span("validate_result"):
+            reply = Reply.model_validate(result)
     else:  # Pending turns frozen before the outline migration.
-        reply = Reply.model_validate_json(execution.send(prompt, text, structured=True))
+        with span("model_decision"):
+            raw = execution.send(prompt, text, structured=True)
+        with span("validate_result"):
+            reply = Reply.model_validate_json(raw)
     if not valid_references(reply, allowed):
-        reply = Reply.model_validate_json(execution.send(
-            prompt + "\n上一份结果包含无效的资料引用。重新生成完整 JSON，仅使用 fact 中列出的 revisionId 和 fieldPaths。",
-            text, structured=True))
-        if not valid_references(reply, allowed):
-            raise ValueError("invalid revision evidence references")
+        with span("regenerate_with_valid_references"):
+            raw = execution.send(
+                prompt + "\n上一份结果包含无效的资料引用。重新生成完整 JSON，仅使用 fact 中列出的 revisionId 和 fieldPaths。",
+                text, structured=True)
+        with span("validate_result"):
+            reply = Reply.model_validate_json(raw)
+            if not valid_references(reply, allowed):
+                raise ValueError("invalid revision evidence references")
+    result = build_patches(reply, original)
+    if pdf:
+        with span("validate_layout_changes"):
+            visual_change = apply_pdf_changes(result, reply, document, docs["user_input"][0], photo_edit)
+        if can_preview and baseline is None and visual_change:
+            load_preview()
+        if baseline and (result["patches"] or visual_change):
+            pdf_vision.review(execution, docs["user_input"][0]["instruction"], baseline, result)
+    return result
+
+
+@span("build_patches")
+def build_patches(reply, original):
     patches, refs = [], []
     for change in reply.changes:
         key = str(change.id or uuid4())
@@ -120,37 +147,42 @@ def revise(execution, rules, docs, text):
         patches.append(dict(sectionId=key, before=before, after=after, afterPosition=change.position,
                             beforePosition=list(original).index(key)+1 if change.position and before else None))
         refs.extend(dict(sectionId=key, **ref.model_dump(mode="json")) for ref in change.refs)
-    result = dict(patches=patches, note=reply.note, factRefs=refs, missing=[])
-    if pdf:
-        before = document["layout"]
-        result.update(layoutBefore=before, layoutAfter={**before, **(reply.layout or {})})
-        user = docs["user_input"][0]
-        if user.get("partial") or user.get("intent") == "regenerate":
-            if reply.header or reply.template or reply.layout:
-                raise ValueError("body-only edit")
-        if reply.header:
-            header = {**document["header"], **reply.header.model_dump(exclude_none=True)}
-            if header["showPhoto"] and not document.get("hasPhoto"):
-                raise ValueError("no source photo")
-            if header != document["header"]:
-                result["headerAfter"] = header
-        if reply.template:
-            template = document["templates"][reply.template]
-            if template != document["templateId"]:
-                result["templateAfter"] = template
-        visual_change = result["layoutAfter"] != before or "templateAfter" in result or "headerAfter" in result
-        if can_preview and baseline is None and visual_change:
-            load_preview()
-        if baseline and (patches or visual_change):
-            pdf_vision.review(execution, docs["user_input"][0]["instruction"], baseline, result)
-    return result
+    capture("outputs", dict(patches=len(patches), references=len(refs)))
+    return dict(patches=patches, note=reply.note, factRefs=refs, missing=[])
 
 
+def apply_pdf_changes(result, reply, document, user, photo_edit):
+    before = document["layout"]
+    result.update(layoutBefore=before, layoutAfter={**before, **(reply.layout or {})})
+    if user.get("partial") or user.get("intent") == "regenerate":
+        if reply.header or reply.template or reply.layout:
+            raise ValueError("body-only edit")
+    if reply.header or photo_edit:
+        fields = reply.header.model_dump(exclude_none=True) if reply.header else {}
+        header = {**document["header"], **fields, **photo_edit}
+        if header["showPhoto"] and not header.get("photoId") and not document.get("hasPhoto"):
+            raise ValueError("no source photo")
+        if header != document["header"]:
+            result["headerAfter"] = header
+    if reply.template:
+        template = document["templates"][reply.template]
+        if template != document["templateId"]:
+            result["templateAfter"] = template
+    return result["layoutAfter"] != before or "templateAfter" in result or "headerAfter" in result
+
+
+@span("validate_references")
 def valid_references(reply, allowed):
-    return all(set(ref.fieldPaths) <= allowed.get(str(ref.factRevisionId), set())
-               for change in reply.changes for ref in change.refs)
+    valid = all(set(ref.fieldPaths) <= allowed.get(str(ref.factRevisionId), set())
+                for change in reply.changes for ref in change.refs)
+    capture("outputs", {"valid": valid})
+    return valid
 
 
 def compress(execution, params, text):
-    summary = execution.send(COMPRESS, text).strip()
+    with span("summarize"):
+        raw = execution.send(COMPRESS, text)
+    with span("normalize_summary"):
+        summary = raw.strip()
+        capture("outputs", {"summary_length": len(summary)})
     return dict(fromSeq=params["fromSeq"], toSeq=params["toSeq"], summary=summary)

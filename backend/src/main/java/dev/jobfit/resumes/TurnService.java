@@ -203,7 +203,7 @@ class TurnService {
                 if (header!=null || template!=null || !base.layout.equals(after)) {
                     require(input.sectionIds().isEmpty() && "revise".equals(t.intent));
                     var source=em.find(Documents.Final.class,em.find(Documents.Pdf.class,s.pdfDraftId).wordFinalId);
-                    if (header!=null) header.checked(source.personalFields);
+                    if (header!=null) header.checked(source.personalFields).checkSelection(base.pdfHeader,em);
                     if (template!=null) {
                         var target=em.find(Documents.Template.class,template);
                         require(target!=null && target.language.equals(source.language) && "pdf".equals(target.format));

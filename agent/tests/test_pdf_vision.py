@@ -148,4 +148,10 @@ class PdfVisionTest(unittest.TestCase):
             self.assertEqual(parts[-1]["text"], "context")
             self.assertIn("YQ==", json.dumps(parts[0]))
             self.assertIn("Yg==", json.dumps(parts[1]))
+            protocols.generate(client, route, "fixture", "查看照片", "context",
+                               image=[bytes.fromhex("ffd8ff"), b"RIFF1234WEBP"], structured=True)
+            payload = client.post.call_args.kwargs["json"]
+            parts = (payload.get("input") or payload["messages"])[-1]["content"]
+            self.assertIn("image/jpeg", json.dumps(parts[0]))
+            self.assertIn("image/webp", json.dumps(parts[1]))
 

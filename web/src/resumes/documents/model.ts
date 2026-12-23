@@ -8,7 +8,7 @@ export const names={single:'简洁单栏',columns:'双栏技能版',english:'英
 type Output={id:string;state:'queued'|'running'|'ready'|'failed';file:(Asset & {sha256:string})|null}
 export type Version=Output & {format:Format;language:Language;versionNo:number;resumeId:string;resumeTitle:string
   renderTaskId:string|null;confirmedAt:string}
-export type PdfHeader={name:string;lines:string[];showPhoto:boolean}
+export type PdfHeader={name:string;lines:string[];showPhoto:boolean;photoId?:string|null}
 export type Sheet={id:string;wordFinalId:string;revisionId:string;revisionNo:number;templateId:string
   body:Draft['body'];header:PdfHeader;hasPhoto:boolean
   layout:{margin:number;font:number;gap:number;lineHeight:number;headingScale:number;nameScale:number}}

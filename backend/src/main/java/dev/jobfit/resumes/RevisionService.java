@@ -158,6 +158,7 @@ class RevisionService {
                 if (layout.headerAfter()!=null) {
                     if (!prior.pdfHeader.equals(layout.headerBefore())) throw conflict();
                     next.pdfHeader=layout.headerAfter();
+                    if ("accepted".equals(origin)) next.pdfHeader.checkSelection(prior.pdfHeader,em);
                 }
                 if (layout.templateAfter()!=null) {
                     if (!prior.templateId.equals(layout.templateBefore())) throw conflict();
